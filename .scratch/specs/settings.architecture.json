@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Hệ thống cài đặt - Kiến trúc đề xuất",
+    "output": ".scratch/specs/settings-architecture.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "settings", "type": "frontend", "label": "Cửa sổ Settings", "sublabel": "Chung / Widget / Giao diện", "pos": [40, 60], "size": [170, 60] },
+    { "id": "menu", "type": "frontend", "label": "Tray + menu phải", "sublabel": "khóa, ẩn, mở Settings", "pos": [40, 200], "size": [170, 60] },
+    { "id": "config", "type": "backend", "label": "config.rs", "sublabel": "vá, kẹp giá trị", "pos": [360, 60], "size": [170, 200] },
+    { "id": "file", "type": "database", "label": "settings.json", "sublabel": "sửa tay + Reload", "pos": [690, 60], "size": [160, 60] },
+    { "id": "registry", "type": "external", "label": "Registry Run", "sublabel": "khởi động cùng Windows", "pos": [690, 200], "size": [160, 60] },
+    { "id": "behavior", "type": "backend", "label": "behavior.rs", "sublabel": "lớp, khóa, scale", "pos": [370, 370], "size": [150, 60] },
+    { "id": "widgets", "type": "frontend", "label": "3 widget", "sublabel": "theme, opacity", "pos": [40, 370], "size": [170, 60] },
+    { "id": "win32", "type": "external", "label": "Windows API", "sublabel": "owner desktop, phím", "pos": [690, 370], "size": [160, 60] },
+    { "id": "input", "type": "backend", "label": "input + snap", "sublabel": "Alt, con trỏ, hít mép", "pos": [370, 510], "size": [150, 60] }
+  ],
+  "connections": [
+    { "id": "settings-config", "from": "settings", "to": "config", "label": "update_config", "variant": "emphasis" },
+    { "id": "menu-config", "from": "menu", "to": "config", "label": "khóa / ẩn" },
+    { "id": "config-file", "from": "config", "to": "file", "label": "đọc, vá, ghi" },
+    { "id": "config-registry", "from": "config", "to": "registry", "label": "autostart" },
+    { "id": "config-behavior", "from": "config", "to": "behavior", "label": "áp dụng", "variant": "emphasis" },
+    { "id": "behavior-widgets", "from": "behavior", "to": "widgets", "label": "config-changed" },
+    { "id": "behavior-win32", "from": "behavior", "to": "win32", "label": "lớp desktop" },
+    { "id": "input-behavior", "from": "input", "to": "behavior", "label": "tạm tương tác" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Một luồng duy nhất", "items": ["Settings, tray, menu đều đi qua config.rs", "Thay đổi áp ngay lên cửa sổ rồi phát sự kiện"] },
+    { "dot": "rose", "title": "Rủi ro", "items": ["Pin to Desktop cần thử trước trên Windows build 26200", "Click-through luôn tắt được từ tray"] }
+  ]
+}
