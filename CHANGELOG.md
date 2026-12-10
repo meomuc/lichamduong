@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 ### Added
+- Đến giờ hẹn, cửa sổ báo phủ mọi màn hình và chỉ đóng khi bấm "Tắt" hoặc "Nhắc lại sau 5 phút" (tắt được trong Cài đặt).
+- Mỗi lịch hẹn chọn báo đúng giờ hoặc trước 5, 10, 30 phút, 1 giờ.
+- Widget lịch hẹn chia hai mục "Hôm nay" và "Sắp tới".
+- Menu khay: hẹn kế tiếp, hẹn hôm nay, thêm lịch hẹn, ẩn tất cả, khởi động cùng Windows.
 - Mỗi widget chỉnh được cỡ chữ (85-130%), màu chữ và màu nền; có nút áp cho cả ba. Màu khó đọc được tự chỉnh đậm nhạt.
 - Chiều cao widget tự khớp nội dung (tắt được trong Cài đặt nếu muốn kéo tay).
 - Lịch tuần/tháng đánh dấu sao ngày tốt trong tháng theo xemngay.com.

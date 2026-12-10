@@ -1,5 +1,14 @@
 # Devlog
 
+### [10/12/2026 - 23:48] - Task: Báo lịch hẹn bắt buộc tắt, Hôm nay/Sắp tới, khay thao tác nhanh, A1-A5 (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src-tauri/src`, `src/reminder`, `src/alarm`, `src/settings`
+  - File tạo/sửa: `alarm.rs` (hàng đợi, cửa sổ phủ, lối thoát), `reminders.rs` (agenda, báo trước), `tray.rs`, `menu.rs`, `win32.rs`, `alarm.html`
+  - Dependencies: Không (thêm feature `Win32_System_Diagnostics_Debug` của windows-sys)
+* **2. Quyết định cốt lõi:** luồng riêng tạo và canh cửa sổ báo; không sẵn sàng sau 5 giây thì lùi về thông báo Windows; không che Task Manager, không hook bàn phím.
+* **3. Kiểm chứng:** `cargo test --lib`: 82 passed; clippy sạch; `npm test`: 39 passed; bản release: cửa sổ báo 15/15 (hai màn hình), lối thoát 2/2 (đóng sau 5,2s). Test hàng đợi báo viết cùng lúc với mã, không có bước đỏ riêng.
+* **4. Rủi ro / cần review:** menu khay chưa kiểm bằng tay; lịch đang hoãn mất nếu thoát ứng dụng; chưa review mã độc lập.
+
 ### [10/12/2026 - 23:30] - Task: Cá nhân hóa widget và ngày tốt trong tháng, P1-P7 (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src-tauri/src`, `src/shared`, `src/calendar`, `src/tearoff`, `src/reminder`, `src/settings`, tài liệu

@@ -20,14 +20,19 @@
 - [x] Hệ thống cài đặt: cửa sổ Cài đặt, `settings.json`, lớp cửa sổ, khóa, bấm xuyên, hít mép, giao diện Tối/Trong mờ
 - [x] Tự khởi động cùng Windows
 - [x] Cá nhân hóa: cỡ chữ, màu, chiều cao theo nội dung, đánh dấu ngày tốt, icon nhắc nhở
+- [x] Báo lịch hẹn bắt buộc tắt, Hôm nay/Sắp tới, khay thao tác nhanh
+- [ ] Đa theme: Giai đoạn 1 (khung, Mặc định, Lịch Bloc), Giai đoạn 2 (Thủy Mặc, Đạo Giáo)
 - [ ] Sao lưu / xuất nhắc nhở
 ### Phase 3 - Optimization
 - [ ] Test giao diện tự động trong repo, ký số bộ cài
 
 ## 4. Current Active Focus
-Phase 2: P1-P7 (cá nhân hóa, ngày tốt) xong, chờ nghiệm thu. Kế tiếp: duyệt đặc tả báo lịch hẹn và khay thao tác nhanh.
+Phase 2: đa theme Giai đoạn 1 (`.scratch/specs/themes-spec.md`). A1-A5 chờ người dùng nghiệm thu menu khay.
 
 ## 5. Progress Log
+* [10/12/2026 - 23:48] | Phase: Expansion | Status: hoàn thành A1-A5
+  - Hoàn thành: báo lịch hẹn bắt buộc tắt, danh sách hai mục, khay thao tác nhanh.
+  - Tiếp theo: đa theme Giai đoạn 1.
 * [10/12/2026 - 23:12] | Phase: Expansion | Status: hoàn thành P1-P7
   - Hoàn thành: ngày tốt trong tháng, chỉnh chữ và nền, chiều cao theo nội dung, icon nhắc nhở; đã kiểm trên bản release.
   - Tiếp theo: người dùng nghiệm thu; đặc tả báo lịch hẹn bắt buộc tắt.

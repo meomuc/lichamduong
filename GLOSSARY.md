@@ -18,3 +18,5 @@
 | Ngày tốt | `GoodDay`: ngày được xemngay.com xếp hạng trong tháng; sao đặc là Rất đẹp (3 hạng đầu), sao rỗng là Tốt |
 | Chiều cao theo nội dung | `autoHeight`: cửa sổ cao đúng bằng nội dung, chỉ kéo được bề ngang |
 | Cỡ chữ | `fontScale`, chỉ phóng chữ; khác Kích thước (`scale`) phóng cả widget |
+| Cửa sổ báo | `alarm-*`: cửa sổ phủ màn hình khi đến hẹn |
+| Báo trước | `remindBefore`: số phút báo sớm, không lùi qua 00:00 |
