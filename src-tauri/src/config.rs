@@ -44,6 +44,8 @@ pub struct General {
     pub snap: bool,
     #[serde(deserialize_with = "unsigned")]
     pub snap_distance: u32,
+    /// Đến hẹn thì phủ màn hình cho tới khi người dùng tắt.
+    pub blocking_alarm: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -135,6 +137,7 @@ impl Default for Config {
             general: General {
                 snap: true,
                 snap_distance: 12,
+                blocking_alarm: true,
             },
             appearance: Appearance {
                 theme: Theme::Light,
@@ -478,6 +481,13 @@ mod tests {
         let c = parse(r#"{"widgets":{"reminder":{"autoHeight":false}}}"#).unwrap();
         assert!(!c.widgets.reminder.auto_height);
         assert!(c.widgets.calendar.auto_height);
+    }
+
+    #[test]
+    fn appointments_block_the_screen_unless_turned_off() {
+        assert!(Config::default().general.blocking_alarm);
+        let c = parse(r#"{"general":{"blockingAlarm":false}}"#).unwrap();
+        assert!(!c.general.blocking_alarm);
     }
 
     #[test]

@@ -71,6 +71,14 @@ export function GeneralPanel({ view, change, onAutostart, onOpenFile, onReload }
       <Group title="Hệ thống">
         <Toggle label="Khởi động cùng Windows" checked={view.autostart} onChange={onAutostart} />
       </Group>
+      <Group title="Lịch hẹn">
+        <Toggle
+          label="Bắt buộc tắt khi đến hẹn"
+          hint={general.blockingAlarm ? "Phủ mọi màn hình cho tới khi bấm Tắt hoặc Nhắc lại." : "Chỉ hiện thông báo Windows rồi tự ẩn."}
+          checked={general.blockingAlarm}
+          onChange={(blockingAlarm) => change({ general: { blockingAlarm } })}
+        />
+      </Group>
       <Group title="Căn chỉnh">
         <Toggle label="Hít vào mép" hint="Thả widget gần mép màn hình hoặc widget khác để tự căn thẳng." checked={general.snap} onChange={(snap) => change({ general: { snap } })} />
         {general.snap && (

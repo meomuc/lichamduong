@@ -15,6 +15,7 @@ export default defineConfig({
         tearoff: resolve(import.meta.dirname, "tearoff.html"),
         reminder: resolve(import.meta.dirname, "reminder.html"),
         settings: resolve(import.meta.dirname, "settings.html"),
+        alarm: resolve(import.meta.dirname, "alarm.html"),
       },
     },
   },

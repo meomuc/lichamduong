@@ -1,13 +1,15 @@
 //! Những lời gọi Win32 mà Tauri không bọc sẵn. Toàn bộ `unsafe` nằm ở đây.
 
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+use windows_sys::Win32::System::Diagnostics::Debug::MessageBeep;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, VK_LBUTTON, VK_MENU, VK_RBUTTON,
 };
 use windows_sys::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, GetSystemMetrics, SetWindowLongPtrW, SetWindowPos, GWLP_HWNDPARENT, HWND_BOTTOM,
-    SC_KEYMENU, SM_SWAPBUTTON, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, WM_SYSCOMMAND,
+    FindWindowW, GetClassNameW, GetForegroundWindow, GetSystemMetrics, SetWindowLongPtrW,
+    SetWindowPos, GWLP_HWNDPARENT, HWND_BOTTOM, HWND_TOPMOST, MB_ICONEXCLAMATION, SC_KEYMENU,
+    SM_SWAPBUTTON, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, WM_SYSCOMMAND,
 };
 
 fn key_down(key: u16) -> bool {
@@ -53,6 +55,42 @@ pub fn send_to_bottom(window: isize) {
         SetWindowPos(
             window as HWND,
             HWND_BOTTOM,
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+        )
+    };
+}
+
+/// Âm báo của Windows.
+pub fn alert_sound() {
+    // SAFETY: MessageBeep chỉ nhận một hằng số.
+    unsafe { MessageBeep(MB_ICONEXCLAMATION) };
+}
+
+pub fn foreground_window() -> isize {
+    // SAFETY: không nhận tham số, trả về handle hoặc null.
+    unsafe { GetForegroundWindow() as isize }
+}
+
+/// Cửa sổ báo không được che Task Manager: đó là lối thoát khi có sự cố.
+pub fn foreground_is_task_manager() -> bool {
+    let mut name = [0u16; 64];
+    // SAFETY: bộ đệm đủ dài theo tham số truyền kèm; handle không hợp lệ trả 0.
+    let length =
+        unsafe { GetClassNameW(GetForegroundWindow(), name.as_mut_ptr(), name.len() as i32) };
+    String::from_utf16_lossy(&name[..length.max(0) as usize]) == "TaskManagerWindow"
+}
+
+/// Đưa cửa sổ luôn-trên-cùng lên đầu nhóm mà không lấy focus.
+pub fn raise_topmost(window: isize) {
+    // SAFETY: handle không còn sống thì lời gọi chỉ thất bại, không đụng bộ nhớ.
+    unsafe {
+        SetWindowPos(
+            window as HWND,
+            HWND_TOPMOST,
             0,
             0,
             0,

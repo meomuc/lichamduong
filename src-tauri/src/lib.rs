@@ -1,3 +1,4 @@
+mod alarm;
 mod behavior;
 mod commands;
 mod config;
@@ -69,6 +70,7 @@ pub fn run() {
             app.manage(Applied::default());
             app.manage(Tracker::default());
             app.manage(Fitted::default());
+            app.manage(alarm::Alarm::default());
             // Cửa sổ chỉ được tạo sau khi state đã đăng ký, nếu không giao diện
             // có thể gọi lệnh quá sớm (`create: false` trong tauri.conf.json).
             windows::create_all(app.handle())?;
@@ -83,6 +85,13 @@ pub fn run() {
         .on_menu_event(|app, event| menu::handle(app, event.id().as_ref()))
         .on_window_event(|window, event| {
             let app = window.app_handle();
+            // Cửa sổ báo chỉ đóng bằng nút (chặn Alt+F4).
+            if window.label().starts_with(alarm::PREFIX) {
+                if let WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                }
+                return;
+            }
             // Cửa sổ Cài đặt đóng bình thường.
             let Some(key) = behavior::key_of(window.label()) else {
                 return;
@@ -106,6 +115,10 @@ pub fn run() {
             settings::open_config_file,
             settings::set_autostart,
             settings::open_settings,
+            alarm::get_alarm,
+            alarm::alarm_ready,
+            alarm::dismiss_alarm,
+            alarm::snooze_alarm,
             settings::fit_height,
             settings::hide_widget,
             settings::show_widget_menu,

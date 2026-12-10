@@ -1,12 +1,13 @@
 //! Luồng nền: kiểm tra nhắc nhở đến hạn mỗi 30 giây.
 
+use crate::alarm::{self, AlarmItem};
 use crate::commands::{self, lock, Reminders, Selected};
 use crate::lunar::solar_to_lunar;
 use crate::reminders::{parse_time, Reminder};
+use crate::behavior;
 use chrono::{NaiveDate, NaiveDateTime, Timelike};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
-use tauri_plugin_notification::NotificationExt;
 
 const TICK: Duration = Duration::from_secs(30);
 
@@ -36,44 +37,43 @@ pub fn due(items: &[Reminder], now: NaiveDateTime) -> Vec<&Reminder> {
         .collect()
 }
 
-fn body(reminder: &Reminder, today: NaiveDate) -> String {
+fn alarm_item(reminder: &Reminder, today: NaiveDate) -> AlarmItem {
     let lunar = solar_to_lunar(today);
-    let mut text = format!(
-        "{} · {} (âm {}/{})",
-        reminder.time,
-        today.format("%d/%m/%Y"),
-        lunar.day,
-        lunar.month
-    );
-    if !reminder.note.is_empty() {
-        text.push('\n');
-        text.push_str(&reminder.note);
+    AlarmItem {
+        id: reminder.id.clone(),
+        date: today,
+        title: reminder.title.clone(),
+        time: reminder.time.clone(),
+        note: reminder.note.clone(),
+        lunar_day: lunar.day,
+        lunar_month: lunar.month,
     }
-    text
 }
 
 fn notify_due(app: &AppHandle, now: NaiveDateTime) {
     let today = now.date();
-    // Không giữ khóa trong lúc gọi hệ thống thông báo.
-    let pending: Vec<Reminder> = due(lock(&app.state::<Reminders>()).items(), now)
+    // Không giữ khóa trong lúc gọi hệ thống.
+    let pending: Vec<AlarmItem> = due(lock(&app.state::<Reminders>()).items(), now)
         .into_iter()
-        .cloned()
+        .map(|r| alarm_item(r, today))
         .collect();
-    for reminder in pending {
-        let shown = app
-            .notification()
-            .builder()
-            .title(&reminder.title)
-            .body(body(&reminder, today))
-            .show();
-        let result = match shown {
-            Ok(()) => lock(&app.state::<Reminders>()).mark_notified(&reminder.id, today),
-            Err(e) => Err(e.to_string()),
+    let blocking = behavior::current(app).general.blocking_alarm;
+    let mut queued = Vec::new();
+    for item in pending {
+        let shown = if blocking {
+            queued.push(item.clone());
+            Ok(())
+        } else {
+            alarm::toast(app, &item)
         };
+        let result =
+            shown.and_then(|()| lock(&app.state::<Reminders>()).mark_notified(&item.id, today));
         if let Err(error) = result {
-            eprintln!("nhắc nhở \"{}\": {error}", reminder.title);
+            eprintln!("nhắc nhở \"{}\": {error}", item.title);
         }
     }
+    alarm::raise(app, queued);
+    alarm::wake(app, now);
 }
 
 /// Qua nửa đêm: widget đang xem "hôm nay" thì chuyển sang ngày mới.

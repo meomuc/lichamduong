@@ -79,6 +79,24 @@ summary {
   outline-offset: 1px;
 }
 
+/* Cửa sổ báo: viền thẻ nhấp vài nhịp để gây chú ý rồi đứng yên. */
+@media (prefers-reduced-motion: no-preference) {
+  .alarm-card {
+    animation: alarm-pulse 1s ease-out 3;
+  }
+}
+
+@keyframes alarm-pulse {
+  from {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 0;
+  }
+  to {
+    outline: 2px solid transparent;
+    outline-offset: 16px;
+  }
+}
+
 /* Thanh cuộn mảnh, hợp với widget nhỏ. */
 * {
   scrollbar-width: thin;
