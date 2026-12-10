@@ -114,7 +114,7 @@ pub fn run() {
             commands::get_day_detail,
             commands::get_good_days,
             commands::get_calendar,
-            commands::list_reminders,
+            commands::get_agenda,
             commands::add_reminder,
             commands::update_reminder,
             commands::delete_reminder,

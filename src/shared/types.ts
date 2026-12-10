@@ -83,4 +83,7 @@ export type Repeat = "none" | "solarYearly" | "lunarYearly";
 
 export type ReminderInput = { title: string; date: string; time: string; repeat: Repeat; note: string };
 
-export type ReminderItem = ReminderInput & { id: string; done: boolean };
+/** Một lần hẹn: `date` là ngày mốc, `occurs` là ngày của lần này. */
+export type ReminderItem = ReminderInput & { id: string; done: boolean; occurs: string };
+
+export type Agenda = { today: ReminderItem[]; upcoming: ReminderItem[] };

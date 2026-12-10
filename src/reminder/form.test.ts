@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { ReminderItem } from "../shared/types";
-import { draftAfterDateChange, draftFor, emptyDraft, normalizeTime, toInput, validateDraft } from "./form";
+import { draftAfterDateChange, draftFor, dueLabel, emptyDraft, normalizeTime, toInput, validateDraft } from "./form";
 
 const saved: ReminderItem = {
   id: "a",
@@ -10,6 +10,7 @@ const saved: ReminderItem = {
   repeat: "lunarYearly",
   note: "",
   done: false,
+  occurs: "2026-04-26",
 };
 
 describe("reminder form", () => {
@@ -40,5 +41,13 @@ describe("reminder form", () => {
 
   test("editing keeps the original anchor date of a repeating reminder", () => {
     expect(toInput(draftFor(saved), "2027-04-16").date).toBe("2025-04-07");
+  });
+});
+
+describe("upcoming appointments", () => {
+  test("says how far away a date is, across month and year ends", () => {
+    expect(dueLabel("2026-12-10", "2026-12-11")).toBe("Ngày mai");
+    expect(dueLabel("2026-12-30", "2027-01-02")).toBe("Còn 3 ngày");
+    expect(dueLabel("2026-12-10", "2027-12-10")).toBe("Còn 365 ngày");
   });
 });

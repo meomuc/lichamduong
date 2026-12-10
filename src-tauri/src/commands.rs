@@ -1,7 +1,7 @@
 //! Lệnh IPC cho 3 widget. Mọi đầu vào được kiểm tra tại đây hoặc ở tầng dưới.
 
 use crate::lunar::{day_info, DayInfo, LunarDate};
-use crate::reminders::{Reminder, ReminderInput, ReminderStore};
+use crate::reminders::{agenda, Agenda, ReminderInput, ReminderStore};
 use crate::state::{parse_date, AppState};
 use crate::xemngay::month::{load_month, MonthDays};
 use crate::xemngay::{self, DayDetail};
@@ -50,13 +50,6 @@ pub struct CalendarDay {
     lunar: LunarDate,
     holiday: Option<&'static str>,
     has_reminder: bool,
-}
-
-#[derive(Debug, Serialize)]
-pub struct ReminderItem {
-    #[serde(flatten)]
-    reminder: Reminder,
-    done: bool,
 }
 
 fn selection(revision: u64, date: NaiveDate) -> Selection {
@@ -178,24 +171,10 @@ pub fn get_calendar(
 }
 
 #[tauri::command]
-pub fn list_reminders(
-    reminders: State<'_, Reminders>,
-    date: String,
-) -> Result<Vec<ReminderItem>, String> {
-    let date = parse_date(&date)?;
+pub fn get_agenda(reminders: State<'_, Reminders>) -> Result<Agenda, String> {
     let store = lock(&reminders);
     store.health()?;
-    let mut items: Vec<ReminderItem> = store
-        .items()
-        .iter()
-        .filter(|r| r.occurs_on(date))
-        .map(|r| ReminderItem {
-            done: r.done_dates.contains(&date),
-            reminder: r.clone(),
-        })
-        .collect();
-    items.sort_by(|a, b| a.reminder.time.cmp(&b.reminder.time));
-    Ok(items)
+    Ok(agenda(store.items(), now().date()))
 }
 
 fn changed(app: &AppHandle) -> Result<(), String> {

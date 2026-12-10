@@ -17,6 +17,12 @@ export const REPEAT_LABELS: Record<Repeat, string> = {
   lunarYearly: "Hàng năm (âm lịch)",
 };
 
+/** Khoảng cách tới một ngày sau hôm nay, cả hai dạng `YYYY-MM-DD`. */
+export function dueLabel(today: string, date: string): string {
+  const days = Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000);
+  return days === 1 ? "Ngày mai" : `Còn ${days} ngày`;
+}
+
 /** Nhận "9:5", "930", "7"... và trả `HH:MM`, hoặc `null` nếu không hợp lệ. */
 export function normalizeTime(text: string): string | null {
   const match = /^(\d{1,2})(?::(\d{1,2}))?$/.exec(text.trim()) ?? /^(\d{1,2})(\d{2})$/.exec(text.trim());

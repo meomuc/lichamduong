@@ -3,27 +3,28 @@ import { Check, Moon, Pencil, Plus, Sun, Trash2, Undo2, X } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { formatDate, weekdayName } from "../shared/dates";
 import { ErrorNote } from "../shared/ErrorNote";
-import type { ReminderItem } from "../shared/types";
+import type { Agenda, ReminderItem } from "../shared/types";
 import { useRemindersVersion, useSelection } from "../shared/useSelection";
 import { WidgetFrame } from "../shared/WidgetFrame";
-import { REPEAT_LABELS, draftAfterDateChange, draftFor, emptyDraft, normalizeTime, toInput, validateDraft, type Draft } from "./form";
+import { REPEAT_LABELS, draftAfterDateChange, draftFor, dueLabel, emptyDraft, normalizeTime, toInput, validateDraft, type Draft } from "./form";
 import { RepeatPicker } from "./RepeatPicker";
 
-type Loaded = { date: string; items: ReminderItem[] };
+/** Số mục sắp tới hiện sẵn; phần còn lại mở bằng nút. */
+const UPCOMING_SHOWN = 5;
 
-function useReminders(date: string) {
+function useAgenda(today: string) {
   const version = useRemindersVersion();
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [agenda, setAgenda] = useState<Agenda | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!date) return;
+    if (!today) return;
     let active = true;
-    invoke<ReminderItem[]>("list_reminders", { date }).then(
-      (items) => {
+    invoke<Agenda>("get_agenda").then(
+      (next) => {
         if (!active) return;
-        setLoaded({ date, items });
+        setAgenda(next);
         setError("");
       },
       (e) => active && setError(String(e)),
@@ -31,19 +32,20 @@ function useReminders(date: string) {
     return () => {
       active = false;
     };
-  }, [date, version, attempt]);
+  }, [today, version, attempt]);
 
-  return { items: loaded?.date === date ? loaded.items : null, error, retry: () => setAttempt((a) => a + 1) };
+  return { agenda, error, retry: () => setAttempt((a) => a + 1) };
 }
 
 type ItemProps = {
   item: ReminderItem;
-  date: string;
+  /** Có giá trị thì hiện ngày của lần hẹn (mục sắp tới). */
+  today?: string;
   onEdit: () => void;
   onError: (message: string) => void;
 };
 
-function ReminderRow({ item, date, onEdit, onError }: ItemProps) {
+function ReminderRow({ item, today, onEdit, onError }: ItemProps) {
   const [isConfirming, setConfirming] = useState(false);
   const call = (command: string, args: Record<string, unknown>) => {
     invoke(command, args).then(
@@ -61,7 +63,7 @@ function ReminderRow({ item, date, onEdit, onError }: ItemProps) {
         className="mt-0.5 size-4 shrink-0 cursor-pointer accent-accent"
         checked={item.done}
         aria-label={`Đánh dấu hoàn thành: ${item.title}`}
-        onChange={(e) => call("set_reminder_done", { id: item.id, date, done: e.target.checked })}
+        onChange={(e) => call("set_reminder_done", { id: item.id, date: item.occurs, done: e.target.checked })}
       />
       <div className="min-w-0 flex-1">
         <p className={`m-0 break-words ${item.done ? "text-muted line-through" : ""}`}>
@@ -73,6 +75,11 @@ function ReminderRow({ item, date, onEdit, onError }: ItemProps) {
           )}
           {item.title}
         </p>
+        {today && (
+          <p className="m-0 text-meta text-muted">
+            {weekdayName(item.occurs)}, {formatDate(item.occurs)} · {dueLabel(today, item.occurs)}
+          </p>
+        )}
         {item.note && <p className="m-0 text-meta break-words whitespace-pre-wrap text-muted">{item.note}</p>}
         {isConfirming && (
           <div className="mt-1 flex items-center gap-2">
@@ -96,10 +103,49 @@ function ReminderRow({ item, date, onEdit, onError }: ItemProps) {
   );
 }
 
+type SectionProps = {
+  title: string;
+  items: ReminderItem[];
+  empty: string;
+  today?: string;
+  onEdit: (item: ReminderItem) => void;
+  onError: (message: string) => void;
+};
+
+function Section({ title, items, empty, today, onEdit, onError }: SectionProps) {
+  const [isAll, setAll] = useState(false);
+  // Chỉ danh sách sắp tới mới dài vô hạn nên mới gập.
+  const shown = today && !isAll ? items.slice(0, UPCOMING_SHOWN) : items;
+  const hidden = items.length - shown.length;
+  return (
+    <section className="pt-2">
+      <h2 className="m-0 flex items-baseline gap-2 text-body font-semibold">
+        {title}
+        {items.length > 0 && <span className="text-meta font-normal text-muted tabular-nums">{items.length}</span>}
+      </h2>
+      {items.length === 0 ? (
+        <p className="m-0 py-2 text-muted">{empty}</p>
+      ) : (
+        <ul className="m-0 list-none p-0">
+          {shown.map((item) => (
+            <ReminderRow key={item.id} item={item} today={today} onEdit={() => onEdit(item)} onError={onError} />
+          ))}
+        </ul>
+      )}
+      {today && items.length > UPCOMING_SHOWN && (
+        <button type="button" className="btn btn-sm mt-2" aria-expanded={isAll} onClick={() => setAll(!isAll)}>
+          {isAll ? "Thu gọn" : `Xem thêm ${hidden} mục`}
+        </button>
+      )}
+    </section>
+  );
+}
+
 export function App() {
   const { selection, error: selectionError } = useSelection();
   const date = selection?.info.date ?? "";
-  const { items, error, retry } = useReminders(date);
+  const today = selection?.today ?? "";
+  const { agenda, error, retry } = useAgenda(today);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [formError, setFormError] = useState("");
   const [isSaving, setSaving] = useState(false);
@@ -139,16 +185,22 @@ export function App() {
   const showNote = draft.editing !== null || draft.title !== "" || draft.note !== "";
 
   return (
-    <WidgetFrame title={info ? `${weekdayName(info.date)}, ${formatDate(info.date)}` : "Nhắc nhở"}>
+    <WidgetFrame title="Lịch hẹn">
       {info && (
         <p className="m-0 shrink-0 px-3 pt-2 text-meta text-muted">
-          Âm lịch {info.lunar.day}/{info.lunar.month}
-          {info.lunar.leap ? " nhuận" : ""} năm {info.yearCanChi}
+          {draft.editing ? (
+            `Đang sửa lịch ngày ${formatDate(draft.editing.occurs)}`
+          ) : (
+            <>
+              Thêm cho <b className="text-ink">{weekdayName(info.date)}, {formatDate(info.date)}</b> · âm {info.lunar.day}/{info.lunar.month}
+              {info.lunar.leap ? " nhuận" : ""}
+            </>
+          )}
         </p>
       )}
 
       <form className="flex shrink-0 flex-col gap-2 border-b border-line px-3 pt-1 pb-3" onSubmit={submit} noValidate>
-        <input className="field" aria-label="Tiêu đề sự kiện" placeholder="Thêm nhắc nhở cho ngày này…" maxLength={120} value={draft.title} onChange={(e) => change({ title: e.target.value })} />
+        <input className="field" aria-label="Tiêu đề sự kiện" placeholder="Thêm lịch hẹn…" maxLength={120} value={draft.title} onChange={(e) => change({ title: e.target.value })} />
         <div className="flex gap-2">
           <input
             className="field w-16 shrink-0 tabular-nums"
@@ -186,16 +238,13 @@ export function App() {
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
         {(error || selectionError) && <ErrorNote message={error || selectionError} onRetry={retry} />}
-        {!items ? (
-          !error && <div className="skeleton h-12" aria-label="Đang tải danh sách" />
-        ) : items.length === 0 ? (
-          <p className="m-0 py-3 text-center text-muted">Chưa có nhắc nhở cho ngày này.</p>
+        {!agenda ? (
+          !error && <div className="skeleton mt-2 h-12" aria-label="Đang tải danh sách" />
         ) : (
-          <ul className="m-0 list-none p-0">
-            {items.map((item) => (
-              <ReminderRow key={item.id} item={item} date={date} onEdit={() => setDraft(draftFor(item))} onError={setFormError} />
-            ))}
-          </ul>
+          <>
+            <Section title="Hôm nay" items={agenda.today} empty="Hôm nay không có lịch hẹn." onEdit={(item) => setDraft(draftFor(item))} onError={setFormError} />
+            <Section title="Sắp tới" items={agenda.upcoming} today={today} empty="Chưa có lịch hẹn sắp tới." onEdit={(item) => setDraft(draftFor(item))} onError={setFormError} />
+          </>
         )}
       </div>
     </WidgetFrame>

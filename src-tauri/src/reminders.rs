@@ -57,6 +57,16 @@ pub fn parse_time(text: &str) -> Result<NaiveTime, String> {
 }
 
 impl Reminder {
+    /// Lần đầu tiên sau ngày `day`.
+    pub fn next_occurrence(&self, day: NaiveDate) -> Option<NaiveDate> {
+        let start = day.succ_opt()?.max(self.date);
+        // Lịch lặp hàng năm âm lịch cách nhau tối đa 13 tháng âm.
+        start
+            .iter_days()
+            .take(400)
+            .find(|date| self.occurs_on(*date))
+    }
+
     pub fn occurs_on(&self, date: NaiveDate) -> bool {
         if date == self.date {
             return true;
@@ -87,6 +97,46 @@ impl Reminder {
                             .is_some_and(|next| solar_to_lunar(next).day == 1))
             }
         }
+    }
+}
+
+/// Một lần xảy ra cụ thể của nhắc nhở.
+#[derive(Debug, Clone, Serialize)]
+pub struct Occurrence {
+    #[serde(flatten)]
+    pub reminder: Reminder,
+    pub occurs: NaiveDate,
+    pub done: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Agenda {
+    pub today: Vec<Occurrence>,
+    /// Lần kế tiếp của mỗi nhắc nhở sau hôm nay.
+    pub upcoming: Vec<Occurrence>,
+}
+
+pub fn agenda(items: &[Reminder], today: NaiveDate) -> Agenda {
+    let occurrence = |reminder: &Reminder, occurs: NaiveDate| Occurrence {
+        reminder: reminder.clone(),
+        occurs,
+        done: reminder.done_dates.contains(&occurs),
+    };
+    let order = |o: &Occurrence| (o.occurs, o.reminder.time.clone());
+    let mut now: Vec<Occurrence> = items
+        .iter()
+        .filter(|r| r.occurs_on(today))
+        .map(|r| occurrence(r, today))
+        .collect();
+    let mut upcoming: Vec<Occurrence> = items
+        .iter()
+        .filter_map(|r| r.next_occurrence(today).map(|day| occurrence(r, day)))
+        .collect();
+    now.sort_by_key(order);
+    upcoming.sort_by_key(order);
+    Agenda {
+        today: now,
+        upcoming,
     }
 }
 
@@ -340,6 +390,54 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = ReminderStore::load(dir.path().join("reminders.json"));
         (dir, store)
+    }
+
+    #[test]
+    fn next_occurrence_is_the_first_one_after_a_day() {
+        let today = date(2026, 12, 10);
+        let once = reminder(date(2027, 3, 1), Repeat::None);
+        assert_eq!(once.next_occurrence(today), Some(date(2027, 3, 1)));
+        assert_eq!(reminder(today, Repeat::None).next_occurrence(today), None);
+        let solar = reminder(date(2020, 12, 12), Repeat::SolarYearly);
+        assert_eq!(solar.next_occurrence(today), Some(date(2026, 12, 12)));
+        assert_eq!(
+            solar.next_occurrence(date(2026, 12, 12)),
+            Some(date(2027, 12, 12))
+        );
+        let moon = reminder(lunar(10, 3, 2026, false), Repeat::LunarYearly);
+        assert_eq!(moon.next_occurrence(today), Some(lunar(10, 3, 2027, false)));
+        // Mốc còn xa hơn một năm.
+        let far = reminder(date(2030, 1, 5), Repeat::SolarYearly);
+        assert_eq!(far.next_occurrence(today), Some(date(2030, 1, 5)));
+    }
+
+    #[test]
+    fn agenda_splits_today_from_upcoming_in_time_order() {
+        let today = date(2026, 12, 10);
+        let named = |title: &str, day: NaiveDate, time: &str| Reminder {
+            id: title.into(),
+            title: title.into(),
+            time: time.into(),
+            ..reminder(day, Repeat::None)
+        };
+        let items = [
+            named("mai muộn", date(2026, 12, 11), "15:00"),
+            Reminder {
+                done_dates: vec![today],
+                ..named("chiều", today, "14:00")
+            },
+            named("đã qua", date(2026, 12, 1), "08:00"),
+            named("mai sớm", date(2026, 12, 11), "07:00"),
+            named("sáng", today, "09:00"),
+        ];
+        let agenda = agenda(&items, today);
+        let titles = |list: &[Occurrence]| -> Vec<String> {
+            list.iter().map(|o| o.reminder.title.clone()).collect()
+        };
+        assert_eq!(titles(&agenda.today), ["sáng", "chiều"]);
+        assert!(agenda.today[1].done && !agenda.today[0].done);
+        assert_eq!(titles(&agenda.upcoming), ["mai sớm", "mai muộn"]);
+        assert_eq!(agenda.upcoming[0].occurs, date(2026, 12, 11));
     }
 
     #[test]
