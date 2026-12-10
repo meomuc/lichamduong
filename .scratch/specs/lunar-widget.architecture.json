@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Widget Lịch Âm Dương - Kiến trúc dự kiến",
+    "output": ".scratch/specs/lunar-widget-architecture.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "cal", "type": "frontend", "label": "widget-calendar", "sublabel": "Tuần / Tháng / Năm", "pos": [40, 140], "size": [150, 60] },
+    { "id": "tear", "type": "frontend", "label": "widget-tearoff", "sublabel": "tờ lịch xé", "pos": [40, 230], "size": [150, 60] },
+    { "id": "rem", "type": "frontend", "label": "widget-reminder", "sublabel": "nhắc nhở", "pos": [40, 320], "size": [150, 60] },
+    { "id": "core", "type": "backend", "label": "Commands", "sublabel": "AppState.selected_date", "pos": [390, 130], "size": [170, 260] },
+    { "id": "lunar", "type": "backend", "label": "lunar.rs", "sublabel": "âm lịch offline UTC+7", "pos": [400, 20], "size": [150, 60] },
+    { "id": "detail", "type": "backend", "label": "xemngay", "sublabel": "reqwest + scraper", "pos": [710, 230], "size": [150, 60] },
+    { "id": "cache", "type": "database", "label": "cache JSON", "sublabel": "YYYY-MM-DD.json", "pos": [710, 360], "size": [150, 60] },
+    { "id": "site", "type": "external", "label": "xemngay.com", "sublabel": "HTML theo ngày", "pos": [990, 230], "size": [140, 60] },
+    { "id": "store", "type": "database", "label": "reminders.json", "sublabel": "ghi nguyên tử", "pos": [400, 470], "size": [150, 60] },
+    { "id": "worker", "type": "backend", "label": "worker.rs", "sublabel": "mỗi 30 giây", "pos": [400, 600], "size": [150, 60] },
+    { "id": "toast", "type": "external", "label": "Windows", "sublabel": "thông báo gốc", "pos": [710, 600], "size": [150, 60] }
+  ],
+  "connections": [
+    { "id": "cal-core", "from": "cal", "to": "core", "label": "chọn ngày", "variant": "emphasis" },
+    { "id": "core-tear", "from": "core", "to": "tear", "label": "date-changed", "variant": "emphasis" },
+    { "id": "rem-core", "from": "rem", "to": "core", "label": "thêm/sửa/xóa" },
+    { "id": "core-lunar", "from": "core", "to": "lunar", "label": "đổi lịch" },
+    { "id": "core-detail", "from": "core", "to": "detail", "label": "chi tiết ngày" },
+    { "id": "detail-site", "from": "detail", "to": "site", "label": "khi thiếu" },
+    { "id": "detail-cache", "from": "detail", "to": "cache", "label": "đọc/ghi" },
+    { "id": "core-store", "from": "core", "to": "store", "label": "CRUD" },
+    { "id": "worker-store", "from": "worker", "to": "store", "label": "đọc nhắc nhở" },
+    { "id": "worker-toast", "from": "worker", "to": "toast", "label": "đến giờ" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Đồng bộ", "items": ["date-changed phát tới cả 3 cửa sổ", "tearoff cũng gọi chọn ngày bằng nút ±1"] },
+    { "dot": "emerald", "title": "Hệ thống", "items": ["System tray bật/tắt từng widget, thoát app", "Lưu vị trí và kích thước cửa sổ", "Chỉ một instance chạy"] },
+    { "dot": "rose", "title": "An toàn", "items": ["Chỉ Rust truy cập mạng và file", "worker dùng lunar.rs để khớp ngày lặp âm lịch"] }
+  ]
+}
