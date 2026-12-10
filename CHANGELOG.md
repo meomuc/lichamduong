@@ -28,6 +28,7 @@
 - Toàn bộ cài đặt nằm trong `settings.json`, sửa tay được rồi bấm Nạp lại. Vị trí và trạng thái ghim cũ được giữ.
 
 ### Fixed
+- Xóa ngày sinh dọn cả file tạm còn sót; ghi file lỗi không để lại bản dở.
 - Ấn son không còn đè nút "Ngày sau"; đường kẻ vẫn thấy khi đặt màu nền tối.
 - Lịch hẹn chưa bấm Tắt vẫn được báo lại sau khi khởi động lại ứng dụng.
 - Cửa sổ báo không còn che Task Manager, không mở chồng hai lớp; lịch đến thêm không bị phím Enter tắt nhầm.

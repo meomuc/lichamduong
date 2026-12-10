@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 01:46] - Task: Sửa kết quả rà soát bảo mật (Cấp: M)
+* **1. Thay đổi:**
+  - Module/thư mục: `src-tauri`
+  - File tạo/sửa: `storage.rs` (xóa file tạm khi ghi lỗi), `xemngay/age.rs` (xóa mọi file `age-*`), `tauri.conf.json` (CSP thêm `object-src`, `base-uri`, `form-action`)
+  - Dependencies: Không đổi trong dự án; cài `cargo-audit` 0.23.0 trên máy
+* **2. Quyết định cốt lõi:** không siết quyền lệnh theo từng cửa sổ vì app chỉ nạp nội dung của chính nó.
+* **3. Kiểm chứng:** hai test mới đỏ rồi xanh; `npm run e2e`: 0 FAIL, 0 lỗi console; `cargo audit`: 520 thư viện, 0 lỗ hổng; `npm audit`: 0.
+* **4. Rủi ro / cần review:** `chrono` được RustSec ghi là không còn bảo trì (RUSTSEC-2026-0543, 14/09/2026); `fxhash` qua `scraper` cũng vậy.
+
 ### [11/12/2026 - 01:25] - Task: Rào chắn commit, e2e trong repo, chuẩn review (Cấp: M)
 * **1. Thay đổi:**
   - Module/thư mục: `.githooks`, `tests/e2e`, `src`

@@ -152,7 +152,8 @@ pub fn forget(cache_dir: &Path) {
     for entry in entries.flatten() {
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        if name.starts_with("age-") && name.ends_with(".json") {
+        // Cả file tạm `age-*.tmp` còn sót.
+        if name.starts_with("age-") {
             if let Err(error) = std::fs::remove_file(entry.path()) {
                 eprintln!("không xóa được {name}: {error}");
             }
@@ -269,6 +270,8 @@ mod tests {
             names(dir.path()),
             ["age-2026-12.json", "month-2026-12.json"]
         );
+        // File tạm sót lại sau khi bị tắt giữa chừng cũng chứa ngày sinh.
+        std::fs::write(dir.path().join("age-2026-12.7.tmp"), "{}").unwrap();
         forget(dir.path());
         assert_eq!(names(dir.path()), ["month-2026-12.json"]);
     }
