@@ -1,3 +1,5 @@
+pub mod lunar;
+
 use tauri::{Manager, WebviewWindow, WindowEvent};
 use tauri_plugin_window_state::StateFlags;
 
