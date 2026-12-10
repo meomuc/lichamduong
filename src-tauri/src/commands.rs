@@ -164,6 +164,7 @@ pub fn list_reminders(
 ) -> Result<Vec<ReminderItem>, String> {
     let date = parse_date(&date)?;
     let store = lock(&reminders);
+    store.health()?;
     let mut items: Vec<ReminderItem> = store
         .items()
         .iter()

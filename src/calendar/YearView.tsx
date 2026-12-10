@@ -9,15 +9,17 @@ type Props = {
 };
 
 function dayColor(date: string, today: string, day: CalendarDay | undefined): string {
-  if (date === today) return "rounded bg-navy font-bold text-white";
-  if (isSunday(date) || day?.holiday) return "text-red";
-  return day?.hasReminder ? "font-bold text-gold underline" : "text-ink";
+  // Dấu nhắc nhở (gạch chân) độc lập với màu của hôm nay, Chủ Nhật, ngày lễ.
+  const mark = day?.hasReminder ? " font-bold underline decoration-2" : "";
+  if (date === today) return `rounded bg-navy font-bold text-white${mark}`;
+  if (isSunday(date) || day?.holiday) return `text-red${mark}`;
+  return day?.hasReminder ? `text-gold${mark}` : "text-ink";
 }
 
 export function YearView({ anchor, today, days, onOpenMonth }: Props) {
   const { year } = parts(anchor);
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-3 gap-1 overflow-y-auto">
+    <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-3 gap-1 overflow-y-auto">
       {Array.from({ length: 12 }, (_, i) => i + 1).map((month) => {
         const first = isoOf(year, month, 1);
         return (

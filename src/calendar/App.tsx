@@ -151,7 +151,7 @@ export function App() {
           />
         )}
       </div>
-      {selection && <DaySummary info={selection.info} />}
+      {selection && mode !== "year" && <DaySummary info={selection.info} />}
     </WidgetFrame>
   );
 }

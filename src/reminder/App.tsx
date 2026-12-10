@@ -6,7 +6,7 @@ import { ErrorNote } from "../shared/ErrorNote";
 import type { Repeat, ReminderItem } from "../shared/types";
 import { useRemindersVersion, useSelection } from "../shared/useSelection";
 import { WidgetFrame } from "../shared/WidgetFrame";
-import { REPEAT_LABELS, draftFor, emptyDraft, normalizeTime, toInput, validateDraft, type Draft } from "./form";
+import { REPEAT_LABELS, draftAfterDateChange, draftFor, emptyDraft, normalizeTime, toInput, validateDraft, type Draft } from "./form";
 
 type Loaded = { date: string; items: ReminderItem[] };
 
@@ -101,12 +101,11 @@ export function App() {
   const [formError, setFormError] = useState("");
   const [isSaving, setSaving] = useState(false);
 
-  // Đổi ngày khi đang sửa thì bỏ chế độ sửa; nội dung đang gõ dở cho mục mới được giữ.
   const [draftDate, setDraftDate] = useState("");
   if (date !== draftDate) {
     setDraftDate(date);
     setFormError("");
-    if (draft.editing) setDraft(emptyDraft);
+    setDraft(draftAfterDateChange(draft));
   }
 
   const change = (patch: Partial<Draft>) => setDraft((old) => ({ ...old, ...patch }));

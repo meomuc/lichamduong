@@ -37,6 +37,11 @@ export function draftFor(item: ReminderItem): Draft {
   return { editing: item, title: item.title, time: item.time, repeat: item.repeat, note: item.note };
 }
 
+/** Đổi ngày thì bỏ chế độ sửa; nội dung đang gõ cho mục mới được giữ. */
+export function draftAfterDateChange(draft: Draft): Draft {
+  return draft.editing ? emptyDraft : draft;
+}
+
 export function toInput(draft: Draft, selectedDate: string): ReminderInput {
   return {
     title: draft.title.trim(),

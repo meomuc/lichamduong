@@ -4,7 +4,7 @@ use crate::storage::write_atomic;
 use crate::tray;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
-use tauri::{AppHandle, Manager, WebviewWindow};
+use tauri::{AppHandle, Manager, WebviewWindow, WebviewWindowBuilder};
 
 /// (label cửa sổ, tên trong menu khay)
 pub const WIDGETS: [(&str, &str); 3] = [
@@ -13,9 +13,20 @@ pub const WIDGETS: [(&str, &str); 3] = [
     ("widget-reminder", "Nhắc nhở"),
 ];
 
+pub fn create_all(app: &AppHandle) -> tauri::Result<()> {
+    for config in &app.config().app.windows {
+        WebviewWindowBuilder::from_config(app, config)?.build()?;
+    }
+    Ok(())
+}
+
 fn set_visible(window: &WebviewWindow, visible: bool) {
     let result = if visible {
-        window.show().and_then(|()| window.set_focus())
+        // Widget không có nút trên taskbar nên phải tự khôi phục nếu bị thu nhỏ (Win+M).
+        window
+            .unminimize()
+            .and_then(|()| window.show())
+            .and_then(|()| window.set_focus())
     } else {
         window.hide()
     };

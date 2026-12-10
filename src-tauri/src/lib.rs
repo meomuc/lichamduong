@@ -37,6 +37,9 @@ pub fn run() {
                 cache_dir: data_dir.join("cache"),
                 client: xemngay::http_client()?,
             });
+            // Cửa sổ chỉ được tạo sau khi state đã đăng ký, nếu không giao diện
+            // có thể gọi lệnh quá sớm (`create: false` trong tauri.conf.json).
+            windows::create_all(app.handle())?;
             tray::create(app)?;
             windows::restore_pins(app.handle());
             worker::start(app.handle().clone());

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { ReminderItem } from "../shared/types";
-import { draftFor, emptyDraft, normalizeTime, toInput, validateDraft } from "./form";
+import { draftAfterDateChange, draftFor, emptyDraft, normalizeTime, toInput, validateDraft } from "./form";
 
 const saved: ReminderItem = {
   id: "a",
@@ -30,6 +30,12 @@ describe("reminder form", () => {
 
   test("a new reminder is anchored to the selected date", () => {
     expect(toInput({ ...emptyDraft, title: " Họp " }, "2026-12-10").date).toBe("2026-12-10");
+  });
+
+  test("changing the date cancels an edit but keeps a half-typed new reminder", () => {
+    expect(draftAfterDateChange(draftFor(saved))).toEqual(emptyDraft);
+    const typing = { ...emptyDraft, title: "Đang gõ" };
+    expect(draftAfterDateChange(typing)).toEqual(typing);
   });
 
   test("editing keeps the original anchor date of a repeating reminder", () => {

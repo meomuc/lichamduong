@@ -25,7 +25,9 @@
         "transparent": true,
         "shadow": false,
         "skipTaskbar": true,
-        "maximizable": false
+        "maximizable": false,
+        "minimizable": false,
+        "create": false
       },
       {
         "label": "widget-tearoff",
@@ -41,7 +43,9 @@
         "transparent": true,
         "shadow": false,
         "skipTaskbar": true,
-        "maximizable": false
+        "maximizable": false,
+        "minimizable": false,
+        "create": false
       },
       {
         "label": "widget-reminder",
@@ -57,7 +61,9 @@
         "transparent": true,
         "shadow": false,
         "skipTaskbar": true,
-        "maximizable": false
+        "maximizable": false,
+        "minimizable": false,
+        "create": false
       }
     ],
     "security": {

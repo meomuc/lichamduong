@@ -139,8 +139,9 @@ pub struct ReminderStore {
 
 impl ReminderStore {
     pub fn load(path: PathBuf) -> Self {
-        let (items, blocked) = match std::fs::read_to_string(&path) {
-            Ok(text) => match serde_json::from_str(&text) {
+        // Đọc dạng byte: file sai mã hóa cũng là file hỏng, không phải lỗi đọc.
+        let (items, blocked) = match std::fs::read(&path) {
+            Ok(bytes) => match serde_json::from_slice(&bytes) {
                 Ok(items) => (items, None),
                 Err(_) => (Vec::new(), set_aside(&path).err()),
             },
@@ -183,6 +184,11 @@ impl ReminderStore {
         items[index] = updated.clone();
         self.commit(items)?;
         Ok(updated)
+    }
+
+    /// Lỗi khi không đọc được file: giao diện phải báo thay vì hiện danh sách rỗng.
+    pub fn health(&self) -> Result<(), String> {
+        self.blocked.clone().map_or(Ok(()), Err)
     }
 
     pub fn items(&self) -> &[Reminder] {
@@ -255,12 +261,24 @@ impl ReminderStore {
         .map(drop)
     }
 
+    /// Thông báo đã hiện rồi, nên bộ nhớ phải ghi nhận kể cả khi ghi đĩa lỗi,
+    /// nếu không nó sẽ báo lại mỗi 30 giây.
     pub fn mark_notified(&mut self, id: &str, date: NaiveDate) -> Result<(), String> {
-        self.modify(id, |old| Reminder {
-            notified_on: Some(date),
-            ..old
-        })
-        .map(drop)
+        let items: Vec<Reminder> = self
+            .items
+            .iter()
+            .map(|r| Reminder {
+                notified_on: if r.id == id {
+                    Some(date)
+                } else {
+                    r.notified_on
+                },
+                ..r.clone()
+            })
+            .collect();
+        let saved = self.commit(items.clone());
+        self.items = items;
+        saved
     }
 }
 
@@ -423,6 +441,39 @@ mod tests {
         let (_dir, mut s) = store();
         assert!(s.delete("x").is_err());
         assert!(s.set_done("x", date(2026, 12, 10), true).is_err());
+    }
+
+    #[test]
+    fn non_utf8_file_does_not_lock_the_store_forever() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("reminders.json");
+        std::fs::write(&path, [0xff, 0xfe, 0x5b, 0x00]).unwrap();
+        let mut s = ReminderStore::load(path);
+        assert!(s.health().is_ok());
+        assert!(s
+            .add(input("Mới", "2026-12-10", Repeat::None), now())
+            .is_ok());
+    }
+
+    #[test]
+    fn unreadable_file_is_reported() {
+        let dir = tempfile::tempdir().unwrap();
+        // Đường dẫn là thư mục: đọc lỗi nhưng không phải "chưa có file".
+        let s = ReminderStore::load(dir.path().to_path_buf());
+        assert!(s.health().is_err());
+    }
+
+    #[test]
+    fn notified_flag_is_kept_in_memory_when_the_disk_write_fails() {
+        let (dir, mut s) = store();
+        let r = s
+            .add(input("Họp", "2026-12-10", Repeat::None), now())
+            .unwrap();
+        let path = dir.path().join("reminders.json");
+        std::fs::remove_file(&path).unwrap();
+        std::fs::create_dir(&path).unwrap();
+        assert!(s.mark_notified(&r.id, date(2026, 12, 10)).is_err());
+        assert_eq!(s.items()[0].notified_on, Some(date(2026, 12, 10)));
     }
 
     #[test]

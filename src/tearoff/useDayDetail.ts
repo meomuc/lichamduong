@@ -2,27 +2,27 @@ import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
 import type { DayDetail, DetailEvent } from "../shared/types";
 import { useTauriEvent } from "../shared/useSelection";
-
-type Result = { date: string; detail: DayDetail | null; error: string | null };
+import { stateFor, withDetail, withError, type DetailStore } from "./detailStore";
 
 /**
  * Chi tiết của ngày đang chọn. Backend tự tải khi đổi ngày và phát `day-detail`;
  * ở đây chỉ tự gọi cho lần mở đầu tiên và khi người dùng bấm làm mới.
  */
 export function useDayDetail(date: string) {
-  const [result, setResult] = useState<Result | null>(null);
+  const [store, setStore] = useState<DetailStore>({});
   const [isRefreshing, setRefreshing] = useState(false);
   const started = useRef(false);
 
-  useTauriEvent<DetailEvent>("day-detail", (event) => setResult(event));
+  useTauriEvent<DetailEvent>("day-detail", ({ date: day, detail, error }) =>
+    setStore((old) => (detail ? withDetail(old, day, detail) : withError(old, day, error ?? "Không tải được dữ liệu"))),
+  );
 
   const load = (target: string, force: boolean) => {
     setRefreshing(true);
     invoke<DayDetail>("get_day_detail", { date: target, force })
       .then(
-        (detail) => setResult({ date: target, detail, error: null }),
-        // Làm mới thất bại thì vẫn giữ dữ liệu đang có.
-        (e) => setResult((old) => ({ date: target, detail: old?.date === target ? old.detail : null, error: String(e) })),
+        (detail) => setStore((old) => withDetail(old, target, detail)),
+        (e) => setStore((old) => withError(old, target, String(e))),
       )
       .finally(() => setRefreshing(false));
   };
@@ -33,12 +33,5 @@ export function useDayDetail(date: string) {
     load(date, false);
   }, [date]);
 
-  const current = result?.date === date ? result : null;
-  return {
-    detail: current?.detail ?? null,
-    error: current?.error ?? null,
-    isLoading: !current,
-    isRefreshing,
-    refresh: () => load(date, true),
-  };
+  return { ...stateFor(store, date), isRefreshing, refresh: () => load(date, true) };
 }
