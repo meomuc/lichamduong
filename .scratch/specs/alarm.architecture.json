@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Báo lịch hẹn và khay thao tác nhanh",
+    "output": ".scratch/specs/alarm-architecture.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "widget", "type": "frontend", "label": "Widget nhắc nhở", "sublabel": "Hôm nay, Sắp tới", "pos": [40, 60], "size": [170, 60] },
+    { "id": "tray", "type": "frontend", "label": "Khay hệ thống", "sublabel": "thao tác nhanh", "pos": [40, 240], "size": [170, 60] },
+    { "id": "store", "type": "backend", "label": "reminders", "sublabel": "lịch, lần kế tiếp", "pos": [370, 60], "size": [170, 60] },
+    { "id": "file", "type": "database", "label": "reminders.json", "sublabel": "thêm báo trước", "pos": [700, 60], "size": [160, 60] },
+    { "id": "worker", "type": "backend", "label": "worker", "sublabel": "kiểm tra đến hạn", "pos": [370, 240], "size": [170, 60] },
+    { "id": "alarm", "type": "backend", "label": "alarm", "sublabel": "hàng đợi, hoãn", "pos": [370, 420], "size": [170, 60] },
+    { "id": "overlay", "type": "frontend", "label": "Cửa sổ báo", "sublabel": "mỗi màn hình một", "pos": [40, 420], "size": [170, 60] },
+    { "id": "toast", "type": "external", "label": "Thông báo Windows", "sublabel": "phương án lùi", "pos": [700, 420], "size": [160, 60] }
+  ],
+  "connections": [
+    { "id": "widget-store", "from": "widget", "to": "store", "label": "thêm, liệt kê", "variant": "emphasis" },
+    { "id": "store-file", "from": "store", "to": "file", "label": "đọc, ghi" },
+    { "id": "worker-store", "from": "worker", "to": "store", "label": "hỏi đến hạn" },
+    { "id": "worker-tray", "from": "worker", "to": "tray", "label": "cập nhật menu" },
+    { "id": "worker-alarm", "from": "worker", "to": "alarm", "label": "đến giờ", "variant": "emphasis" },
+    { "id": "alarm-overlay", "from": "alarm", "to": "overlay", "label": "mở, tắt, hoãn" },
+    { "id": "alarm-toast", "from": "alarm", "to": "toast", "label": "lỗi hoặc đã tắt" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Bắt buộc tắt", "items": ["Phủ mọi màn hình, luôn trên cùng", "Chỉ đóng bằng Tắt hoặc Nhắc lại"] },
+    { "dot": "rose", "title": "An toàn", "items": ["Không tải được thì tự đóng", "Không chặn Ctrl+Alt+Del, không hook bàn phím"] }
+  ]
+}
