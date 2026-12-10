@@ -1,3 +1,5 @@
+import { X } from "lucide-react";
+import { badDayOf } from "../shared/badDays";
 import { WEEKDAY_SHORT, parts, weekDays } from "../shared/dates";
 import { GoodMark } from "../shared/GoodMark";
 import { dayStyle } from "./dayStyle";
@@ -14,11 +16,12 @@ export function WeekView({ anchor, selected, today, days, good, onSelect }: Grid
         const style = dayStyle(day, isSelected, date === today);
         const { lunar } = day;
         const rating = good.get(date)?.rating;
+        const bad = badDayOf(lunar.day);
         return (
           <button
             key={date}
             type="button"
-            className={`flex min-h-0 auto-height:min-h-[calc(44px*var(--font-scale,1))] items-center gap-3 rounded-md border px-3 text-left ${style.surface}`}
+            className={`flex min-h-0 auto-height:min-h-[calc(44px*var(--font-scale,1))] items-center gap-3 rounded-md border px-3 text-left ${style.row}`}
             aria-label={rating ? `${style.label}, ${rating}` : style.label}
             title={[day.holiday, rating].filter(Boolean).join(" · ") || undefined}
             aria-pressed={isSelected}
@@ -32,9 +35,15 @@ export function WeekView({ anchor, selected, today, days, good, onSelect }: Grid
               {lunar.leap ? " nhuận" : ""} âm
             </span>
             <span className="flex min-w-0 flex-1 items-center justify-end gap-1 text-meta">
-              {day.holiday && <span className={`truncate ${isSelected ? "text-on-accent" : "text-red"}`}>{day.holiday}</span>}
+              {day.holiday && <span className="truncate text-red">{day.holiday}</span>}
+              {bad && (
+                <span className="flex shrink-0 items-center gap-0.5 font-semibold text-red">
+                  <X size={10} strokeWidth={3} aria-hidden />
+                  {!day.holiday && !rating && bad}
+                </span>
+              )}
               {rating && (
-                <span className={`flex shrink-0 items-center gap-1 font-semibold ${isSelected ? "text-on-accent" : "text-gold"}`}>
+                <span className="flex shrink-0 items-center gap-1 font-semibold text-gold">
                   <GoodMark rating={rating} />
                   {!day.holiday && rating}
                 </span>

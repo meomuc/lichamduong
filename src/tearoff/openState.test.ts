@@ -15,4 +15,10 @@ describe("feng shui section state", () => {
     saveOpen(storage, true);
     expect(readOpen(storage)).toBe(true);
   });
+
+  it("remembers the good days list separately", () => {
+    const storage = memory();
+    saveOpen(storage, false, "bestDays");
+    expect([readOpen(storage, "bestDays"), readOpen(storage)]).toEqual([false, true]);
+  });
 });

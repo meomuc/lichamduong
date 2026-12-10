@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { MAX_DATE, MIN_DATE, clampDate, formatDate, isoOf, monthGrid, parts, shiftView, weekDays, type ViewMode } from "../shared/dates";
+import { badDayOf } from "../shared/badDays";
 import { ErrorNote } from "../shared/ErrorNote";
 import { monthKey, monthsOf, type GoodDay } from "../shared/goodDays";
 import { GoodMark } from "../shared/GoodMark";
@@ -70,6 +71,7 @@ function DaySummary({ info, good }: { info: DayInfo; good?: GoodDay }) {
         {formatDate(info.date)} · Âm {lunar.day}/{lunar.month}
         {lunar.leap ? " (nhuận)" : ""} {info.yearCanChi}
         {info.holiday && <span className="text-red"> · {info.holiday}</span>}
+        {badDayOf(lunar.day) && <span className="text-red"> · Ngày {badDayOf(lunar.day)}</span>}
       </p>
       {good && (
         <p className="m-0 flex items-center gap-1 font-semibold text-gold">

@@ -1,8 +1,10 @@
-const KEY = "tearoff.fengshuiOpen";
+const KEYS = { fengshui: "tearoff.fengshuiOpen", bestDays: "tearoff.bestDaysOpen" };
+
+export type Section = keyof typeof KEYS;
 
 type Store = Pick<Storage, "getItem" | "setItem">;
 
 /** Mặc định mở; chỉ gập khi người dùng đã gập. */
-export const readOpen = (storage: Store): boolean => storage.getItem(KEY) !== "0";
+export const readOpen = (storage: Store, section: Section = "fengshui"): boolean => storage.getItem(KEYS[section]) !== "0";
 
-export const saveOpen = (storage: Store, isOpen: boolean): void => storage.setItem(KEY, isOpen ? "1" : "0");
+export const saveOpen = (storage: Store, isOpen: boolean, section: Section = "fengshui"): void => storage.setItem(KEYS[section], isOpen ? "1" : "0");

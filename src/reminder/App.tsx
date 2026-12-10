@@ -236,7 +236,7 @@ export function App() {
           )}
           <button
             type="submit"
-            className="btn btn-primary w-10 shrink-0 px-0"
+            className="btn w-10 shrink-0 border-accent bg-transparent px-0 text-accent"
             aria-label={draft.editing ? "Lưu" : "Thêm"}
             title={draft.editing ? "Lưu thay đổi" : "Thêm nhắc nhở"}
             disabled={!date || isSaving}

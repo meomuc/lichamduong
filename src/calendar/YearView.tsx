@@ -11,7 +11,8 @@ type Props = {
 function dayColor(date: string, today: string, day: CalendarDay | undefined): string {
   // Dấu nhắc nhở (gạch chân) độc lập với màu của hôm nay, Chủ Nhật, ngày lễ.
   const mark = day?.hasReminder ? " font-bold underline decoration-2" : "";
-  if (date === today) return `rounded-sm bg-accent font-bold text-on-accent${mark}`;
+  // Hôm nay: khoanh tròn, không tô nền.
+  if (date === today) return `mx-auto w-3.5 rounded-full font-bold text-accent outline outline-accent${mark}`;
   if (isSunday(date) || day?.holiday) return `text-red${mark}`;
   return day?.hasReminder ? `text-gold${mark}` : "text-ink";
 }
