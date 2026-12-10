@@ -63,3 +63,11 @@ Widget nhỏ đặt trên desktop, người dùng liếc nhanh: súc tích, yên
 - Hover, active đổi màu tức thì; không transition, không hiệu ứng lặp khi chạy nền. Ngoại lệ duy nhất: icon làm mới quay trong lúc đang tải.
 - Focus: outline 2px `accent`. Nút bấm tối thiểu 24×24px.
 - Icon: Lucide; nút chỉ có icon phải có `aria-label` và `title`.
+
+## Theme
+- Định nghĩa ở `src/shared/themes/<id>.ts`; thành phần chỉ dùng token, không viết màu riêng theo theme.
+- Thêm theme: tạo file định nghĩa, đăng ký trong `themes/index.ts`, thêm id vào `SKINS` (`config.rs`) và tên vào `menu.rs`.
+- Mọi cặp chữ/nền đạt 4.5:1, kể cả trên hình chìm (`theme.test.ts` kiểm tự động). Hình chìm tối đa 8%.
+- **Lịch Bloc:** giấy `#EAE0C8`/`#DFD3B6`, dải `#B54434` chữ `#F7F0DF`, ngày thường `#2A4B6C`, Chủ Nhật và lễ `#A62C21`, mực `#4A3525`; chỉ có chế độ sáng. Đường chia mục dùng lớp `ruled`/`ruled-below`.
+- Cửa sổ Cài đặt giữ kiểu Mặc định, theo sáng/tối của theme đang chọn.
+- Vùng bấm tối thiểu 24px.

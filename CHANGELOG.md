@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 ### Added
+- Đa theme: chọn "Mặc định" hoặc "Lịch Bloc Hoài Niệm" bằng thẻ xem trước trong Cài đặt, hoặc chuột phải vào widget. Đổi theme không làm dời widget.
+- Theme Lịch Bloc: giấy ngà có vân, hình chìm tranh dân gian, dải đỏ gạch; tờ lịch ngày có gáy, số ngày lớn, danh ngôn và ba cột âm lịch, can chi, con giáp.
 - Đến giờ hẹn, cửa sổ báo phủ mọi màn hình và chỉ đóng khi bấm "Tắt" hoặc "Nhắc lại sau 5 phút" (tắt được trong Cài đặt).
 - Mỗi lịch hẹn chọn báo đúng giờ hoặc trước 5, 10, 30 phút, 1 giờ.
 - Widget lịch hẹn chia hai mục "Hôm nay" và "Sắp tới".
@@ -21,6 +23,9 @@
 - Toàn bộ cài đặt nằm trong `settings.json`, sửa tay được rồi bấm Nạp lại. Vị trí và trạng thái ghim cũ được giữ.
 
 ### Fixed
+- Lịch hẹn chưa bấm Tắt vẫn được báo lại sau khi khởi động lại ứng dụng.
+- Cửa sổ báo không còn che Task Manager, không mở chồng hai lớp; lịch đến thêm không bị phím Enter tắt nhầm.
+- Menu khay đếm đúng khi có hơn 10 lịch trong ngày; lịch tháng nhuận ghi đủ chữ "nhuận".
 - Gõ phím Alt khi đang chọn một widget không còn làm ứng dụng đứng hình.
 
 ### Changed

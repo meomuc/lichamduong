@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 00:08] - Task: Đa theme Giai đoạn 1 (H1-H4) và sửa lỗi sau review (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src/shared/themes`, `src/shared`, `src/tearoff`, `src/settings`, `src/alarm`, `src-tauri/src`
+  - File tạo/sửa: `themes/*` (định nghĩa theme, họa tiết SVG), `theme.ts` (Theme Engine), `BlocSheet.tsx`, `bloc.ts`, `ThemePicker.tsx`, `config.rs` (`skin`), `menu.rs`, `alarm.rs`, `worker.rs`, `win32.rs`, `tray.rs`
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** `appearance.skin` (theme) tách khỏi `appearance.theme` (chế độ màu); mỗi theme là một file dữ liệu. Lịch hẹn chỉ ghi "đã báo" khi người dùng tắt. Con giáp thể hiện bằng ấn chữ Hán thay cho hình con vật.
+* **3. Kiểm chứng:** `cargo test --lib`: 91 passed; clippy sạch; `npm test`: 47 passed. Bản release: đổi theme giữ nguyên tọa độ; `e2e` 17/17, `ui` 15/15, `features` 27/30 (kéo-hít, rê chuột, lệch 1px khi scale 150%; mã liên quan không đổi từ lần đạt 29/29), `auto` và `widen` không FAIL; cửa sổ báo 6/6 (gồm khởi động lại). Audit Impeccable: Mặc định 17/20, Bloc 16/20.
+* **4. Rủi ro / cần review:** thao tác nhường Task Manager mới kiểm bằng test Win32 trên cửa sổ ẩn, chưa thử với Task Manager thật; phần sửa sau review chưa được review lại; lịch đang hoãn qua nửa đêm rồi thoát ứng dụng thì mất; chế độ Trong mờ phụ thuộc hình nền.
+
 ### [10/12/2026 - 23:48] - Task: Báo lịch hẹn bắt buộc tắt, Hôm nay/Sắp tới, khay thao tác nhanh, A1-A5 (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src-tauri/src`, `src/reminder`, `src/alarm`, `src/settings`

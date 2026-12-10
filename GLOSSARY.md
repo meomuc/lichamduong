@@ -20,3 +20,9 @@
 | Cỡ chữ | `fontScale`, chỉ phóng chữ; khác Kích thước (`scale`) phóng cả widget |
 | Cửa sổ báo | `alarm-*`: cửa sổ phủ màn hình khi đến hẹn |
 | Báo trước | `remindBefore`: số phút báo sớm, không lùi qua 00:00 |
+
+## Đa theme
+- **Theme** (mã: `skin`): bộ chất liệu của widget gồm màu, chữ, viền, bóng, họa tiết và bố cục tờ lịch.
+- **Chế độ màu** (mã: `appearance.theme`): Sáng, Tối, Trong mờ; mỗi theme khai báo chế độ nó hỗ trợ.
+- **Lớp họa tiết** (`overlay`): vân giấy lặp và hình chìm nằm dưới nội dung.
+- **Tờ lịch bloc:** bố cục tờ lịch xé gồm gáy, hai dải đỏ và ba cột đáy.

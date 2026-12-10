@@ -27,9 +27,12 @@
 - [ ] Test giao diện tự động trong repo, ký số bộ cài
 
 ## 4. Current Active Focus
-Phase 2: đa theme Giai đoạn 1 (`.scratch/specs/themes-spec.md`). A1-A5 chờ người dùng nghiệm thu menu khay.
+Phase 2: đa theme Giai đoạn 1 xong, chờ người dùng nghiệm thu. Kế tiếp: Giai đoạn 2 (Thủy Mặc, Đạo Giáo). Sơ đồ: `.scratch/specs/themes-architecture.html`.
 
 ## 5. Progress Log
+* [11/12/2026 - 00:08] | Phase: Expansion | Status: hoàn thành H1-H4 (đa theme Giai đoạn 1)
+  - Hoàn thành: Theme Engine, theme Mặc định và Lịch Bloc, audit, sửa lỗi cửa sổ báo.
+  - Tiếp theo: Giai đoạn 2, theme Thủy Mặc và Đạo Giáo.
 * [10/12/2026 - 23:48] | Phase: Expansion | Status: hoàn thành A1-A5
   - Hoàn thành: báo lịch hẹn bắt buộc tắt, danh sách hai mục, khay thao tác nhanh.
   - Tiếp theo: đa theme Giai đoạn 1.
