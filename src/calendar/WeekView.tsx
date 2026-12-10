@@ -18,7 +18,7 @@ export function WeekView({ anchor, selected, today, days, good, onSelect }: Grid
           <button
             key={date}
             type="button"
-            className={`flex min-h-0 items-center gap-3 rounded-md border px-3 text-left ${style.surface}`}
+            className={`flex min-h-0 auto-height:min-h-[calc(44px*var(--font-scale,1))] items-center gap-3 rounded-md border px-3 text-left ${style.surface}`}
             aria-label={rating ? `${style.label}, ${rating}` : style.label}
             aria-pressed={isSelected}
             aria-current={date === today ? "date" : undefined}

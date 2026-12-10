@@ -15,6 +15,7 @@ export type WidgetConfig = {
   fontScale: number;
   textColor: string | null;
   background: string | null;
+  autoHeight: boolean;
 };
 
 export type Config = {

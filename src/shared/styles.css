@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Widget cao theo nội dung: lưới và khung chờ cần cỡ riêng vì không còn kéo giãn. */
+@custom-variant auto-height (&:where([data-auto-height] *));
+
 /* Token theo design-system/MASTER.md */
 @theme {
   --color-*: initial;
@@ -99,6 +102,6 @@ summary {
     @apply h-8 w-full rounded-md border border-edge bg-field px-2 text-ink;
   }
   .skeleton {
-    @apply rounded-md bg-surface;
+    @apply rounded-md bg-surface auto-height:min-h-40;
   }
 }

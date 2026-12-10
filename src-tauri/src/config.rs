@@ -71,6 +71,8 @@ pub struct Widget {
     /// `#rrggbb`; `None` là theo theme.
     pub text_color: Option<String>,
     pub background: Option<String>,
+    /// Chiều cao cửa sổ bám theo nội dung; `height` giữ cỡ kéo tay.
+    pub auto_height: bool,
     /// Pixel vật lý.
     #[serde(deserialize_with = "signed")]
     pub x: i32,
@@ -122,6 +124,7 @@ impl Default for Config {
             font_scale: 100,
             text_color: None,
             background: None,
+            auto_height: true,
             x,
             y: 40,
             width,
@@ -467,6 +470,14 @@ mod tests {
         let tearoff = c.widgets.tearoff;
         assert_eq!(tearoff.font_scale, 85);
         assert_eq!(tearoff.background.as_deref(), Some("#112233"));
+    }
+
+    #[test]
+    fn widget_height_follows_content_unless_turned_off() {
+        assert!(Config::default().widgets.reminder.auto_height);
+        let c = parse(r#"{"widgets":{"reminder":{"autoHeight":false}}}"#).unwrap();
+        assert!(!c.widgets.reminder.auto_height);
+        assert!(c.widgets.calendar.auto_height);
     }
 
     #[test]

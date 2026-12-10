@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { Minus, Pin } from "lucide-react";
 import { useState, type MouseEvent, type ReactNode } from "react";
+import { useFitHeight } from "./useFitHeight";
 import { useWidgetConfig } from "./useWidgetConfig";
 
 type Props = {
@@ -13,6 +14,8 @@ export function WidgetFrame({ title, children }: Props) {
   const { key, widget, hovered } = useWidgetConfig();
   const [error, setError] = useState("");
 
+  const isAuto = widget?.autoHeight ?? false;
+  const card = useFitHeight(isAuto);
   const isPinned = widget?.layer === "top";
   // Khóa vị trí: bỏ vùng kéo.
   const drag = widget?.locked ? undefined : true;
@@ -38,7 +41,11 @@ export function WidgetFrame({ title, children }: Props) {
   return (
     // Lề 8px trong suốt để bóng đổ không bị cắt.
     <div className="h-full p-2" style={{ opacity }} onContextMenu={openMenu}>
-      <div className="flex h-full flex-col overflow-hidden rounded-lg bg-paper shadow-widget">
+      <div
+        ref={card}
+        data-auto-height={isAuto || undefined}
+        className={`flex flex-col overflow-hidden rounded-lg bg-paper shadow-widget ${isAuto ? "max-h-full" : "h-full"}`}
+      >
         <header data-tauri-drag-region={drag} className={`flex h-10 shrink-0 items-center gap-1 border-b border-line bg-surface pr-2 pl-3 ${drag ? "cursor-move" : ""}`}>
           {typeof title === "string" ? (
             <h1 data-tauri-drag-region={drag} className="m-0 min-w-0 flex-1 truncate font-serif text-title font-bold">
@@ -69,7 +76,10 @@ export function WidgetFrame({ title, children }: Props) {
             {error}
           </p>
         )}
-        <main className="flex min-h-0 flex-1 flex-col">{children}</main>
+        {/* Chiều cao tự động: thân giữ cỡ tự nhiên, quá màn hình thì cuộn. */}
+        <main className={isAuto ? "min-h-0 overflow-y-auto" : "flex min-h-0 flex-1 flex-col"}>
+          <div className={isAuto ? "flex flex-col" : "contents"}>{children}</div>
+        </main>
       </div>
     </div>
   );

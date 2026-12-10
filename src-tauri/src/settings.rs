@@ -69,6 +69,14 @@ pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<bool, String> {
 }
 
 #[tauri::command]
+pub fn fit_height(window: WebviewWindow, height: f64) -> Result<(), String> {
+    let Some(key) = behavior::key_of(window.label()) else {
+        return Ok(());
+    };
+    behavior::fit(window.app_handle(), key, height)
+}
+
+#[tauri::command]
 pub fn hide_widget(window: WebviewWindow) -> Result<(), String> {
     let Some(key) = behavior::key_of(window.label()) else {
         return Ok(());

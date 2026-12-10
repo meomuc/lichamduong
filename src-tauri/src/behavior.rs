@@ -15,6 +15,9 @@ use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewW
 
 /// Viền trong suốt quanh thẻ widget (`p-2`), tính theo pixel logic.
 const GUTTER: f64 = 8.0;
+/// Chiều cao tối thiểu (pixel CSS) khi bám theo nội dung.
+const MIN_FITTED: f64 = 120.0;
+const MAX_WIDTH: f64 = 2000.0;
 /// Cửa sổ đứng yên bao lâu thì coi như kéo xong.
 const SETTLE: Duration = Duration::from_millis(300);
 
@@ -23,6 +26,10 @@ pub type Store = Mutex<ConfigStore>;
 /// Giá trị đã áp lên từng cửa sổ, để chỉ đổi phần khác.
 #[derive(Default)]
 pub struct Applied(Mutex<HashMap<&'static str, Widget>>);
+
+/// Chiều cao nội dung (pixel CSS) mỗi widget báo về gần nhất.
+#[derive(Default)]
+pub struct Fitted(Mutex<HashMap<&'static str, f64>>);
 
 /// Cửa sổ vừa di chuyển hoặc đổi cỡ, chờ đứng yên để lưu.
 #[derive(Default)]
@@ -60,6 +67,16 @@ pub fn stored_size(physical: u32, dpi: f64, scale: u32, previous: u32) -> u32 {
     } else {
         (f64::from(physical) / factor).round() as u32
     }
+}
+
+/// Chiều cao cửa sổ (pixel logic) cho nội dung cao `css`, không vượt quá `room`
+/// là khoảng còn lại tới đáy vùng làm việc. `None` khi giá trị gửi lên vô nghĩa.
+pub fn fitted_height(css: f64, zoom: f64, room: f64) -> Option<f64> {
+    if !css.is_finite() || css <= 0.0 {
+        return None;
+    }
+    let minimum = MIN_FITTED * zoom;
+    Some((css * zoom).min(room).max(minimum))
 }
 
 pub fn label(key: &str) -> String {
@@ -141,24 +158,86 @@ fn screens(window: &WebviewWindow) -> Vec<Rect> {
         .collect()
 }
 
-fn apply_size(window: &WebviewWindow, widget: &Widget) -> tauri::Result<()> {
-    let zoom = f64::from(widget.scale) / 100.0;
+/// Cỡ tối thiểu khai trong `tauri.conf.json` (ở scale 100%).
+fn minimum_size(window: &WebviewWindow) -> (f64, f64) {
     let label = window.label();
-    let minimum = window
+    window
         .config()
         .app
         .windows
         .iter()
         .find(|w| w.label == label)
-        .and_then(|w| w.min_width.zip(w.min_height));
-    let (min_width, min_height) = minimum.unwrap_or((0.0, 0.0));
-    window.set_zoom(zoom)?;
-    window.set_min_size(Some(LogicalSize::new(min_width * zoom, min_height * zoom)))?;
+        .and_then(|w| w.min_width.zip(w.min_height))
+        .unwrap_or((0.0, 0.0))
+}
+
+/// Khoảng cao còn lại (pixel logic) từ mép trên cửa sổ tới đáy vùng làm việc.
+fn room_below(window: &WebviewWindow, zoom: f64) -> tauri::Result<f64> {
+    let Some(monitor) = window.current_monitor()? else {
+        return Ok(f64::MAX);
+    };
+    let area = monitor.work_area();
+    let bottom = area.position.y + area.size.height as i32;
+    let pixels = bottom - window.outer_position()?.y;
+    // Lề trong suốt được phép tràn ra ngoài vùng làm việc.
+    Ok(f64::from(pixels) / window.scale_factor()? + GUTTER * zoom)
+}
+
+/// Khóa chiều cao theo nội dung; bề ngang vẫn kéo được.
+fn fit_window(window: &WebviewWindow, zoom: f64, width: f64, css: f64) -> tauri::Result<()> {
+    let Some(height) = fitted_height(css, zoom, room_below(window, zoom)?) else {
+        return Ok(());
+    };
+    let (min_width, _) = minimum_size(window);
+    // Bỏ giới hạn cũ trước, nếu không nó chặn cỡ mới.
+    window.set_min_size(None::<LogicalSize<f64>>)?;
+    window.set_max_size(None::<LogicalSize<f64>>)?;
+    window.set_size(LogicalSize::new(width, height))?;
+    window.set_min_size(Some(LogicalSize::new(min_width * zoom, height)))?;
+    window.set_max_size(Some(LogicalSize::new(MAX_WIDTH * zoom, height)))
+}
+
+fn apply_size(window: &WebviewWindow, widget: &Widget, content: Option<f64>) -> tauri::Result<()> {
+    let zoom = f64::from(widget.scale) / 100.0;
+    let (min_width, min_height) = minimum_size(window);
     // Đặt cỡ từ code không bị giới hạn tối thiểu chặn, nên tự chặn (file sửa tay).
+    let width = f64::from(widget.width).max(min_width) * zoom;
+    window.set_zoom(zoom)?;
+    if let Some(css) = content.filter(|_| widget.auto_height) {
+        return fit_window(window, zoom, width, css);
+    }
+    window.set_max_size(None::<LogicalSize<f64>>)?;
+    window.set_min_size(Some(LogicalSize::new(min_width * zoom, min_height * zoom)))?;
     window.set_size(LogicalSize::new(
-        f64::from(widget.width).max(min_width) * zoom,
+        width,
         f64::from(widget.height).max(min_height) * zoom,
     ))
+}
+
+fn content_height(app: &AppHandle, key: &str) -> Option<f64> {
+    lock(&app.state::<Fitted>().0).get(key).copied()
+}
+
+/// Chỉnh chiều cao theo nội dung, giữ nguyên bề ngang đang có.
+fn refit(window: &WebviewWindow, widget: &Widget, css: f64) -> tauri::Result<()> {
+    let zoom = f64::from(widget.scale) / 100.0;
+    let width = f64::from(window.inner_size()?.width) / window.scale_factor()?;
+    fit_window(window, zoom, width, css)
+}
+
+/// Giao diện báo nội dung cao `css` pixel.
+pub fn fit(app: &AppHandle, key: &'static str, css: f64) -> Result<(), String> {
+    if !css.is_finite() || css <= 0.0 {
+        return Err("Chiều cao không hợp lệ".into());
+    }
+    lock(&app.state::<Fitted>().0).insert(key, css);
+    let config = current(app);
+    match (window(app, key), config.widget(key)) {
+        (Some(window), Some(widget)) if widget.auto_height => {
+            refit(&window, widget, css).map_err(|e| e.to_string())
+        }
+        _ => Ok(()),
+    }
 }
 
 fn apply_position(window: &WebviewWindow, widget: &Widget) -> tauri::Result<()> {
@@ -175,13 +254,17 @@ fn apply_position(window: &WebviewWindow, widget: &Widget) -> tauri::Result<()> 
     window.set_position(PhysicalPosition::new(x, y))
 }
 
-fn apply_widget(window: &WebviewWindow, old: Option<&Widget>, new: &Widget) {
+fn apply_widget(window: &WebviewWindow, old: Option<&Widget>, new: &Widget, content: Option<f64>) {
     let changed = |differs: fn(&Widget, &Widget) -> bool| old.is_none_or(|old| differs(old, new));
     if changed(|a, b| (a.x, a.y) != (b.x, b.y)) {
         report("đặt vị trí", apply_position(window, new));
     }
-    if changed(|a, b| (a.width, a.height, a.scale) != (b.width, b.height, b.scale)) {
-        report("đặt kích thước", apply_size(window, new));
+    let resized = changed(|a, b| {
+        (a.width, a.height, a.scale, a.auto_height) != (b.width, b.height, b.scale, b.auto_height)
+    });
+    // Đổi chỗ thì khoảng còn lại tới đáy màn hình cũng đổi.
+    if resized || (new.auto_height && changed(|a, b| (a.x, a.y) != (b.x, b.y))) {
+        report("đặt kích thước", apply_size(window, new, content));
     }
     if changed(|a, b| a.locked != b.locked) {
         report("khóa vị trí", window.set_resizable(!new.locked));
@@ -205,7 +288,7 @@ pub fn apply(app: &AppHandle, config: &Config) {
             continue;
         };
         let old = lock(&app.state::<Applied>().0).insert(key, new.clone());
-        apply_widget(&window, old.as_ref(), new);
+        apply_widget(&window, old.as_ref(), new, content_height(app, key));
     }
 }
 
@@ -374,6 +457,9 @@ fn save_geometry(app: &AppHandle, key: &'static str, dragged: bool) -> Result<()
     if dragged && config.general.snap {
         snap_window(&window, key, &config).map_err(error)?;
     }
+    if let Some(css) = content_height(app, key).filter(|_| dragged && widget.auto_height) {
+        refit(&window, widget, css).map_err(error)?;
+    }
     let position = window.outer_position().map_err(error)?;
     let size = window.inner_size().map_err(error)?;
     let dpi = window.scale_factor().map_err(error)?;
@@ -381,7 +467,12 @@ fn save_geometry(app: &AppHandle, key: &'static str, dragged: bool) -> Result<()
         x: position.x,
         y: position.y,
         width: stored_size(size.width, dpi, widget.scale, widget.width),
-        height: stored_size(size.height, dpi, widget.scale, widget.height),
+        // Chiều cao tự động không ghi đè cỡ người dùng đã kéo.
+        height: if widget.auto_height {
+            widget.height
+        } else {
+            stored_size(size.height, dpi, widget.scale, widget.height)
+        },
         ..widget.clone()
     };
     if &next == widget {
@@ -422,6 +513,19 @@ mod tests {
     fn stored_size_removes_dpi_and_scale() {
         assert_eq!(stored_size(668, 1.25, 150, 300), 356);
         assert_eq!(stored_size(800, 1.0, 100, 356), 800);
+    }
+
+    #[test]
+    fn content_height_follows_zoom_and_stays_on_screen() {
+        assert_eq!(fitted_height(500.0, 1.0, 900.0), Some(500.0));
+        assert_eq!(fitted_height(500.0, 1.5, 900.0), Some(750.0));
+        assert_eq!(fitted_height(1400.0, 1.0, 900.0), Some(900.0));
+        // Widget nằm sát đáy vẫn giữ chiều cao tối thiểu.
+        assert_eq!(fitted_height(500.0, 1.0, 40.0), Some(120.0));
+        assert_eq!(fitted_height(10.0, 1.0, 900.0), Some(120.0));
+        assert_eq!(fitted_height(f64::NAN, 1.0, 900.0), None);
+        assert_eq!(fitted_height(f64::INFINITY, 1.0, 900.0), None);
+        assert_eq!(fitted_height(-5.0, 1.0, 900.0), None);
     }
 
     #[test]

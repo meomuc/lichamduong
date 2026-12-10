@@ -23,7 +23,7 @@ export function DayCell({ day, isSelected, isToday, isOutside, rating, onSelect 
   return (
     <button
       type="button"
-      className={`relative flex min-h-0 flex-col items-center justify-center rounded-md border ${style.surface}`}
+      className={`relative flex min-h-0 auto-height:min-h-[calc(44px*var(--font-scale,1))] flex-col items-center justify-center rounded-md border ${style.surface}`}
       aria-label={rating ? `${style.label}, ${rating}` : style.label}
       aria-pressed={isSelected}
       aria-current={isToday ? "date" : undefined}
