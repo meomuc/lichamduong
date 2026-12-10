@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Xem ngày theo tuổi",
+    "output": ".scratch/specs/age-days-architecture.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "settings", "type": "frontend", "label": "Cài đặt", "sublabel": "nhập ngày sinh" },
+    { "id": "sheet", "type": "frontend", "label": "Tờ lịch", "sublabel": "mục theo tuổi" },
+    { "id": "core", "type": "backend", "label": "Rust", "sublabel": "kiểm tra, bóc tách" },
+    { "id": "files", "type": "database", "label": "File trên máy", "sublabel": "settings, cache" },
+    { "id": "site", "type": "external", "label": "xemngay.com", "sublabel": "trang bestDa" }
+  ],
+  "messages": [
+    { "id": "save", "from": "settings", "to": "core", "y": 160, "label": "lưu ngày sinh", "variant": "security" },
+    { "id": "persist", "from": "core", "to": "files", "y": 195, "label": "ghi, xóa cache cũ", "variant": "default" },
+    { "id": "ask", "from": "sheet", "to": "core", "y": 235, "label": "get_age_days(năm, tháng)", "variant": "emphasis" },
+    { "id": "read", "from": "core", "to": "files", "y": 270, "label": "đọc ngày sinh, cache", "variant": "default" },
+    { "id": "fetch", "from": "core", "to": "site", "y": 310, "label": "GET kèm ngày sinh", "variant": "security" },
+    { "id": "page", "from": "site", "to": "core", "y": 345, "label": "HTML kết quả", "variant": "return" },
+    { "id": "store", "from": "core", "to": "files", "y": 385, "label": "ghi cache theo tháng", "variant": "dashed" },
+    { "id": "reply", "from": "core", "to": "sheet", "y": 420, "label": "ngày tốt, ngày xung", "variant": "return" }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Riêng tư",
+      "items": [
+        "Webview không truyền ngày sinh khi tra cứu, Rust tự đọc từ cài đặt",
+        "Lỗi và log bỏ URL vì URL chứa ngày sinh"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Khi nào tải",
+      "items": [
+        "Chỉ tải khi đã nhập ngày sinh",
+        "Có cache đúng người và đúng tháng thì không gọi mạng"
+      ]
+    }
+  ]
+}

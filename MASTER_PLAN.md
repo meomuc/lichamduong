@@ -28,7 +28,7 @@
 - [ ] Test giao diện tự động trong repo, ký số bộ cài
 
 ## 4. Current Active Focus
-Phase 2: đa theme và đánh dấu ngày xấu xong, chờ người dùng nghiệm thu. Kế tiếp: Xem ngày theo tuổi (đang khảo sát). Sơ đồ theme: `.scratch/specs/themes-architecture.html`.
+Phase 2: đa theme và đánh dấu ngày xấu xong, chờ người dùng nghiệm thu. Kế tiếp: Xem ngày theo tuổi, đặc tả tại `.scratch/specs/age-days-spec.md`, chờ duyệt. Sơ đồ theme: `.scratch/specs/themes-architecture.html`.
 
 ## 5. Progress Log
 * [11/12/2026 - 00:27] | Phase: Expansion | Status: hoàn thành đa theme Giai đoạn 2 và đánh dấu ngày
