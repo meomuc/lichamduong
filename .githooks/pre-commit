@@ -1,0 +1,3 @@
+#!/bin/sh
+# Bật một lần cho mỗi bản clone: git config core.hooksPath .githooks
+exec npm run --silent check

@@ -1,0 +1,2 @@
+# sh không chạy được script có CRLF.
+.githooks/* text eol=lf
