@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Hệ thống đa theme",
+    "output": ".scratch/specs/themes-architecture.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "settings", "type": "frontend", "label": "Cửa sổ Cài đặt", "sublabel": "thẻ xem trước", "pos": [40, 60], "size": [170, 60] },
+    { "id": "menu", "type": "frontend", "label": "Menu chuột phải", "sublabel": "mục con Theme", "pos": [40, 220], "size": [170, 60] },
+    { "id": "config", "type": "backend", "label": "config", "sublabel": "kiểm tra skin", "pos": [370, 140], "size": [170, 60] },
+    { "id": "file", "type": "database", "label": "settings.json", "sublabel": "skin, chế độ màu", "pos": [700, 140], "size": [160, 60] },
+    { "id": "engine", "type": "frontend", "label": "Theme Engine", "sublabel": "biến CSS, data-skin", "pos": [370, 320], "size": [170, 60] },
+    { "id": "registry", "type": "frontend", "label": "ThemeDefinition", "sublabel": "mỗi theme một file", "pos": [700, 320], "size": [160, 60] },
+    { "id": "widgets", "type": "frontend", "label": "Ba widget", "sublabel": "token, lớp nền, bố cục", "pos": [40, 400], "size": [170, 60] }
+  ],
+  "connections": [
+    { "id": "settings-config", "from": "settings", "to": "config", "label": "update_config", "variant": "emphasis" },
+    { "id": "menu-config", "from": "menu", "to": "config", "label": "đổi skin" },
+    { "id": "config-file", "from": "config", "to": "file", "label": "vá, ghi" },
+    { "id": "config-engine", "from": "config", "to": "engine", "label": "config-changed", "variant": "emphasis" },
+    { "id": "engine-registry", "from": "engine", "to": "registry", "label": "tra theme" },
+    { "id": "engine-widgets", "from": "engine", "to": "widgets", "label": "áp token" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Mở rộng Giai đoạn 2", "items": ["Thêm file định nghĩa và tranh SVG", "Chỗ cắm phông riêng đã có"] },
+    { "dot": "rose", "title": "Rủi ro", "items": ["Họa tiết làm giảm tương phản", "Đổi theme không được dời widget"] }
+  ]
+}
