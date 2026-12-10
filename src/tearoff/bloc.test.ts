@@ -11,6 +11,7 @@ const sample: DayInfo = {
   monthCanChi: "Tân Mùi",
   yearCanChi: "Giáp Thân",
   solarTerm: "Lập Thu",
+  startsSolarTerm: false,
   luckyHours: [],
   holiday: null,
 };

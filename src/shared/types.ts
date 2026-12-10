@@ -38,13 +38,14 @@ export type DayInfo = {
   monthCanChi: string;
   yearCanChi: string;
   solarTerm: string;
+  startsSolarTerm: boolean;
   luckyHours: string[];
   holiday: string | null;
 };
 
 export type Selection = { revision: number; today: string; info: DayInfo };
 
-export type CalendarDay = { date: string; lunar: LunarDate; holiday: string | null; hasReminder: boolean };
+export type CalendarDay = { date: string; lunar: LunarDate; holiday: string | null; termStart: string | null; hasReminder: boolean };
 
 export type Activity = { name: string; score: number };
 export type Star = { name: string; note: string };

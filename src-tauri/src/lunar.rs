@@ -20,6 +20,8 @@ pub struct DayInfo {
     pub month_can_chi: String,
     pub year_can_chi: String,
     pub solar_term: &'static str,
+    /// Ngày đầu tiên của tiết khí này.
+    pub starts_solar_term: bool,
     pub lucky_hours: Vec<String>,
     pub holiday: Option<&'static str>,
     /// 30 (tháng đủ) hoặc 29 (tháng thiếu).
@@ -280,7 +282,8 @@ pub fn day_info(date: NaiveDate) -> DayInfo {
     let year = i64::from(lunar.year);
     let month = i64::from(lunar.month);
     // Tiết khí của ngày lấy theo kinh độ mặt trời lúc kết thúc ngày.
-    let term = (sun_longitude(jdn + 1) / std::f64::consts::PI * 12.0).floor() as usize;
+    let term_at = |day| (sun_longitude(day) / std::f64::consts::PI * 12.0).floor() as usize;
+    let term = term_at(jdn + 1);
     DayInfo {
         date,
         lunar,
@@ -288,6 +291,7 @@ pub fn day_info(date: NaiveDate) -> DayInfo {
         month_can_chi: can_chi(year * 12 + month + 3, month + 1),
         year_can_chi: can_chi(year + 6, year + 8),
         solar_term: SOLAR_TERMS[term % 24],
+        starts_solar_term: term != term_at(jdn),
         lucky_hours: lucky_hours(jdn),
         holiday: holiday(date, lunar),
         lunar_month_days: month_days(date, lunar),
@@ -309,6 +313,14 @@ mod tests {
             year,
             leap,
         }
+    }
+
+    #[test]
+    fn marks_only_the_first_day_of_a_solar_term() {
+        // Đông Chí 2026 rơi vào ngày 22/12 giờ Việt Nam.
+        let starts = |day| day_info(date(2026, 12, day)).starts_solar_term;
+        assert_eq!([starts(21), starts(22), starts(23)], [false, true, false]);
+        assert_eq!(day_info(date(2026, 12, 22)).solar_term, "Đông Chí");
     }
 
     #[test]

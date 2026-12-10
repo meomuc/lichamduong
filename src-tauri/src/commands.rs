@@ -49,6 +49,8 @@ pub struct CalendarDay {
     date: NaiveDate,
     lunar: LunarDate,
     holiday: Option<&'static str>,
+    /// Tên tiết khí nếu đây là ngày bắt đầu tiết.
+    term_start: Option<&'static str>,
     has_reminder: bool,
 }
 
@@ -164,6 +166,7 @@ pub fn get_calendar(
                 date,
                 lunar: info.lunar,
                 holiday: info.holiday,
+                term_start: info.starts_solar_term.then_some(info.solar_term),
                 has_reminder: store.items().iter().any(|r| r.occurs_on(date)),
             }
         })
