@@ -9,6 +9,8 @@
 | Ngày mốc | `Reminder.date`, ngày dương của lần nhắc đầu tiên |
 | Lần xảy ra | Một ngày cụ thể mà nhắc nhở lặp rơi vào; "hoàn thành" tính theo lần xảy ra |
 | Hoàng Đạo / Hắc Đạo | Ngày tốt / xấu theo `dayKind` |
+| Xem ngày theo tuổi | `AgeMonth`: kết quả xemngay.com theo `general.birthDate` cho một tháng |
+| Ngày xung tuổi | `clashDays`: ngày dương xung khắc với tuổi người xem; khác Ngày xấu (chung cho mọi người) |
 | Ngày xấu | `badDayOf`: Tam Nương (âm 3, 7, 13, 18, 22, 27) hoặc Nguyệt Kỵ (âm 5, 14, 23); khác Hắc Đạo |
 | Mùng 1, rằm | Ngày 1 và 15 âm lịch, tô đỏ trên lịch |
 | Lớp hiển thị | `Layer`: gắn desktop, bình thường, trên cùng |

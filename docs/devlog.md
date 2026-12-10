@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 00:46] - Task: Xem ngày theo tuổi, T1-T5 (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src-tauri/src/xemngay`, `src-tauri/src`, `src/tearoff`, `src/settings`
+  - File tạo/sửa: `age.rs` (bóc tách, cache), `mod.rs` (`fetch_age_page`), `commands.rs` (`get_age_days`), `config.rs` (`birthDate`), `AgeDays.tsx`, `useAgeDays.ts`, `ageStore.ts`, `GoodDayList.tsx`, `BirthDateRow.tsx`
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** một lệnh GET `blog=bestDa&c=0&o=DDMMYYYY`, không cần đăng nhập. Webview không truyền ngày sinh; lỗi mạng bỏ URL; cache theo tháng, tên file không chứa ngày sinh, đổi ngày sinh thì xóa. Ô nhập là chữ vì ô ngày của WebView hiện tháng trước ngày. Đặc tả: `.scratch/specs/age-days-spec.md`.
+* **3. Kiểm chứng:** `cargo test --lib`: 102 passed; clippy sạch; `npm test`: 69 passed; build đạt; `cargo test live_age -- --ignored` đạt; bản preview: mục theo tuổi 17/17, `e2e` 17/17.
+* **4. Rủi ro / cần review:** trang đổi cấu trúc thì mục báo lỗi; chỉ xem "tốt nói chung", chưa chọn theo việc; không có nút tải lại riêng cho mục này; review là tự rà soát, chưa có người hoặc agent độc lập.
+
 ### [11/12/2026 - 00:27] - Task: Bỏ nền ô chọn, ô ngày tròn, ngày xấu, thu gọn ngày tốt (Cấp: M)
 * **1. Thay đổi:**
   - Module/thư mục: `src/calendar`, `src/tearoff`, `src/reminder`, `src/shared`

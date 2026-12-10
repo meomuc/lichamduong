@@ -35,6 +35,11 @@ Widget nhỏ đặt trên desktop, người dùng liếc nhanh: súc tích, yên
 - Sao Lucide màu `gold`: đặc là ngày rất đẹp, rỗng là ngày tốt; luôn kèm chú giải một dòng và tên hạng trong nhãn.
 - Ngày xấu: dấu Lucide X màu `red` ở góc trên trái, chỉ cho ngày trong tháng đang xem; kèm chú giải và tên trong nhãn.
 
+## Xem ngày theo tuổi
+
+- Nằm dưới Phong thủy, thu gọn được. Ngày xung là chip viền `red` kèm Lucide X; đang chọn thêm vòng `accent` 2px.
+- Ngày tháng người dùng nhập luôn theo thứ tự ngày/tháng/năm.
+
 ## Đánh dấu đang chọn
 
 - Không tô nền cho ngày, dòng hay nút phụ đang chọn; dùng viền.

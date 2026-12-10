@@ -22,15 +22,18 @@
 - [x] Cá nhân hóa: cỡ chữ, màu, chiều cao theo nội dung, đánh dấu ngày tốt, icon nhắc nhở
 - [x] Báo lịch hẹn bắt buộc tắt, Hôm nay/Sắp tới, khay thao tác nhanh
 - [x] Đa theme: Giai đoạn 1 (khung, Mặc định, Lịch Bloc), Giai đoạn 2 (Thủy Mặc, Đạo Giáo)
-- [ ] Xem ngày theo tuổi (xemngay.com)
+- [x] Xem ngày theo tuổi (xemngay.com)
 - [ ] Sao lưu / xuất nhắc nhở
 ### Phase 3 - Optimization
 - [ ] Test giao diện tự động trong repo, ký số bộ cài
 
 ## 4. Current Active Focus
-Phase 2: đa theme và đánh dấu ngày xấu xong, chờ người dùng nghiệm thu. Kế tiếp: Xem ngày theo tuổi, đặc tả tại `.scratch/specs/age-days-spec.md`, chờ duyệt. Sơ đồ theme: `.scratch/specs/themes-architecture.html`.
+Phase 2: Xem ngày theo tuổi xong, chờ người dùng nghiệm thu. Sơ đồ: `.scratch/specs/age-days-architecture.html`. Sơ đồ theme: `.scratch/specs/themes-architecture.html`.
 
 ## 5. Progress Log
+* [11/12/2026 - 00:46] | Phase: Expansion | Status: hoàn thành Xem ngày theo tuổi
+  - Hoàn thành: nhập ngày sinh, tra xemngay.com, mục mới trên tờ lịch.
+  - Tiếp theo: người dùng nghiệm thu.
 * [11/12/2026 - 00:27] | Phase: Expansion | Status: hoàn thành đa theme Giai đoạn 2 và đánh dấu ngày
   - Hoàn thành: 4 theme, ô ngày tròn, dấu ngày xấu, thu gọn ngày tốt nhất.
   - Tiếp theo: Xem ngày theo tuổi.

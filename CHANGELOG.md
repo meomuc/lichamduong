@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Added
+- Xem ngày theo tuổi: nhập ngày sinh trong Cài đặt (ngày/tháng/năm), tờ lịch hiện ngày xung tuổi nên tránh, ngày tốt hợp tuổi và tháng, năm xung của tháng đang xem. Ngày sinh được gửi tới xemngay.com để tra cứu.
 - Lịch đánh dấu ngày xấu (Tam Nương, Nguyệt Kỵ) bằng dấu ✕ đỏ, có chú giải và tên trong chú thích khi rê chuột.
 - Mục "Ngày tốt nhất" trên tờ lịch thu gọn được, nhớ trạng thái.
 - Ngày đang chọn và hôm nay được khoanh tròn thay vì tô nền; nút thêm lịch hẹn và dòng đang chọn chỉ còn viền.
