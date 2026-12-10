@@ -3,7 +3,8 @@ import { Settings, X } from "lucide-react";
 import { useState } from "react";
 import { parts } from "../shared/dates";
 import { ErrorNote } from "../shared/ErrorNote";
-import type { AgeMonth } from "./ageStore";
+import { monthKey } from "../shared/goodDays";
+import type { AgeMonth, ClashDay } from "./ageStore";
 import { GoodDayList } from "./GoodDayList";
 import { readOpen, saveOpen } from "./openState";
 import { useAgeDays } from "./useAgeDays";
@@ -15,6 +16,29 @@ type ListProps = {
   onSelect: (date: string) => void;
 };
 
+type ClashProps = { days: ClashDay[]; date: string; onSelect: (date: string) => void };
+
+function ClashDays({ days, date, onSelect }: ClashProps) {
+  if (!days.length) return <p className="m-0 text-muted">Tháng này không có ngày xung.</p>;
+  return (
+    <ul className="m-0 flex list-none flex-wrap gap-1 p-0">
+      {days.map((day) => (
+        <li key={day.date}>
+          <button
+            type="button"
+            className={`flex h-6 items-center gap-1 rounded-md border px-2 text-meta font-semibold text-red hover:bg-surface active:bg-line ${day.date === date ? "border-accent ring-2 ring-accent" : "border-red"}`}
+            aria-current={day.date === date ? "date" : undefined}
+            onClick={() => onSelect(day.date)}
+          >
+            <X size={10} strokeWidth={3} aria-hidden />
+            {parts(day.date).day}/{parts(day.date).month} · {day.canChi}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function AgeResult({ data, date, today, onSelect }: ListProps & { data: AgeMonth }) {
   return (
     <div className="flex flex-col gap-2">
@@ -25,25 +49,7 @@ function AgeResult({ data, date, today, onSelect }: ListProps & { data: AgeMonth
 
       <div>
         <h3 className="m-0 mb-1 text-body font-bold">Ngày xung tuổi, nên tránh</h3>
-        {data.clashDays.length ? (
-          <ul className="m-0 flex list-none flex-wrap gap-1 p-0">
-            {data.clashDays.map((day) => (
-              <li key={day.date}>
-                <button
-                  type="button"
-                  className={`flex h-6 items-center gap-1 rounded-md border px-2 text-meta font-semibold text-red hover:bg-surface active:bg-line ${day.date === date ? "border-accent ring-2 ring-accent" : "border-red"}`}
-                  aria-current={day.date === date ? "date" : undefined}
-                  onClick={() => onSelect(day.date)}
-                >
-                  <X size={10} strokeWidth={3} aria-hidden />
-                  {parts(day.date).day}/{parts(day.date).month} · {day.canChi}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="m-0 text-muted">Tháng này không có ngày xung.</p>
-        )}
+        <ClashDays days={data.clashDays} date={date} onSelect={onSelect} />
       </div>
 
       <div>
@@ -64,7 +70,7 @@ function AgeResult({ data, date, today, onSelect }: ListProps & { data: AgeMonth
 
 export function AgeDays({ date, today, onSelect }: ListProps) {
   const [isOpen, setOpen] = useState(() => readOpen(localStorage, "age"));
-  const { status, data, error, retry } = useAgeDays(date.slice(0, 7), isOpen);
+  const { status, data, error, retry } = useAgeDays(monthKey(date), isOpen);
 
   return (
     <section aria-label="Xem ngày theo tuổi" className="ruled mt-2 border-t border-line pt-2">

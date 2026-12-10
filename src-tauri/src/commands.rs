@@ -137,11 +137,15 @@ pub async fn get_age_days(
         age::forget(&cache_dir);
         return Ok(None);
     };
-    age::load_age(&cache_dir, year, month, birth, force, || {
+    let result = age::load_age(&cache_dir, year, month, birth, force, || {
         xemngay::fetch_age_page(client, first, birth)
     })
-    .await
-    .map(Some)
+    .await;
+    // Ngày sinh bị đổi hoặc xóa trong lúc đang tải: không để lại bản lưu của người cũ.
+    if behavior::current(&app).general.birth_date != saved {
+        age::forget(&cache_dir);
+    }
+    result.map(Some)
 }
 
 #[tauri::command]

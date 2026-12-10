@@ -37,9 +37,9 @@ fn value_of(label: &str) -> &str {
     label.rsplit_once(':').map_or("", |(_, value)| value).trim()
 }
 
-/// "11 (Kỷ Mùi),13 (Tân Dậu)"; câu bắt đầu bằng "Không" là không có ngày nào.
+/// "11 (Kỷ Mùi),13 (Tân Dậu)"; trang ghi "không có" khi tháng không có ngày nào.
 fn clash_days(text: &str, year: i32, month: u32) -> Option<Vec<ClashDay>> {
-    if text.starts_with("Không") {
+    if text.to_lowercase().starts_with("không") {
         return Some(Vec::new());
     }
     text.split(',')
@@ -83,12 +83,18 @@ pub fn parse(html: &str, year: i32, month: u32, birth: NaiveDate) -> Result<AgeM
         birth_lunar: required(birth_lunar.to_string(), "ngày sinh âm lịch")?,
         birth_can_chi: required(birth_can_chi.to_string(), "can chi ngày sinh")?,
         clash_days: clash_days(listed.trim(), year, month).ok_or_else(changed)?,
-        clash_months: value_of(&by_id(root, "lblThangxung")?).to_string(),
-        clash_years: value_of(&by_id(root, "lblNamxung")?)
-            .split(',')
-            .map(str::trim)
-            .collect::<Vec<_>>()
-            .join(", "),
+        clash_months: required(
+            value_of(&by_id(root, "lblThangxung")?).to_string(),
+            "tháng xung tuổi",
+        )?,
+        clash_years: required(
+            value_of(&by_id(root, "lblNamxung")?).to_string(),
+            "năm không hợp tuổi",
+        )?
+        .split(',')
+        .map(str::trim)
+        .collect::<Vec<_>>()
+        .join(", "),
         days,
     })
 }
@@ -204,7 +210,7 @@ mod tests {
 
     #[test]
     fn a_month_without_clashing_days_is_not_an_error() {
-        let page = DEC.replace("11 (Kỷ Mùi),13 (Tân Dậu)", "Không có ngày nào xung cả");
+        let page = DEC.replace("11 (Kỷ Mùi),13 (Tân Dậu)", "không có");
         assert!(parse(&page, 2026, 12, birth())
             .unwrap()
             .clash_days
