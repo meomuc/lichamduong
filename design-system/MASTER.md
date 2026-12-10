@@ -1,21 +1,36 @@
 # LunarWidget - Design System
 
-Widget nhỏ đặt trên desktop, người dùng liếc nhanh: súc tích, yên tĩnh, đọc được trên mọi hình nền. Chỉ giao diện sáng (mô phỏng giấy lịch). Token khai báo tại `src/shared/styles.css`; không dùng giá trị ngoài danh sách.
+Widget nhỏ đặt trên desktop, người dùng liếc nhanh: súc tích, yên tĩnh, đọc được trên mọi hình nền. Ba chế độ: Sáng (mô phỏng giấy lịch, mặc định), Tối, Trong mờ; màu nhấn do người dùng chọn. Token khai báo tại `src/shared/styles.css`, giá trị theo theme tại `src/shared/theme.ts`; không dùng giá trị ngoài danh sách.
 
 ## Màu
 
-| Token | Giá trị | Dùng cho |
-|---|---|---|
-| `paper` | `#FFFDF8` | nền widget |
-| `surface` | `#F5F1E8` | thanh tiêu đề, vùng phụ |
-| `line` | `#E5DFD2` | đường chia trang trí |
-| `edge` | `#857D6D` | viền ô nhập, nút (≥ 3:1), thanh cuộn |
-| `ink` | `#0F172A` | chữ chính |
-| `muted` | `#475569` | chữ phụ (đạt AA trên `paper`, `surface`) |
-| `navy` | `#1E3A8A` | ngày đang chọn, nút chính, focus, trạng thái bật |
-| `gold` | `#8A5406` | Hoàng Đạo, giờ tốt, nhắc nhở |
-| `red` | `#B91C1C` | Chủ Nhật, ngày lễ, mùng 1, rằm, lỗi |
-| `green` | `#166534` | việc nên làm |
+| Token | Sáng | Tối | Dùng cho |
+|---|---|---|---|
+| `paper` | `#FFFDF8` | `#16181D` | nền widget |
+| `surface` | `#F5F1E8` | `#1F232B` | thanh tiêu đề, vùng phụ, nhóm cài đặt |
+| `line` | `#E5DFD2` | `#333945` | đường chia trang trí |
+| `edge` | `#857D6D` | `#8B93A3` | viền ô nhập, nút (≥ 3:1), thanh cuộn |
+| `field` | `#FFFFFF` | `#101216` | nền ô nhập |
+| `ink` | `#0F172A` | `#EEF1F6` | chữ chính |
+| `muted` | `#475569` | `#B4BCCB` | chữ phụ |
+| `accent` | `#1E3A8A` | tự tính | ngày đang chọn, nút chính, focus, công tắc bật |
+| `on-accent` | `#FFFFFF` | `#16181D` | chữ trên `accent` |
+| `gold` | `#8A5406` | `#E0A94A` | Hoàng Đạo, giờ tốt, nhắc nhở |
+| `red` | `#B91C1C` | `#FF8A80` | Chủ Nhật, ngày lễ, mùng 1, rằm, lỗi |
+| `green` | `#166534` | `#6FD08C` | việc nên làm |
+| `band` | `#B91C1C` | `#8F2D2D` | dải gáy tờ lịch |
+
+- Trong mờ: bảng màu Sáng với `paper` đục 90%, `surface` và `field` 94%; không làm nhòe nền.
+- Màu nhấn người dùng nhập được kéo đậm/nhạt tới khi đạt 4.5:1 trên `paper` và `surface`.
+- Mọi màu chữ đạt 4.5:1 ở cả ba chế độ (kiểm bằng `src/shared/theme.test.ts`).
+
+## Cửa sổ Cài đặt
+
+- Cửa sổ có thanh tiêu đề hệ thống, tối thiểu 640×440; không đặt nút cài đặt trên mặt widget.
+- Cột điều hướng trái 176px (Chung, Từng widget, Giao diện); nội dung cuộn dọc.
+- Mỗi nhóm là một khung `surface` viền `line`, các dòng ngăn bằng đường kẻ: nhãn và chú thích bên trái, điều khiển bên phải; hết chỗ thì xuống dòng.
+- Bật/tắt dùng công tắc kèm chữ "Bật"/"Tắt"; slider luôn kèm giá trị và đơn vị; chọn 1 trong vài mục dùng nhóm nút liền.
+- Thay đổi áp ngay, không có nút Lưu.
 
 ## Chữ
 
@@ -35,5 +50,5 @@ Widget nhỏ đặt trên desktop, người dùng liếc nhanh: súc tích, yên
 
 - Đủ loading (skeleton tĩnh), empty, error (kèm nút thử lại), success.
 - Hover, active đổi màu tức thì; không transition, không hiệu ứng lặp khi chạy nền. Ngoại lệ duy nhất: icon làm mới quay trong lúc đang tải.
-- Focus: outline 2px `navy`. Nút bấm tối thiểu 24×24px.
+- Focus: outline 2px `accent`. Nút bấm tối thiểu 24×24px.
 - Icon: Lucide; nút chỉ có icon phải có `aria-label` và `title`.

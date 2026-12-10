@@ -7,9 +7,9 @@
 
 ## 2. Tech Stack & Architecture
 - Tauri v2, Rust (`chrono`, `reqwest`, `scraper`), React 19, TypeScript, Tailwind v4, Lucide, Vite.
-- `src-tauri/src/`: `lunar`, `xemngay/`, `reminders`, `worker`, `commands`, `state`, `storage`, `windows`, `tray`.
-- `src/`: `shared/`, `calendar/`, `tearoff/`, `reminder/`.
-- Sơ đồ: `.scratch/specs/lunar-widget-architecture.html`.
+- `src-tauri/src/`: `lunar`, `xemngay/`, `reminders`, `worker`, `commands`, `state`, `storage`, `windows`, `tray`, `config`, `behavior`, `input`, `snap`, `menu`, `settings`, `win32`.
+- `src/`: `shared/`, `calendar/`, `tearoff/`, `reminder/`, `settings/`.
+- Sơ đồ: `.scratch/specs/lunar-widget-architecture.html`, `.scratch/specs/settings-architecture.html`.
 
 ## 3. Phased Roadmap
 ### Phase 1 - MVP
@@ -17,21 +17,25 @@
 - [x] Nhắc nhở, thông báo, tray, nhớ vị trí, một instance
 - [ ] Người dùng nghiệm thu menu khay và thông báo hiển thị
 ### Phase 2 - Expansion
-- [ ] Tự khởi động cùng Windows
+- [x] Hệ thống cài đặt: cửa sổ Cài đặt, `settings.json`, lớp cửa sổ, khóa, bấm xuyên, hít mép, giao diện Tối/Trong mờ
+- [x] Tự khởi động cùng Windows
 - [ ] Sao lưu / xuất nhắc nhở
 ### Phase 3 - Optimization
 - [ ] Test giao diện tự động trong repo, ký số bộ cài
 
 ## 4. Current Active Focus
-Phase 1: chờ người dùng nghiệm thu.
+Phase 2: chờ người dùng nghiệm thu hệ thống cài đặt.
 
 ## 5. Progress Log
+* [10/12/2026 - 12:46] | Phase: Expansion | Status: hoàn thành S1-S9
+  - Hoàn thành: hệ thống cài đặt và cửa sổ Cài đặt, đã kiểm trên bản release.
+  - Tiếp theo: người dùng nghiệm thu.
 * [10/12/2026 - 11:51] | Phase: MVP | Status: hoàn thành T1-T11
   - Hoàn thành: bản release qua 13/13 kịch bản đầu-cuối sau khi sửa lỗi khởi động và kết quả review.
   - Tiếp theo: người dùng nghiệm thu.
 
 ## 6. Out of Scope (Non-Goals)
-Đồng bộ đám mây, tài khoản, nền tảng ngoài Windows, giao diện tối.
+Đồng bộ đám mây, tài khoản, nền tảng ngoài Windows, làm nhòe nền (blur) cho chế độ Trong mờ.
 
 ## 7. Global Acceptance Criteria
 - Phase 1: 3 cửa sổ hiển thị và đồng bộ; ngày âm hiện không cần mạng; nhắc nhở báo đúng giờ; `cargo test`, `npm test` xanh.

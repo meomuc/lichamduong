@@ -1,5 +1,15 @@
 # Devlog
 
+### [10/12/2026 - 12:46] - Task: Hệ thống cài đặt và cửa sổ Cài đặt, S1-S9 (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src-tauri/src`, `src/settings`, `src/shared`, tài liệu
+  - File tạo/sửa: `config.rs` (settings.json), `behavior.rs` (áp lên cửa sổ, lưu vị trí), `input.rs` (bấm xuyên, hover), `snap.rs`, `menu.rs`, `settings.rs` (lệnh IPC), `win32.rs` (toàn bộ unsafe); `src/settings/`, `shared/theme.ts`, `useWidgetConfig.ts`; token `navy` đổi thành `accent`
+  - Dependencies: thêm tauri-plugin-autostart, windows-sys; bỏ tauri-plugin-window-state
+* **2. Quyết định cốt lõi:** `docs/adr/0002-cau-hinh-tap-trung-va-gan-desktop.md`.
+* **3. Kiểm chứng:** `cargo test --lib`: 61 passed; `--ignored`: 1 passed; clippy `-D warnings` và fmt sạch; `npm test`: 25 passed; `npm audit`: 0; `npm run tauri build`: có bộ cài. Trên bản release: đầu-cuối 13/13, tính năng 30/30, cửa sổ Cài đặt 15/15, menu chuột phải và file hỏng 5/5, nhớ trạng thái sau khởi động lại. Review bằng agent: 1 MEDIUM + 4 LOW, đã sửa cả 5.
+  - Lỗi phát hiện khi chạy thật và đã sửa: chuyển đổi kích thước sai trên màn hình khác DPI; gõ Alt làm app đứng; `always_on_bottom` làm Win+D không che được cửa sổ nào.
+* **4. Rủi ro / cần review:** chưa thử tay menu khay, nút "Mở file cấu hình", hít giữa hai widget; gắn desktop phụ thuộc hành vi Windows không tài liệu hóa, chưa thử khi explorer.exe khởi động lại (bấm Nạp lại sẽ áp lại); `cargo audit` chưa cài.
+
 ### [10/12/2026 - 12:04] - Task: Tinh chỉnh giao diện 3 widget theo Impeccable (Cấp: M)
 * **1. Thay đổi:**
   - Module/thư mục: `src/`, `design-system/`

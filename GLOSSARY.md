@@ -10,3 +10,8 @@
 | Lần xảy ra | Một ngày cụ thể mà nhắc nhở lặp rơi vào; "hoàn thành" tính theo lần xảy ra |
 | Hoàng Đạo / Hắc Đạo | Ngày tốt / xấu theo `dayKind` |
 | Mùng 1, rằm | Ngày 1 và 15 âm lịch, tô đỏ trên lịch |
+| Lớp hiển thị | `Layer`: gắn desktop, bình thường, trên cùng |
+| Bấm xuyên | `clickThrough`: chuột đi xuyên qua widget, giữ Alt để thao tác |
+| Độ đậm | `opacity` của widget, 10-100% |
+| Hít mép | `snap`: tự căn vào mép màn hình hoặc widget khác khi thả |
+| Thẻ | Phần nhìn thấy của widget, nhỏ hơn cửa sổ 8px mỗi phía |

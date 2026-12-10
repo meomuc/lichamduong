@@ -17,4 +17,6 @@ Tauri v2 (Rust) + React + TypeScript + Tailwind v4. Chỉ nhắm Windows.
 - Chỉ Rust truy cập mạng và file. Frontend gọi qua lệnh IPC trong `src-tauri/src/commands.rs`, `windows.rs`.
 - Đầu vào từ webview được kiểm tra ở Rust. HTML cào về chỉ lấy text, không chèn vào DOM.
 - Giao diện theo `design-system/MASTER.md`. Thuật ngữ theo `GLOSSARY.md`, quyết định ở `docs/adr/`.
+- Cài đặt mới: thêm trường vào `src-tauri/src/config.rs` (kèm giới hạn trong `sanitize`) và `src/shared/types.ts`; mọi thay đổi đi qua `behavior::change`.
+- Lời gọi `unsafe` Win32 chỉ đặt trong `src-tauri/src/win32.rs`. Không dùng `set_always_on_bottom` (xem ADR 0002).
 - `xemngay.com` đổi cấu trúc thì sửa `src-tauri/src/xemngay/parser.rs` và cập nhật fixture trong `src-tauri/tests/fixtures/`.
