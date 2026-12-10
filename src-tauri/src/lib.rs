@@ -1,35 +1,25 @@
+mod commands;
 pub mod lunar;
+mod reminders;
+mod state;
 mod storage;
+mod tray;
+mod windows;
+mod worker;
 pub mod xemngay;
 
-use tauri::{Manager, WebviewWindow, WindowEvent};
+use commands::DetailService;
+use reminders::ReminderStore;
+use state::AppState;
+use std::sync::Mutex;
+use tauri::{Manager, WindowEvent};
 use tauri_plugin_window_state::StateFlags;
-
-pub const WIDGETS: [&str; 3] = ["widget-calendar", "widget-tearoff", "widget-reminder"];
-
-#[tauri::command]
-fn hide_widget(window: WebviewWindow) -> Result<(), String> {
-    window.hide().map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-fn get_pinned(window: WebviewWindow) -> Result<bool, String> {
-    window.is_always_on_top().map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-fn set_pinned(window: WebviewWindow, pinned: bool) -> Result<(), String> {
-    window.set_always_on_top(pinned).map_err(|e| e.to_string())
-}
 
 pub fn run() {
     tauri::Builder::default()
+        // Phải đăng ký đầu tiên: lần mở thứ hai chỉ hiện lại các widget.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            for label in WIDGETS {
-                if let Some(window) = app.get_webview_window(label) {
-                    let _ = window.show();
-                }
-            }
+            windows::show_all(app);
         }))
         .plugin(
             tauri_plugin_window_state::Builder::default()
@@ -37,17 +27,43 @@ pub fn run() {
                 .build(),
         )
         .plugin(tauri_plugin_notification::init())
+        .setup(|app| {
+            let data_dir = app.path().app_data_dir()?;
+            app.manage(Mutex::new(AppState::new(chrono::Local::now().date_naive())));
+            app.manage(Mutex::new(ReminderStore::load(
+                data_dir.join("reminders.json"),
+            )));
+            app.manage(DetailService {
+                cache_dir: data_dir.join("cache"),
+                client: xemngay::http_client()?,
+            });
+            tray::create(app)?;
+            windows::restore_pins(app.handle());
+            worker::start(app.handle().clone());
+            Ok(())
+        })
         .on_window_event(|window, event| {
             // Đóng widget chỉ ẩn xuống khay; thoát hẳn qua menu tray.
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
-                let _ = window.hide();
+                if let Some(webview) = window.app_handle().get_webview_window(window.label()) {
+                    windows::hide(&webview);
+                }
             }
         })
         .invoke_handler(tauri::generate_handler![
-            hide_widget,
-            get_pinned,
-            set_pinned
+            windows::hide_widget,
+            windows::get_pinned,
+            windows::set_pinned,
+            commands::get_selection,
+            commands::select_date,
+            commands::get_day_detail,
+            commands::get_calendar,
+            commands::list_reminders,
+            commands::add_reminder,
+            commands::update_reminder,
+            commands::delete_reminder,
+            commands::set_reminder_done,
         ])
         .run(tauri::generate_context!())
         .expect("không khởi động được ứng dụng");

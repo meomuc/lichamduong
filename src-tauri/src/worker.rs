@@ -1,0 +1,184 @@
+//! Luồng nền: kiểm tra nhắc nhở đến hạn mỗi 30 giây.
+
+use crate::commands::{self, lock, Reminders, Selected};
+use crate::lunar::solar_to_lunar;
+use crate::reminders::{parse_time, Reminder};
+use chrono::{NaiveDate, NaiveDateTime, Timelike};
+use std::time::Duration;
+use tauri::{AppHandle, Emitter, Manager};
+use tauri_plugin_notification::NotificationExt;
+use tauri_plugin_window_state::{AppHandleExt, StateFlags};
+
+const TICK: Duration = Duration::from_secs(30);
+
+/// Các nhắc nhở cần báo tại thời điểm `now` (giờ máy).
+pub fn due(items: &[Reminder], now: NaiveDateTime) -> Vec<&Reminder> {
+    let today = now.date();
+    items
+        .iter()
+        .filter(|r| {
+            let Ok(time) = parse_time(&r.time) else {
+                return false;
+            };
+            // Giờ đã qua từ trước lúc lưu thì không báo bù.
+            let saved_at = r.updated_at.with_second(0).unwrap_or(r.updated_at);
+            r.occurs_on(today)
+                && time <= now.time()
+                && today.and_time(time) >= saved_at.with_nanosecond(0).unwrap_or(saved_at)
+                && r.notified_on != Some(today)
+                && !r.done_dates.contains(&today)
+        })
+        .collect()
+}
+
+fn body(reminder: &Reminder, today: NaiveDate) -> String {
+    let lunar = solar_to_lunar(today);
+    let mut text = format!(
+        "{} · {} (âm {}/{})",
+        reminder.time,
+        today.format("%d/%m/%Y"),
+        lunar.day,
+        lunar.month
+    );
+    if !reminder.note.is_empty() {
+        text.push('\n');
+        text.push_str(&reminder.note);
+    }
+    text
+}
+
+fn notify_due(app: &AppHandle, now: NaiveDateTime) {
+    let today = now.date();
+    // Không giữ khóa trong lúc gọi hệ thống thông báo.
+    let pending: Vec<Reminder> = due(lock(&app.state::<Reminders>()).items(), now)
+        .into_iter()
+        .cloned()
+        .collect();
+    for reminder in pending {
+        let shown = app
+            .notification()
+            .builder()
+            .title(&reminder.title)
+            .body(body(&reminder, today))
+            .show();
+        let result = match shown {
+            Ok(()) => lock(&app.state::<Reminders>()).mark_notified(&reminder.id, today),
+            Err(e) => Err(e.to_string()),
+        };
+        if let Err(error) = result {
+            eprintln!("nhắc nhở \"{}\": {error}", reminder.title);
+        }
+    }
+}
+
+/// Qua nửa đêm: widget đang xem "hôm nay" thì chuyển sang ngày mới.
+fn roll_over(app: &AppHandle, previous: NaiveDate, today: NaiveDate) {
+    let was_on_today = lock(&app.state::<Selected>()).selected_date == previous;
+    if let Err(e) = app.emit("today-changed", today) {
+        eprintln!("today-changed: {e}");
+    }
+    if was_on_today {
+        if let Err(e) = commands::apply_selection(app, today) {
+            eprintln!("date-changed: {e}");
+        }
+    }
+}
+
+pub fn start(app: AppHandle) {
+    std::thread::spawn(move || {
+        let mut current_day = chrono::Local::now().date_naive();
+        loop {
+            let now = chrono::Local::now().naive_local();
+            if now.date() != current_day {
+                roll_over(&app, current_day, now.date());
+                current_day = now.date();
+            }
+            notify_due(&app, now);
+            std::thread::sleep(TICK);
+            // Lưu định kỳ vị trí cửa sổ, phòng khi app bị tắt đột ngột.
+            let handle = app.clone();
+            let saved = app.run_on_main_thread(move || {
+                if let Err(e) = handle.save_window_state(StateFlags::POSITION | StateFlags::SIZE) {
+                    eprintln!("không lưu được vị trí cửa sổ: {e}");
+                }
+            });
+            if let Err(e) = saved {
+                eprintln!("không lưu được vị trí cửa sổ: {e}");
+            }
+        }
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::reminders::Repeat;
+    use chrono::NaiveDate;
+
+    fn at(day: u32, hour: u32, minute: u32) -> NaiveDateTime {
+        NaiveDate::from_ymd_opt(2026, 12, day)
+            .unwrap()
+            .and_hms_opt(hour, minute, 20)
+            .unwrap()
+    }
+
+    fn reminder() -> Reminder {
+        Reminder {
+            id: "1".into(),
+            title: "Họp".into(),
+            date: at(10, 0, 0).date(),
+            time: "09:00".into(),
+            repeat: Repeat::None,
+            note: String::new(),
+            done_dates: vec![],
+            notified_on: None,
+            updated_at: at(1, 8, 0),
+        }
+    }
+
+    #[test]
+    fn fires_from_the_minute_it_is_due() {
+        let items = [reminder()];
+        assert!(due(&items, at(10, 8, 59)).is_empty());
+        assert_eq!(due(&items, at(10, 9, 0)).len(), 1);
+    }
+
+    #[test]
+    fn catches_up_later_the_same_day_but_not_the_next() {
+        let items = [reminder()];
+        assert_eq!(due(&items, at(10, 22, 0)).len(), 1);
+        assert!(due(&items, at(11, 9, 0)).is_empty());
+    }
+
+    #[test]
+    fn does_not_fire_twice_or_when_done() {
+        let notified = [Reminder {
+            notified_on: Some(at(10, 0, 0).date()),
+            ..reminder()
+        }];
+        let done = [Reminder {
+            done_dates: vec![at(10, 0, 0).date()],
+            ..reminder()
+        }];
+        assert!(due(&notified, at(10, 9, 30)).is_empty());
+        assert!(due(&done, at(10, 9, 30)).is_empty());
+    }
+
+    #[test]
+    fn a_time_already_past_when_saved_does_not_fire() {
+        let items = [Reminder {
+            updated_at: at(10, 14, 0),
+            ..reminder()
+        }];
+        assert!(due(&items, at(10, 14, 1)).is_empty());
+    }
+
+    #[test]
+    fn the_current_minute_still_fires_when_just_saved() {
+        let items = [Reminder {
+            updated_at: at(10, 9, 0),
+            ..reminder()
+        }];
+        assert_eq!(due(&items, at(10, 9, 0)).len(), 1);
+    }
+}
