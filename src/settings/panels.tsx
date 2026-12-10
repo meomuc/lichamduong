@@ -1,6 +1,8 @@
 import { CopyCheck, FileText, RotateCw } from "lucide-react";
 import type { Config, ConfigView, Layer, WidgetConfig, WidgetKey } from "../shared/types";
 import { tokens, type Theme } from "../shared/theme";
+import { getTheme } from "../shared/themes";
+import { ThemePicker } from "./ThemePicker";
 import { ColorSetting, HexInput, Swatches } from "./colors";
 import { Group, Row, Segmented, Slider, Toggle } from "./controls";
 import type { Patch } from "./latest";
@@ -109,8 +111,8 @@ export function WidgetPanel({ config, selected, onSelect, change }: WidgetProps)
   const widget = config.widgets[selected];
   const set = (patch: Partial<WidgetConfig>) => change({ widgets: { [selected]: patch } });
   const { fontScale, textColor, background } = widget;
-  const { theme, accent } = config.appearance;
-  const adjusted = textColor !== null && tokens(theme, accent, { background, textColor })["--color-ink"] !== textColor;
+  const { theme, accent, skin } = config.appearance;
+  const adjusted = textColor !== null && tokens(theme, accent, { background, textColor }, skin)["--color-ink"] !== textColor;
   const applyToAll = () => {
     const look = { fontScale, textColor, background };
     change({ widgets: { calendar: look, tearoff: look, reminder: look } });
@@ -170,22 +172,39 @@ export function WidgetPanel({ config, selected, onSelect, change }: WidgetProps)
 }
 
 export function AppearancePanel({ config, change }: { config: Config; change: Change }) {
-  const { theme, accent } = config.appearance;
+  const { theme, accent, skin } = config.appearance;
   const set = (patch: Partial<Config["appearance"]>) => change({ appearance: patch });
+  const definition = getTheme(skin);
+  const modes = THEMES.filter((mode) => definition.modes.includes(mode.value));
   return (
     <>
+      <section className="mb-4">
+        <h2 className="m-0 mb-1 text-body font-semibold">Theme</h2>
+        <ThemePicker value={definition.id} accent={accent} onChange={(value) => set({ skin: value })} />
+        <p className="m-0 mt-1 text-meta text-muted">Đổi theme không làm dời widget. Cũng chọn được bằng chuột phải trên widget.</p>
+      </section>
       <Group title="Chế độ màu">
-        <Row label="Giao diện" hint="Áp cho cả ba widget và cửa sổ này.">
-          <Segmented label="Chế độ màu" value={theme} options={THEMES} onChange={(value) => set({ theme: value })} />
-        </Row>
+        {modes.length > 1 ? (
+          <Row label="Giao diện" hint="Áp cho cả ba widget và cửa sổ này.">
+            <Segmented label="Chế độ màu" value={theme} options={modes} onChange={(value) => set({ theme: value })} />
+          </Row>
+        ) : (
+          <p className="m-0 px-3 py-2">Theme {definition.name} chỉ có chế độ sáng.</p>
+        )}
       </Group>
       <Group title="Màu nhấn">
-        <Row label="Màu có sẵn" hint="Dùng cho ngày đang chọn, nút chính và công tắc.">
-          <Swatches options={ACCENTS} value={accent} onPick={(value) => set({ accent: value })} />
-        </Row>
-        <Row label="Mã màu riêng" hint="Dạng #rrggbb. Màu khó đọc sẽ được tự chỉnh đậm nhạt." htmlFor="accent-hex">
-          <HexInput id="accent-hex" value={accent} onCommit={(value) => set({ accent: value })} />
-        </Row>
+        {definition.accent === "user" ? (
+          <>
+            <Row label="Màu có sẵn" hint="Dùng cho ngày đang chọn, nút chính và công tắc.">
+              <Swatches options={ACCENTS} value={accent} onPick={(value) => set({ accent: value })} />
+            </Row>
+            <Row label="Mã màu riêng" hint="Dạng #rrggbb. Màu khó đọc sẽ được tự chỉnh đậm nhạt." htmlFor="accent-hex">
+              <HexInput id="accent-hex" value={accent} onCommit={(value) => set({ accent: value })} />
+            </Row>
+          </>
+        ) : (
+          <p className="m-0 px-3 py-2">Theme {definition.name} dùng bộ màu riêng.</p>
+        )}
       </Group>
     </>
   );

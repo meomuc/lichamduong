@@ -1,11 +1,14 @@
 //! Menu khay và menu chuột phải của widget.
 
-use crate::config::WIDGET_KEYS;
+use crate::config::{SKINS, WIDGET_KEYS};
 use crate::{behavior, commands, settings, tray};
 use serde_json::{json, Map, Value};
-use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 use tauri_plugin_autostart::ManagerExt;
+
+/// Tên theme trong menu, cùng thứ tự với `SKINS`.
+const SKIN_NAMES: [&str; SKINS.len()] = ["Mặc định", "Lịch Bloc Hoài Niệm"];
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Action<'a> {
@@ -19,6 +22,7 @@ pub enum Action<'a> {
     OpenAgenda,
     NewAppointment,
     ToggleAutostart,
+    Skin(&'a str),
     Quit,
 }
 
@@ -27,6 +31,7 @@ pub fn parse_action(id: &str) -> Option<Action<'_>> {
     let mut parts = id.split(':');
     let parts = [parts.next(), parts.next(), parts.next()];
     match parts {
+        [Some("skin"), Some(id), None] if SKINS.contains(&id) => Some(Action::Skin(id)),
         [Some("tray"), Some("quit"), None] => Some(Action::Quit),
         [Some("tray"), Some("show-all"), None] => Some(Action::ShowAll),
         [Some("tray"), Some("hide-all"), None] => Some(Action::HideAll),
@@ -104,6 +109,12 @@ pub fn handle(app: &AppHandle, id: &str) {
                 eprintln!("{e}");
             }
         }
+        // Chỉ đổi giao diện: vị trí và kích thước widget giữ nguyên.
+        Action::Skin(id) => {
+            if let Err(e) = behavior::change(app, json!({ "appearance": { "skin": id } })) {
+                eprintln!("không đổi được theme: {e}");
+            }
+        }
         Action::Quit => return app.exit(0),
     }
     tray::refresh(app);
@@ -126,13 +137,27 @@ pub fn popup(window: &WebviewWindow) -> tauri::Result<()> {
     let Some(key) = behavior::key_of(window.label()) else {
         return Ok(());
     };
-    let locked = behavior::current(app).widget(key).is_some_and(|w| w.locked);
+    let config = behavior::current(app);
+    let locked = config.widget(key).is_some_and(|w| w.locked);
+    let theme = Submenu::new(app, "Theme", true)?;
+    for (skin, name) in SKINS.iter().zip(SKIN_NAMES) {
+        let chosen = config.appearance.skin == *skin;
+        let item = CheckMenuItem::with_id(
+            app,
+            format!("skin:{skin}"),
+            name,
+            true,
+            chosen,
+            None::<&str>,
+        )?;
+        theme.append(&item)?;
+    }
     let id = |verb: &str| format!("ctx:{key}:{verb}");
     let settings = MenuItem::with_id(app, id("settings"), "Cài đặt…", true, None::<&str>)?;
     let lock = CheckMenuItem::with_id(app, id("lock"), "Khóa vị trí", true, locked, None::<&str>)?;
     let hide = MenuItem::with_id(app, id("hide"), "Ẩn widget", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
-    let menu = Menu::with_items(app, &[&lock, &hide, &separator, &settings])?;
+    let menu = Menu::with_items(app, &[&theme, &lock, &hide, &separator, &settings])?;
     window.popup_menu(&menu)
 }
 
@@ -177,6 +202,12 @@ mod tests {
             parse_action("tray:autostart"),
             Some(Action::ToggleAutostart)
         );
+    }
+
+    #[test]
+    fn theme_items_only_accept_finished_themes() {
+        assert_eq!(parse_action("skin:bloc"), Some(Action::Skin("bloc")));
+        assert_eq!(parse_action("skin:taoist"), None);
     }
 
     #[test]
