@@ -7,9 +7,18 @@ export type Draft = {
   time: string;
   repeat: Repeat;
   note: string;
+  remindBefore: number;
 };
 
-export const emptyDraft: Draft = { editing: null, title: "", time: "08:00", repeat: "none", note: "" };
+export const emptyDraft: Draft = { editing: null, title: "", time: "08:00", repeat: "none", note: "", remindBefore: 0 };
+
+export const WARNING_OPTIONS = [
+  { value: 0, label: "Đúng giờ" },
+  { value: 5, label: "Trước 5 phút" },
+  { value: 10, label: "Trước 10 phút" },
+  { value: 30, label: "Trước 30 phút" },
+  { value: 60, label: "Trước 1 giờ" },
+];
 
 export const REPEAT_LABELS: Record<Repeat, string> = {
   none: "Không lặp",
@@ -40,7 +49,7 @@ export function validateDraft(draft: Draft): string | null {
 }
 
 export function draftFor(item: ReminderItem): Draft {
-  return { editing: item, title: item.title, time: item.time, repeat: item.repeat, note: item.note };
+  return { editing: item, title: item.title, time: item.time, repeat: item.repeat, note: item.note, remindBefore: item.remindBefore };
 }
 
 /** Đổi ngày thì bỏ chế độ sửa; nội dung đang gõ cho mục mới được giữ. */
@@ -55,5 +64,6 @@ export function toInput(draft: Draft, selectedDate: string): ReminderInput {
     time: normalizeTime(draft.time) ?? draft.time,
     repeat: draft.repeat,
     note: draft.note.trim(),
+    remindBefore: draft.remindBefore,
   };
 }

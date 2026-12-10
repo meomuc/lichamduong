@@ -21,8 +21,14 @@ pub fn due(items: &[Reminder], now: NaiveDateTime) -> Vec<&Reminder> {
             };
             // Giờ đã qua từ trước lúc lưu thì không báo bù.
             let saved_at = r.updated_at.with_second(0).unwrap_or(r.updated_at);
+            // Báo trước không lùi qua 00:00.
+            let ahead = chrono::Duration::minutes(i64::from(r.remind_before));
+            let fire = match time.overflowing_sub_signed(ahead) {
+                (earlier, 0) => earlier,
+                _ => chrono::NaiveTime::MIN,
+            };
             r.occurs_on(today)
-                && time <= now.time()
+                && fire <= now.time()
                 && today.and_time(time) >= saved_at.with_nanosecond(0).unwrap_or(saved_at)
                 && r.notified_on != Some(today)
                 && !r.done_dates.contains(&today)
@@ -121,6 +127,7 @@ mod tests {
             note: String::new(),
             done_dates: vec![],
             notified_on: None,
+            remind_before: 0,
             updated_at: at(1, 8, 0),
         }
     }
@@ -160,6 +167,34 @@ mod tests {
             ..reminder()
         }];
         assert!(due(&items, at(10, 14, 1)).is_empty());
+    }
+
+    #[test]
+    fn can_fire_ahead_of_the_appointment() {
+        let items = [Reminder {
+            remind_before: 30,
+            ..reminder()
+        }];
+        assert!(due(&items, at(10, 8, 29)).is_empty());
+        assert_eq!(due(&items, at(10, 8, 30)).len(), 1);
+        // Lưu khi đã qua giờ báo trước nhưng chưa tới hẹn thì báo ngay.
+        let late = [Reminder {
+            remind_before: 30,
+            updated_at: at(10, 8, 45),
+            ..reminder()
+        }];
+        assert_eq!(due(&late, at(10, 8, 46)).len(), 1);
+    }
+
+    #[test]
+    fn warning_never_moves_to_the_previous_day() {
+        let items = [Reminder {
+            time: "00:10".into(),
+            remind_before: 60,
+            ..reminder()
+        }];
+        assert!(due(&items, at(9, 23, 30)).is_empty());
+        assert_eq!(due(&items, at(10, 0, 0)).len(), 1);
     }
 
     #[test]

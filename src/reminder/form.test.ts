@@ -10,6 +10,7 @@ const saved: ReminderItem = {
   repeat: "lunarYearly",
   note: "",
   done: false,
+  remindBefore: 10,
   occurs: "2026-04-26",
 };
 
@@ -37,6 +38,11 @@ describe("reminder form", () => {
     expect(draftAfterDateChange(draftFor(saved))).toEqual(emptyDraft);
     const typing = { ...emptyDraft, title: "Đang gõ" };
     expect(draftAfterDateChange(typing)).toEqual(typing);
+  });
+
+  test("keeps the early warning through an edit", () => {
+    expect(toInput(draftFor(saved), "2027-04-16").remindBefore).toBe(10);
+    expect(toInput({ ...emptyDraft, title: "Họp" }, "2026-12-10").remindBefore).toBe(0);
   });
 
   test("editing keeps the original anchor date of a repeating reminder", () => {

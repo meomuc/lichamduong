@@ -1,12 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
-import { Check, Moon, Pencil, Plus, Sun, Trash2, Undo2, X } from "lucide-react";
+import { Bell, Check, Moon, Pencil, Plus, Sun, Trash2, Undo2, X } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { formatDate, weekdayName } from "../shared/dates";
 import { ErrorNote } from "../shared/ErrorNote";
 import type { Agenda, ReminderItem } from "../shared/types";
 import { useRemindersVersion, useSelection } from "../shared/useSelection";
 import { WidgetFrame } from "../shared/WidgetFrame";
-import { REPEAT_LABELS, draftAfterDateChange, draftFor, dueLabel, emptyDraft, normalizeTime, toInput, validateDraft, type Draft } from "./form";
+import { REPEAT_LABELS, WARNING_OPTIONS, draftAfterDateChange, draftFor, dueLabel, emptyDraft, normalizeTime, toInput, validateDraft, type Draft } from "./form";
 import { RepeatPicker } from "./RepeatPicker";
 
 /** Số mục sắp tới hiện sẵn; phần còn lại mở bằng nút. */
@@ -74,6 +74,13 @@ function ReminderRow({ item, today, onEdit, onError }: ItemProps) {
             </span>
           )}
           {item.title}
+          {item.remindBefore > 0 && (
+            <span className="ml-1 inline-flex items-center gap-0.5 align-[-1px] text-meta text-muted" title={`Báo trước ${item.remindBefore} phút`}>
+              <Bell size={11} aria-hidden />
+              <span className="sr-only">Báo trước </span>
+              {item.remindBefore}′
+            </span>
+          )}
         </p>
         {today && (
           <p className="m-0 text-meta text-muted">
@@ -228,7 +235,22 @@ export function App() {
             {draft.editing ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
           </button>
         </div>
-        {showNote && <textarea className="field h-14 resize-none py-1" aria-label="Ghi chú" placeholder="Ghi chú" maxLength={1000} value={draft.note} onChange={(e) => change({ note: e.target.value })} />}
+        {showNote && (
+          <>
+            <label className="flex items-center gap-2 text-muted">
+              <Bell size={14} aria-hidden />
+              <span className="sr-only">Báo trước</span>
+              <select className="field" value={draft.remindBefore} onChange={(e) => change({ remindBefore: Number(e.target.value) })}>
+                {WARNING_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <textarea className="field h-14 resize-none py-1" aria-label="Ghi chú" placeholder="Ghi chú" maxLength={1000} value={draft.note} onChange={(e) => change({ note: e.target.value })} />
+          </>
+        )}
         {formError && (
           <p role="alert" className="m-0 text-red">
             {formError}

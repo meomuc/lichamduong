@@ -32,6 +32,9 @@ pub struct Reminder {
     pub done_dates: Vec<NaiveDate>,
     #[serde(default)]
     pub notified_on: Option<NaiveDate>,
+    /// Số phút báo trước giờ hẹn.
+    #[serde(default)]
+    pub remind_before: u32,
     pub updated_at: NaiveDateTime,
 }
 
@@ -43,8 +46,11 @@ pub struct ReminderInput {
     pub repeat: Repeat,
     #[serde(default)]
     pub note: String,
+    #[serde(default, rename = "remindBefore")]
+    pub remind_before: u32,
 }
 
+const WARNING_MINUTES: [u32; 5] = [0, 5, 10, 30, 60];
 const MAX_TITLE_CHARS: usize = 120;
 const MAX_NOTE_CHARS: usize = 1000;
 const MAX_REMINDERS: usize = 2000;
@@ -147,6 +153,7 @@ struct ValidInput {
     time: String,
     repeat: Repeat,
     note: String,
+    remind_before: u32,
 }
 
 fn validate(input: ReminderInput) -> Result<ValidInput, String> {
@@ -159,12 +166,16 @@ fn validate(input: ReminderInput) -> Result<ValidInput, String> {
         return Err(format!("Ghi chú tối đa {MAX_NOTE_CHARS} ký tự"));
     }
     parse_time(&input.time)?;
+    if !WARNING_MINUTES.contains(&input.remind_before) {
+        return Err("Thời gian báo trước không hợp lệ".into());
+    }
     Ok(ValidInput {
         title,
         date: parse_date(&input.date)?,
         time: input.time,
         repeat: input.repeat,
         note,
+        remind_before: input.remind_before,
     })
 }
 
@@ -259,6 +270,7 @@ impl ReminderStore {
             note: valid.note,
             done_dates: Vec::new(),
             notified_on: None,
+            remind_before: valid.remind_before,
             updated_at: now,
         };
         let mut items = self.items.clone();
@@ -281,6 +293,7 @@ impl ReminderStore {
             repeat: valid.repeat,
             note: valid.note,
             notified_on: None,
+            remind_before: valid.remind_before,
             updated_at: now,
             ..old
         })
@@ -369,6 +382,7 @@ mod tests {
             time: "09:30".into(),
             repeat,
             note: String::new(),
+            remind_before: 0,
         }
     }
 
@@ -382,6 +396,7 @@ mod tests {
             note: String::new(),
             done_dates: vec![],
             notified_on: None,
+            remind_before: 0,
             updated_at: now(),
         }
     }
@@ -438,6 +453,24 @@ mod tests {
         assert!(agenda.today[1].done && !agenda.today[0].done);
         assert_eq!(titles(&agenda.upcoming), ["mai sớm", "mai muộn"]);
         assert_eq!(agenda.upcoming[0].occurs, date(2026, 12, 11));
+    }
+
+    #[test]
+    fn warning_time_must_be_one_of_the_offered_choices() {
+        let (_dir, mut store) = store();
+        let asked = |minutes| ReminderInput {
+            remind_before: minutes,
+            ..input("Họp", "2026-12-11", Repeat::None)
+        };
+        assert!(store.add(asked(7), now()).is_err());
+        assert_eq!(store.add(asked(30), now()).unwrap().remind_before, 30);
+    }
+
+    #[test]
+    fn files_saved_before_the_warning_existed_still_load() {
+        let old = r#"[{"id":"1","title":"Cũ","date":"2026-12-11","time":"08:00","repeat":"none","updatedAt":"2026-12-01T08:00:00"}]"#;
+        let items: Vec<Reminder> = serde_json::from_str(old).unwrap();
+        assert_eq!(items[0].remind_before, 0);
     }
 
     #[test]
