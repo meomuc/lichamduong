@@ -1,5 +1,6 @@
 //! Dữ liệu chi tiết ngày từ xemngay.com, cache theo từng ngày.
 
+pub mod month;
 mod parser;
 
 use chrono::NaiveDate;
@@ -115,8 +116,17 @@ pub fn http_client() -> Result<reqwest::Client, String> {
 }
 
 pub async fn fetch_page(client: reqwest::Client, date: NaiveDate) -> Result<String, String> {
+    fetch(client, "xngay", date).await
+}
+
+/// Trang "ngày tốt trong tháng"; `first` là ngày 1 của tháng cần xem.
+pub async fn fetch_month_page(client: reqwest::Client, first: NaiveDate) -> Result<String, String> {
+    fetch(client, "bestDa", first).await
+}
+
+async fn fetch(client: reqwest::Client, page: &str, date: NaiveDate) -> Result<String, String> {
     let url = format!(
-        "https://{SITE_HOST}/Default.aspx?blog=xngay&d={}",
+        "https://{SITE_HOST}/Default.aspx?blog={page}&d={}",
         date.format("%d%m%Y")
     );
     let offline = |e: reqwest::Error| format!("Không tải được xemngay.com: {e}");
@@ -181,6 +191,18 @@ mod tests {
         let calls = Cell::new(0);
         assert!(load(dir.path(), false, &calls).is_ok());
         assert_eq!(calls.get(), 1);
+    }
+
+    #[test]
+    #[ignore = "cần mạng"]
+    fn live_month_page_still_parses() {
+        use chrono::Datelike;
+        let client = http_client().unwrap();
+        let today = chrono::Local::now().date_naive();
+        let first = today.with_day(1).unwrap();
+        let html = tauri::async_runtime::block_on(fetch_month_page(client, first)).unwrap();
+        let days = month::parse(&html, today.year(), today.month()).unwrap();
+        assert!(!days.days.is_empty());
     }
 
     /// Kiểm tra với trang thật: `cargo test -- --ignored`.

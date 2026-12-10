@@ -4,12 +4,12 @@ use super::{Activity, DayDetail, Star};
 use chrono::NaiveDate;
 use scraper::{ElementRef, Html, Selector};
 
-fn selector(css: &str) -> Result<Selector, String> {
+pub(super) fn selector(css: &str) -> Result<Selector, String> {
     Selector::parse(css).map_err(|e| format!("selector sai {css}: {e}"))
 }
 
 /// Gộp text của phần tử và chuẩn hóa khoảng trắng.
-fn clean(element: ElementRef) -> String {
+pub(super) fn clean(element: ElementRef) -> String {
     let joined: String = element.text().collect();
     joined.split_whitespace().collect::<Vec<_>>().join(" ")
 }

@@ -3,6 +3,7 @@
 use crate::lunar::{day_info, DayInfo, LunarDate};
 use crate::reminders::{Reminder, ReminderInput, ReminderStore};
 use crate::state::{parse_date, AppState};
+use crate::xemngay::month::{load_month, MonthDays};
 use crate::xemngay::{self, DayDetail};
 use chrono::NaiveDate;
 use serde::Serialize;
@@ -119,6 +120,25 @@ pub fn get_selection(selected: State<'_, Selected>) -> Selection {
 #[tauri::command]
 pub fn select_date(app: AppHandle, date: String) -> Result<Selection, String> {
     apply_selection(&app, parse_date(&date)?)
+}
+
+#[tauri::command]
+pub async fn get_good_days(
+    app: AppHandle,
+    year: i32,
+    month: u32,
+    force: bool,
+) -> Result<MonthDays, String> {
+    // Dùng chung giới hạn ngày với phần còn lại của app.
+    let first = parse_date(&format!("{year:04}-{month:02}-01"))?;
+    let (cache_dir, client) = {
+        let service = app.state::<DetailService>();
+        (service.cache_dir.clone(), service.client.clone())
+    };
+    load_month(&cache_dir, year, month, force, || {
+        xemngay::fetch_month_page(client, first)
+    })
+    .await
 }
 
 #[tauri::command]

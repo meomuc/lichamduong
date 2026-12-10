@@ -110,6 +110,7 @@ pub fn run() {
             commands::get_selection,
             commands::select_date,
             commands::get_day_detail,
+            commands::get_good_days,
             commands::get_calendar,
             commands::list_reminders,
             commands::add_reminder,
