@@ -7,7 +7,7 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 /// Theme chọn được, cái đầu là mặc định; theme mới phải thêm vào đây.
-pub const SKINS: [&str; 2] = ["modern", "bloc"];
+pub const SKINS: [&str; 4] = ["modern", "bloc", "inkwash", "taoist"];
 
 pub const WIDGET_KEYS: [&str; 3] = ["calendar", "tearoff", "reminder"];
 
@@ -502,7 +502,7 @@ mod tests {
     }
 
     #[test]
-    fn only_finished_themes_can_be_chosen() {
+    fn only_known_themes_can_be_chosen() {
         assert_eq!(Config::default().appearance.skin, "modern");
         let skin = |name: &str| {
             parse(&format!(r#"{{"appearance":{{"skin":"{name}"}}}}"#))
@@ -511,7 +511,9 @@ mod tests {
                 .skin
         };
         assert_eq!(skin("bloc"), "bloc");
-        assert_eq!(skin("taoist"), "modern");
+        assert_eq!(skin("inkwash"), "inkwash");
+        assert_eq!(skin("taoist"), "taoist");
+        assert_eq!(skin("neon"), "modern");
         assert_eq!(skin("../x"), "modern");
     }
 

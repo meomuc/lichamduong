@@ -189,7 +189,7 @@ export function AppearancePanel({ config, change }: { config: Config; change: Ch
             <Segmented label="Chế độ màu" value={theme} options={modes} onChange={(value) => set({ theme: value })} />
           </Row>
         ) : (
-          <p className="m-0 px-3 py-2">Theme {definition.name} chỉ có chế độ sáng.</p>
+          <p className="m-0 px-3 py-2">Theme {definition.name} chỉ có chế độ {definition.modes[0] === "dark" ? "tối" : "sáng"}.</p>
         )}
       </Group>
       <Group title="Màu nhấn">

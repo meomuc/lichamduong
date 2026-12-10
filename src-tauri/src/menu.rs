@@ -8,7 +8,12 @@ use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 use tauri_plugin_autostart::ManagerExt;
 
 /// Tên theme trong menu, cùng thứ tự với `SKINS`.
-const SKIN_NAMES: [&str; SKINS.len()] = ["Mặc định", "Lịch Bloc Hoài Niệm"];
+const SKIN_NAMES: [&str; SKINS.len()] = [
+    "Mặc định",
+    "Lịch Bloc Hoài Niệm",
+    "Thủy Mặc Trung Hoa",
+    "Đạo Giáo Trung Hoa",
+];
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Action<'a> {
@@ -205,9 +210,11 @@ mod tests {
     }
 
     #[test]
-    fn theme_items_only_accept_finished_themes() {
+    fn theme_items_only_accept_known_themes() {
         assert_eq!(parse_action("skin:bloc"), Some(Action::Skin("bloc")));
-        assert_eq!(parse_action("skin:taoist"), None);
+        assert_eq!(parse_action("skin:inkwash"), Some(Action::Skin("inkwash")));
+        assert_eq!(parse_action("skin:taoist"), Some(Action::Skin("taoist")));
+        assert_eq!(parse_action("skin:neon"), None);
     }
 
     #[test]
