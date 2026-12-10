@@ -1,5 +1,14 @@
 # Devlog
 
+### [10/12/2026 - 13:46] - Task: Thu gọn mục Phong thủy trên tờ lịch (Cấp: S)
+* **1. Thay đổi:**
+  - Module/thư mục: `src/tearoff`
+  - File tạo/sửa: `src/tearoff/App.tsx` (mục Phong thủy nằm trong `<details open>`; nút làm mới nằm ngoài `summary`)
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** dùng cùng kiểu `<details>` như hai mục con; mặc định mở.
+* **3. Kiểm chứng:** `npm test`: 25 passed; `npm run tauri build`: có bộ cài; trên bản release 5/5 kiểm tra thu gọn.
+* **4. Rủi ro / cần review:** trạng thái gập không được lưu, mở lại app thì mục mở.
+
 ### [10/12/2026 - 12:46] - Task: Hệ thống cài đặt và cửa sổ Cài đặt, S1-S9 (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src-tauri/src`, `src/settings`, `src/shared`, tài liệu

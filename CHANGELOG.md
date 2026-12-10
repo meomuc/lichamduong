@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Added
+- Mục Phong thủy trên tờ lịch thu gọn được.
 - Cửa sổ Cài đặt (mở từ biểu tượng khay hoặc chuột phải vào widget) với ba nhóm: Chung, Từng widget, Giao diện.
 - Mỗi widget chọn được: gắn desktop (vẫn hiện khi nhấn Win+D), bình thường hoặc luôn trên cùng; khóa vị trí; bấm xuyên (giữ Alt để thao tác).
 - Tự hít vào mép màn hình và widget khác khi thả.

@@ -61,35 +61,47 @@ export function App() {
         </section>
         <p className="m-0 px-2 py-2 text-center font-serif text-muted italic">“{quoteFor(date)}”</p>
 
-        <div className="flex items-center justify-between pb-1">
-          <h2 className="m-0 font-serif text-title font-bold">Phong thủy</h2>
-          <button type="button" className="icon-btn" aria-label="Tải lại dữ liệu từ xemngay.com" title="Làm mới dữ liệu" disabled={isRefreshing} onClick={refresh}>
+        <div className="relative">
+          <details open>
+            <summary className="mb-1 pr-8 font-serif text-title font-bold">
+              <h2 className="m-0 inline text-title">Phong thủy</h2>
+            </summary>
+
+            {selectionError && <ErrorNote message={selectionError} />}
+            {error && (
+              <div className="mb-2">
+                <ErrorNote message={error} onRetry={refresh} />
+              </div>
+            )}
+            {detail ? (
+              <DetailPanel detail={detail} />
+            ) : isLoading ? (
+              <div className="flex flex-col gap-2" aria-label="Đang tải dữ liệu phong thủy">
+                <div className="skeleton h-6" />
+                <div className="skeleton h-12" />
+                <div className="skeleton h-24" />
+              </div>
+            ) : (
+              // Mất mạng: vẫn hiện phần tính được offline.
+              <p className="m-0 rounded-md bg-surface p-2">
+                Tiết khí: {info.solarTerm}
+                <br />
+                Giờ hoàng đạo: {info.luckyHours.join(", ")}
+              </p>
+            )}
+          </details>
+          {/* Nằm ngoài summary để bấm làm mới không gập mục. */}
+          <button
+            type="button"
+            className="icon-btn absolute top-0 right-0"
+            aria-label="Tải lại dữ liệu từ xemngay.com"
+            title="Làm mới dữ liệu"
+            disabled={isRefreshing}
+            onClick={refresh}
+          >
             <RotateCw size={14} className={isRefreshing ? "animate-spin motion-reduce:animate-none" : undefined} />
           </button>
         </div>
-
-        {selectionError && <ErrorNote message={selectionError} />}
-        {error && (
-          <div className="mb-2">
-            <ErrorNote message={error} onRetry={refresh} />
-          </div>
-        )}
-        {detail ? (
-          <DetailPanel detail={detail} />
-        ) : isLoading ? (
-          <div className="flex flex-col gap-2" aria-label="Đang tải dữ liệu phong thủy">
-            <div className="skeleton h-6" />
-            <div className="skeleton h-12" />
-            <div className="skeleton h-24" />
-          </div>
-        ) : (
-          // Mất mạng: vẫn hiện phần tính được offline.
-          <p className="m-0 rounded-md bg-surface p-2">
-            Tiết khí: {info.solarTerm}
-            <br />
-            Giờ hoàng đạo: {info.luckyHours.join(", ")}
-          </p>
-        )}
       </div>
     </WidgetFrame>
   );
