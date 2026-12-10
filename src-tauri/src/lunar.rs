@@ -353,7 +353,10 @@ mod tests {
     fn names_vietnamese_holidays() {
         assert_eq!(day_info(date(2026, 9, 2)).holiday, Some("Quốc khánh"));
         assert_eq!(day_info(date(2026, 2, 17)).holiday, Some("Tết Nguyên Đán"));
-        assert_eq!(day_info(date(2026, 4, 26)).holiday, Some("Giỗ Tổ Hùng Vương"));
+        assert_eq!(
+            day_info(date(2026, 4, 26)).holiday,
+            Some("Giỗ Tổ Hùng Vương")
+        );
         assert_eq!(day_info(date(2026, 12, 10)).holiday, None);
     }
 }
