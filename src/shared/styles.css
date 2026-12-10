@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+/* Token theo design-system/MASTER.md */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-paper: #fffdf8;
+  --color-surface: #f5f1e8;
+  --color-line: #e5dfd2;
+  --color-ink: #0f172a;
+  --color-muted: #475569;
+  --color-navy: #1e3a8a;
+  --color-gold: #8a5406;
+  --color-red: #b91c1c;
+  --color-green: #166534;
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-serif: Cambria, "Times New Roman", serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--color-ink);
+  user-select: none;
+}
+
+input,
+textarea {
+  user-select: text;
+}
+
+button:not(:disabled),
+select {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-navy);
+  outline-offset: 1px;
+}
+
+@layer components {
+  .icon-btn {
+    @apply inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface hover:text-ink active:bg-line disabled:opacity-40;
+  }
+  .btn {
+    @apply inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-line bg-paper px-3 font-medium transition-colors duration-150 hover:bg-surface active:bg-line disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply border-navy bg-navy text-white hover:bg-ink active:bg-ink;
+  }
+  .field {
+    @apply w-full rounded-lg border border-line bg-white px-2 py-1 text-ink;
+  }
+  .skeleton {
+    @apply animate-pulse rounded-lg bg-surface motion-reduce:animate-none;
+  }
+}

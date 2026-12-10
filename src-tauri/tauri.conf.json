@@ -1,0 +1,72 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "LichAmDuong",
+  "version": "0.1.0",
+  "identifier": "vn.lunarwidget.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "widget-calendar",
+        "title": "Lịch tổng quan",
+        "url": "calendar.html",
+        "x": 40,
+        "y": 40,
+        "width": 420,
+        "height": 520,
+        "minWidth": 360,
+        "minHeight": 440,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "skipTaskbar": true,
+        "maximizable": false
+      },
+      {
+        "label": "widget-tearoff",
+        "title": "Tờ lịch",
+        "url": "tearoff.html",
+        "x": 480,
+        "y": 40,
+        "width": 340,
+        "height": 640,
+        "minWidth": 300,
+        "minHeight": 480,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "skipTaskbar": true,
+        "maximizable": false
+      },
+      {
+        "label": "widget-reminder",
+        "title": "Nhắc nhở",
+        "url": "reminder.html",
+        "x": 840,
+        "y": 40,
+        "width": 360,
+        "height": 560,
+        "minWidth": 320,
+        "minHeight": 420,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "skipTaskbar": true,
+        "maximizable": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"]
+  }
+}
