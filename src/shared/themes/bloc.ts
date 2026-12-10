@@ -25,7 +25,6 @@ export const bloc: ThemeDefinition = {
   id: "bloc",
   name: "Lịch Bloc",
   description: "Tờ lịch giấy xưa, dải đỏ gạch.",
-  available: true,
   modes: ["light"],
   palettes: { light },
   accent: "#a62c21",

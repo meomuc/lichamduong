@@ -31,7 +31,7 @@ function split(canChi: string): { can: number; chi: number } {
   return { can: CAN.indexOf(can), chi: CHI.indexOf(chi) };
 }
 
-function hanCanChi(canChi: string): string {
+export function hanCanChi(canChi: string): string {
   const { can, chi } = split(canChi);
   return `${CAN_HAN.charAt(can)}${CHI_HAN.charAt(chi)}`;
 }

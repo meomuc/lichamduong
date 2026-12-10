@@ -25,6 +25,7 @@
   --color-header: #f5f1e8;
   --color-on-header: #0f172a;
   --color-solar: #1e3a8a;
+  --color-jade: #2e6f65;
   --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-serif: Cambria, "Times New Roman", serif;
   --font-display: Cambria, "Times New Roman", serif;
@@ -171,6 +172,12 @@ summary {
 /* Hình chìm nằm đáy thẻ không bị chân lịch che mất. */
 [data-skin="inkwash"] footer {
   background-color: transparent;
+}
+
+/* Đạo Giáo: tiêu đề mạ vàng. */
+[data-skin="taoist"] .widget-header h1 {
+  color: var(--color-gold);
+  letter-spacing: 0.04em;
 }
 
 /* Ô lịch có ấn: ngày âm được đóng khung son. */

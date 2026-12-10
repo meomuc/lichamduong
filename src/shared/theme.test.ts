@@ -73,7 +73,7 @@ describe("themes", () => {
   const backgrounds = [null, "#fce7f3", "#172554", "#808080"];
   const text = ["ink", "muted", "gold", "red", "green", "accent", "solar"];
 
-  it.each(Object.values(THEMES).filter((t) => t.available))("$id stays readable in every mode", (skin) => {
+  it.each(Object.values(THEMES))("$id stays readable in every mode", (skin) => {
     for (const mode of skin.modes) {
       for (const background of backgrounds) {
         const t = tokens(mode, "#1e3a8a", { background, textColor: null }, skin.id);
@@ -102,6 +102,12 @@ describe("themes", () => {
   it("keeps the ink wash colors, with cinnabar as the only accent", () => {
     const t = tokens("dark", "#1e3a8a", undefined, "inkwash");
     expect([t["--color-paper"], t["--color-ink"], t["--color-muted"], t["--color-accent"], t["--color-red"], t["--color-solar"]]).toEqual(["#f4f0e6", "#1c1c1c", "#595959", "#b83b2a", "#b83b2a", "#1c1c1c"]);
+  });
+
+  it("keeps the Taoist ebony, ivory and old gold", () => {
+    const t = tokens("light", "#1e3a8a", undefined, "taoist");
+    expect([t["--color-paper"], t["--color-surface"], t["--color-ink"], t["--color-muted"], t["--color-accent"], t["--color-band"], t["--color-jade"]]).toEqual(["#161b22", "#1d232c", "#f0e6d2", "#9ba3af", "#d4af37", "#c0392b", "#2e6f65"]);
+    expect(contrast(t["--color-on-band"], t["--color-jade"])).toBeGreaterThanOrEqual(4.5);
   });
 
   it("falls back to a mode the theme supports and to modern for unknown themes", () => {

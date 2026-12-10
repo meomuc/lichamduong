@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" fill="none" stroke="#d4af37" stroke-width="3" stroke-linecap="round">
+  <!-- Thái Cực giữa bát quái, kèm tường vân. -->
+  <circle cx="180" cy="180" r="70"/>
+  <path d="M180 110a35 35 0 0 1 0 70 35 35 0 0 0 0 70"/>
+  <circle cx="180" cy="145" r="8"/>
+  <circle cx="180" cy="215" r="8" fill="#d4af37"/>
+  <circle cx="180" cy="180" r="82" stroke-width="1.5"/>
+  <!-- Tám quẻ quanh Thái Cực, mỗi quẻ ba hào. -->
+  <g stroke-width="5" stroke-linecap="butt">
+    <path id="can" d="M160 68h40M160 78h40M160 88h40"/>
+    <path transform="rotate(45 180 180)" d="M160 68h17M183 68h17M160 78h40M160 88h40"/>
+    <path transform="rotate(90 180 180)" d="M160 68h17M183 68h17M160 78h40M160 88h17M183 88h17"/>
+    <path transform="rotate(135 180 180)" d="M160 68h40M160 78h17M183 78h17M160 88h17M183 88h17"/>
+    <path transform="rotate(180 180 180)" d="M160 68h17M183 68h17M160 78h17M183 78h17M160 88h17M183 88h17"/>
+    <path transform="rotate(225 180 180)" d="M160 68h40M160 78h17M183 78h17M160 88h40"/>
+    <path transform="rotate(270 180 180)" d="M160 68h40M160 78h40M160 88h17M183 88h17"/>
+    <path transform="rotate(315 180 180)" d="M160 68h17M183 68h17M160 78h40M160 88h17M183 88h17"/>
+  </g>
+  <!-- Tường vân hai góc đối nhau. -->
+  <g id="cloud">
+    <path d="M14 44c4-22 34-24 38-4 12-12 34-4 30 12 16-2 22 18 8 24H24c-18 0-20-24-2-24 10 0 14 14 4 16M52 40c-10-2-14 12-4 16M82 52c-10 0-12 12-4 14"/>
+  </g>
+  <use href="#cloud" transform="matrix(-1 0 0 -1 360 360)"/>
+</svg>

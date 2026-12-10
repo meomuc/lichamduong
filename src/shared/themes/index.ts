@@ -1,31 +1,20 @@
 import { bloc } from "./bloc";
 import { inkwash } from "./inkwash";
 import { modern } from "./modern";
+import { taoist } from "./taoist";
 import type { SkinId, ThemeDefinition } from "./types";
 
 export type * from "./types";
 
-/**
- * Chỗ chờ cho theme chưa làm. Giai đoạn 2: thay bằng file định nghĩa riêng và
- * thêm id vào `SKINS` trong `src-tauri/src/config.rs`.
- */
-const upcoming = (id: SkinId, name: string, description: string): ThemeDefinition => ({
-  ...modern,
-  id,
-  name,
-  description,
-  available: false,
-});
-
+/** Thêm theme: đăng ký ở đây, trong `SKINS` (`config.rs`) và `SKIN_NAMES` (`menu.rs`). */
 export const THEMES: Record<SkinId, ThemeDefinition> = {
   modern,
   bloc,
   inkwash,
-  taoist: upcoming("taoist", "Đạo Giáo", "Bát quái, phù lục."),
+  taoist,
 };
 
-/** Theme dùng được; id lạ hoặc chưa làm thì về mặc định. */
+/** Id lạ thì về mặc định. */
 export function getTheme(id: string): ThemeDefinition {
-  const theme = THEMES[id as SkinId];
-  return theme?.available ? theme : modern;
+  return Object.hasOwn(THEMES, id) ? THEMES[id as SkinId] : modern;
 }

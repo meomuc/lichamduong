@@ -47,7 +47,6 @@ export const modern: ThemeDefinition = {
   id: "modern",
   name: "Mặc định",
   description: "Tối giản, màu nhấn tùy chọn.",
-  available: true,
   modes: ["light", "dark", "glass"],
   palettes: { light, dark, glass },
   accent: "user",

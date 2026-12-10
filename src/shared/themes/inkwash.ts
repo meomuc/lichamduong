@@ -29,7 +29,6 @@ export const inkwash: ThemeDefinition = {
   id: "inkwash",
   name: "Thủy Mặc",
   description: "Giấy tuyên, núi mực, ấn son.",
-  available: true,
   modes: ["light"],
   palettes: { light },
   accent: "#b83b2a",

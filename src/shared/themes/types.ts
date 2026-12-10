@@ -23,6 +23,8 @@ export type Palette = {
   "on-header": string;
   /** Số ngày dương lớn của ngày thường; bỏ trống thì dùng màu nhấn. */
   solar?: string;
+  /** Màu nền ô trang trí thứ hai, đi với chữ `on-band`. */
+  jade?: string;
 };
 
 /** Lớp nền họa tiết nằm dưới nội dung widget. */
@@ -52,8 +54,6 @@ export type ThemeDefinition = {
   id: SkinId;
   name: string;
   description: string;
-  /** `false`: đã chừa chỗ, chưa chọn được. */
-  available: boolean;
   /** Chế độ màu hỗ trợ, cái đầu là mặc định. */
   modes: Mode[];
   palettes: Partial<Record<Mode, Palette>>;
@@ -70,5 +70,5 @@ export type ThemeDefinition = {
   /** Đóng ấn cho ngày Rằm, Mùng 1 và ngày bắt đầu tiết khí. */
   seal?: boolean;
   /** Bố cục tờ lịch ngày. */
-  sheet: "classic" | "bloc";
+  sheet: "classic" | "bloc" | "taoist";
 };

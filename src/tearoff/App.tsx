@@ -10,12 +10,16 @@ import { WidgetFrame } from "../shared/WidgetFrame";
 import { BestDays } from "./BestDays";
 import { BlocSheet } from "./BlocSheet";
 import { ClassicSheet } from "./ClassicSheet";
+import { TaoistSheet } from "./TaoistSheet";
 import { DetailPanel } from "./DetailPanel";
 import { readOpen, saveOpen } from "./openState";
 import { useDayDetail } from "./useDayDetail";
 
+const SHEETS = { classic: ClassicSheet, bloc: BlocSheet, taoist: TaoistSheet };
+
 export function App() {
-  const isBloc = useSkin().sheet === "bloc";
+  const skin = useSkin();
+  const isBloc = skin.sheet === "bloc";
   const { selection, error: selectionError, select } = useSelection();
   const date = selection?.info.date ?? "";
   const { detail, error, isLoading, isRefreshing, refresh } = useDayDetail(date);
@@ -34,7 +38,7 @@ export function App() {
 
   const { info } = selection;
   const { year, month } = parts(date);
-  const Sheet = isBloc ? BlocSheet : ClassicSheet;
+  const Sheet = SHEETS[skin.sheet];
   // Nút làm mới tải lại phần đang hiển thị.
   const reload = isOpen ? refresh : good.refresh;
   const isReloading = isOpen ? isRefreshing : good.isPending;
@@ -42,7 +46,7 @@ export function App() {
   return (
     <WidgetFrame title={`Tháng ${month} · ${year}`} binding={isBloc}>
       {/* Mép gáy lịch của theme Mặc định. */}
-      {!isBloc && (
+      {skin.id === "modern" && (
         <div className="flex h-3 shrink-0 items-center justify-around bg-band" aria-hidden>
           {Array.from({ length: 8 }, (_, i) => (
             <span key={i} className="size-1 rounded-full bg-paper" />
