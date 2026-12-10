@@ -1,0 +1,38 @@
+import { describe, expect, test } from "vitest";
+import type { ReminderItem } from "../shared/types";
+import { draftFor, emptyDraft, normalizeTime, toInput, validateDraft } from "./form";
+
+const saved: ReminderItem = {
+  id: "a",
+  title: "Giỗ ông",
+  date: "2025-04-07",
+  time: "08:00",
+  repeat: "lunarYearly",
+  note: "",
+  done: false,
+};
+
+describe("reminder form", () => {
+  test("normalizes loosely typed times to HH:MM", () => {
+    expect(normalizeTime("9:5")).toBe("09:05");
+    expect(normalizeTime("930")).toBe("09:30");
+    expect(normalizeTime("2359")).toBe("23:59");
+    expect(normalizeTime("7")).toBe("07:00");
+    expect(normalizeTime("24:00")).toBeNull();
+    expect(normalizeTime("sáng")).toBeNull();
+  });
+
+  test("requires a title and a valid time", () => {
+    expect(validateDraft({ ...emptyDraft, title: "  " })).toMatch("tiêu đề");
+    expect(validateDraft({ ...emptyDraft, title: "Họp", time: "99" })).toMatch("HH:MM");
+    expect(validateDraft({ ...emptyDraft, title: "Họp" })).toBeNull();
+  });
+
+  test("a new reminder is anchored to the selected date", () => {
+    expect(toInput({ ...emptyDraft, title: " Họp " }, "2026-12-10").date).toBe("2026-12-10");
+  });
+
+  test("editing keeps the original anchor date of a repeating reminder", () => {
+    expect(toInput(draftFor(saved), "2027-04-16").date).toBe("2025-04-07");
+  });
+});

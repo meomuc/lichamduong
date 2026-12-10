@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { WidgetFrame } from "../shared/WidgetFrame";
 import "../shared/styles.css";
+import { App } from "./App";
 
-createRoot(document.getElementById("root")!).render(<WidgetFrame title="Tờ lịch">{null}</WidgetFrame>);
+createRoot(document.getElementById("root")!).render(<App />);

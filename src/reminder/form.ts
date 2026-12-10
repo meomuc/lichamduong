@@ -1,0 +1,48 @@
+import type { Repeat, ReminderInput, ReminderItem } from "../shared/types";
+
+export type Draft = {
+  /** `null` khi đang thêm mới. */
+  editing: ReminderItem | null;
+  title: string;
+  time: string;
+  repeat: Repeat;
+  note: string;
+};
+
+export const emptyDraft: Draft = { editing: null, title: "", time: "08:00", repeat: "none", note: "" };
+
+export const REPEAT_LABELS: Record<Repeat, string> = {
+  none: "Không lặp",
+  solarYearly: "Hàng năm (dương lịch)",
+  lunarYearly: "Hàng năm (âm lịch)",
+};
+
+/** Nhận "9:5", "930", "7"... và trả `HH:MM`, hoặc `null` nếu không hợp lệ. */
+export function normalizeTime(text: string): string | null {
+  const match = /^(\d{1,2})(?::(\d{1,2}))?$/.exec(text.trim()) ?? /^(\d{1,2})(\d{2})$/.exec(text.trim());
+  if (!match) return null;
+  const hour = Number(match[1]);
+  const minute = Number(match[2] ?? 0);
+  if (hour > 23 || minute > 59) return null;
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
+export function validateDraft(draft: Draft): string | null {
+  if (!draft.title.trim()) return "Hãy nhập tiêu đề sự kiện";
+  if (!normalizeTime(draft.time)) return "Giờ nhắc phải có dạng HH:MM (00:00 - 23:59)";
+  return null;
+}
+
+export function draftFor(item: ReminderItem): Draft {
+  return { editing: item, title: item.title, time: item.time, repeat: item.repeat, note: item.note };
+}
+
+export function toInput(draft: Draft, selectedDate: string): ReminderInput {
+  return {
+    title: draft.title.trim(),
+    date: draft.editing?.date ?? selectedDate,
+    time: normalizeTime(draft.time) ?? draft.time,
+    repeat: draft.repeat,
+    note: draft.note.trim(),
+  };
+}

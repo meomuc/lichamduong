@@ -1,0 +1,59 @@
+/** Kiểu dữ liệu trả về từ backend Rust. */
+export type LunarDate = { day: number; month: number; year: number; leap: boolean };
+
+export type DayInfo = {
+  date: string;
+  lunar: LunarDate;
+  dayCanChi: string;
+  monthCanChi: string;
+  yearCanChi: string;
+  solarTerm: string;
+  luckyHours: string[];
+  holiday: string | null;
+};
+
+export type Selection = { revision: number; today: string; info: DayInfo };
+
+export type CalendarDay = { date: string; lunar: LunarDate; holiday: string | null; hasReminder: boolean };
+
+export type Activity = { name: string; score: number };
+export type Star = { name: string; note: string };
+
+export type DayDetail = {
+  date: string;
+  lunarDate: string;
+  dayCanChi: string;
+  monthCanChi: string;
+  yearCanChi: string;
+  dayKind: string;
+  score: number | null;
+  verdict: string;
+  luckyHours: string;
+  activities: Activity[];
+  shouldDo: string[];
+  limit: string[];
+  avoid: string[];
+  duty: string;
+  dutyNote: string;
+  napAm: string;
+  season: string;
+  solarTerm: string;
+  mansion: string;
+  mansionElement: string;
+  mansionAnimal: string;
+  wealthDirection: string;
+  loveDirection: string;
+  badDirection: string;
+  dayConflicts: string;
+  monthConflicts: string;
+  goodStars: Star[];
+  badStars: Star[];
+};
+
+export type DetailEvent = { revision: number; date: string; detail: DayDetail | null; error: string | null };
+
+export type Repeat = "none" | "solarYearly" | "lunarYearly";
+
+export type ReminderInput = { title: string; date: string; time: string; repeat: Repeat; note: string };
+
+export type ReminderItem = ReminderInput & { id: string; done: boolean };
