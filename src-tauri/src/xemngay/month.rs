@@ -81,7 +81,12 @@ fn good_day(item: ElementRef) -> Result<Option<GoodDay>, String> {
 
 pub fn parse(html: &str, year: i32, month: u32) -> Result<MonthDays, String> {
     let document = Html::parse_document(html);
-    let root = document.root_element();
+    let days = ranked_days(document.root_element(), year, month)?;
+    Ok(MonthDays { year, month, days })
+}
+
+/// Danh sách ngày tốt của đúng tháng yêu cầu, theo thứ tự xếp hạng.
+pub(super) fn ranked_days(root: ElementRef, year: i32, month: u32) -> Result<Vec<GoodDay>, String> {
     let changed = || "Không đọc được ngày tốt từ xemngay.com (trang có thể đã đổi cấu trúc)";
     let title = root
         .select(&selector("[id$='__ctl0_hTieuDe']")?)
@@ -102,7 +107,7 @@ pub fn parse(html: &str, year: i32, month: u32) -> Result<MonthDays, String> {
     if days.is_empty() {
         return Err(changed().into());
     }
-    Ok(MonthDays { year, month, days })
+    Ok(days)
 }
 
 /// Trả dữ liệu từ cache; chỉ gọi `fetch` khi chưa có cache hoặc `force`.

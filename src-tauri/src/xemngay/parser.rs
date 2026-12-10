@@ -23,11 +23,11 @@ fn first_text(root: ElementRef, css: &str) -> Result<String, String> {
 }
 
 /// Trang ASP.NET đặt id dạng `_ctl0_MainContent__ctl0_<tên>`.
-fn by_id(root: ElementRef, name: &str) -> Result<String, String> {
+pub(super) fn by_id(root: ElementRef, name: &str) -> Result<String, String> {
     first_text(root, &format!("[id$='__ctl0_{name}']"))
 }
 
-fn required(value: String, field: &str) -> Result<String, String> {
+pub(super) fn required(value: String, field: &str) -> Result<String, String> {
     if value.is_empty() {
         Err(format!(
             "Không đọc được \"{field}\" từ xemngay.com (trang có thể đã đổi cấu trúc)"

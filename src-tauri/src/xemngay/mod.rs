@@ -1,5 +1,6 @@
 //! Dữ liệu chi tiết ngày từ xemngay.com, cache theo từng ngày.
 
+pub mod age;
 pub mod month;
 mod parser;
 
