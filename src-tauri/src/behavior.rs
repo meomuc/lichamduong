@@ -3,9 +3,10 @@
 //! Không giữ khóa nào trong lúc gọi hàm cửa sổ: các hàm đó có thể phải chờ luồng
 //! chính, còn luồng chính có thể đang chờ khóa.
 
-use crate::commands::lock;
+use crate::commands::{lock, DetailService};
 use crate::config::{Config, ConfigStore, Layer, Widget, WIDGET_KEYS};
 use crate::snap::{self, Rect};
+use crate::xemngay::age;
 use crate::{tray, win32};
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -316,19 +317,32 @@ fn publish(app: &AppHandle, config: &Config) {
 
 /// Đường đổi cấu hình duy nhất: ghi file, áp lên cửa sổ, phát sự kiện.
 pub fn change(app: &AppHandle, patch: Value) -> Result<Config, String> {
+    let before = current(app).general.birth_date;
     let (result, config) = {
         let state = app.state::<Store>();
         let mut store = lock(&state);
         let result = store.update(patch);
         (result, store.current().clone())
     };
+    forget_old_age_cache(app, before, &config);
     // File hỏng thì thay đổi vẫn áp trong phiên này (xem `ConfigStore::update`).
     publish(app, &config);
     result
 }
 
+/// Đổi hoặc bỏ ngày sinh thì bản tra cứu theo tuổi đã lưu không còn dùng.
+fn forget_old_age_cache(app: &AppHandle, before: Option<String>, config: &Config) {
+    if before != config.general.birth_date {
+        if let Some(service) = app.try_state::<DetailService>() {
+            age::forget(&service.cache_dir);
+        }
+    }
+}
+
 pub fn reload(app: &AppHandle) -> Result<Config, String> {
+    let before = current(app).general.birth_date;
     let config = lock(&app.state::<Store>()).reload()?;
+    forget_old_age_cache(app, before, &config);
     // Áp lại toàn bộ: cửa sổ có thể đã lệch (ví dụ explorer.exe khởi động lại).
     lock(&app.state::<Applied>().0).clear();
     publish(app, &config);

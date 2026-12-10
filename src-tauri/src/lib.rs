@@ -125,6 +125,7 @@ pub fn run() {
             commands::select_date,
             commands::get_day_detail,
             commands::get_good_days,
+            commands::get_age_days,
             commands::get_calendar,
             commands::get_agenda,
             commands::add_reminder,

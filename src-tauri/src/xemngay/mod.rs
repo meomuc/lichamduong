@@ -125,12 +125,34 @@ pub async fn fetch_month_page(client: reqwest::Client, first: NaiveDate) -> Resu
     fetch(client, "bestDa", first).await
 }
 
-async fn fetch(client: reqwest::Client, page: &str, date: NaiveDate) -> Result<String, String> {
+/// Trang tháng đã lọc theo tuổi người sinh ngày `birth`.
+pub async fn fetch_age_page(
+    client: reqwest::Client,
+    first: NaiveDate,
+    birth: NaiveDate,
+) -> Result<String, String> {
     let url = format!(
+        "{}&c=0&o={}",
+        page_url("bestDa", first),
+        birth.format("%d%m%Y")
+    );
+    download(client, url).await
+}
+
+fn page_url(page: &str, date: NaiveDate) -> String {
+    format!(
         "https://{SITE_HOST}/Default.aspx?blog={page}&d={}",
         date.format("%d%m%Y")
-    );
-    let offline = |e: reqwest::Error| format!("Không tải được xemngay.com: {e}");
+    )
+}
+
+async fn fetch(client: reqwest::Client, page: &str, date: NaiveDate) -> Result<String, String> {
+    download(client, page_url(page, date)).await
+}
+
+async fn download(client: reqwest::Client, url: String) -> Result<String, String> {
+    // Địa chỉ có thể chứa ngày sinh nên không đưa vào thông báo lỗi.
+    let offline = |e: reqwest::Error| format!("Không tải được xemngay.com: {}", e.without_url());
     let mut response = client
         .get(url)
         .send()
@@ -192,6 +214,34 @@ mod tests {
         let calls = Cell::new(0);
         assert!(load(dir.path(), false, &calls).is_ok());
         assert_eq!(calls.get(), 1);
+    }
+
+    #[test]
+    fn network_errors_do_not_reveal_the_address() {
+        // Cổng 9 không ai nghe: lỗi mạng thật, không ra ngoài máy.
+        let error = tauri::async_runtime::block_on(download(
+            http_client().unwrap(),
+            "http://127.0.0.1:9/?o=15061985".to_string(),
+        ))
+        .unwrap_err();
+        assert!(
+            !error.contains("15061985") && !error.contains("127.0.0.1"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    #[ignore = "cần mạng"]
+    fn live_age_page_still_parses() {
+        use chrono::Datelike;
+        let client = http_client().unwrap();
+        // Ngày sinh giả.
+        let birth = NaiveDate::from_ymd_opt(1985, 6, 15).unwrap();
+        let today = chrono::Local::now().date_naive();
+        let first = today.with_day(1).unwrap();
+        let html = tauri::async_runtime::block_on(fetch_age_page(client, first, birth)).unwrap();
+        let result = age::parse(&html, today.year(), today.month(), birth).unwrap();
+        assert!(!result.days.is_empty());
     }
 
     #[test]

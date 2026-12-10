@@ -3,8 +3,10 @@
 use crate::lunar::{day_info, DayInfo, LunarDate};
 use crate::reminders::{agenda, Agenda, ReminderInput, ReminderStore};
 use crate::state::{parse_date, AppState};
+use crate::xemngay::age::{self, AgeMonth};
 use crate::xemngay::month::{load_month, MonthDays};
 use crate::xemngay::{self, DayDetail};
+use crate::{behavior, config};
 use chrono::NaiveDate;
 use serde::Serialize;
 use std::path::PathBuf;
@@ -115,6 +117,31 @@ pub fn get_selection(selected: State<'_, Selected>) -> Selection {
 #[tauri::command]
 pub fn select_date(app: AppHandle, date: String) -> Result<Selection, String> {
     apply_selection(&app, parse_date(&date)?)
+}
+
+/// `None` khi chưa nhập ngày sinh. Webview không truyền ngày sinh: đọc từ cài đặt.
+#[tauri::command]
+pub async fn get_age_days(
+    app: AppHandle,
+    year: i32,
+    month: u32,
+    force: bool,
+) -> Result<Option<AgeMonth>, String> {
+    let first = parse_date(&format!("{year:04}-{month:02}-01"))?;
+    let (cache_dir, client) = {
+        let service = app.state::<DetailService>();
+        (service.cache_dir.clone(), service.client.clone())
+    };
+    let saved = behavior::current(&app).general.birth_date;
+    let Some(birth) = saved.as_deref().and_then(config::birth_date) else {
+        age::forget(&cache_dir);
+        return Ok(None);
+    };
+    age::load_age(&cache_dir, year, month, birth, force, || {
+        xemngay::fetch_age_page(client, first, birth)
+    })
+    .await
+    .map(Some)
 }
 
 #[tauri::command]

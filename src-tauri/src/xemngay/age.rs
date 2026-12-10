@@ -5,6 +5,8 @@ use super::parser::{by_id, required};
 use chrono::NaiveDate;
 use scraper::Html;
 use serde::{Deserialize, Serialize};
+use std::future::Future;
+use std::path::Path;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -91,9 +93,71 @@ pub fn parse(html: &str, year: i32, month: u32, birth: NaiveDate) -> Result<AgeM
     })
 }
 
+/// Bản lưu nhớ cả ngày sinh để biết nó thuộc về ai.
+#[derive(Serialize, Deserialize)]
+struct Cached {
+    birth: NaiveDate,
+    result: AgeMonth,
+}
+
+/// Trả dữ liệu từ cache của đúng người, đúng tháng; không có thì gọi `fetch`.
+pub async fn load_age<F, Fut>(
+    cache_dir: &Path,
+    year: i32,
+    month: u32,
+    birth: NaiveDate,
+    force: bool,
+    fetch: F,
+) -> Result<AgeMonth, String>
+where
+    F: FnOnce() -> Fut,
+    Fut: Future<Output = Result<String, String>>,
+{
+    // Tên file không chứa ngày sinh.
+    let file = cache_dir.join(format!("age-{year}-{month:02}.json"));
+    if !force {
+        let cached = std::fs::read(&file)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<Cached>(&bytes).ok())
+            .filter(|c| c.birth == birth && (c.result.year, c.result.month) == (year, month));
+        if let Some(cached) = cached {
+            return Ok(cached.result);
+        }
+    }
+    let cached = Cached {
+        birth,
+        result: parse(&fetch().await?, year, month, birth)?,
+    };
+    // Lỗi ghi cache không được làm mất dữ liệu vừa tải.
+    if let Err(error) = serde_json::to_vec(&cached)
+        .map_err(std::io::Error::from)
+        .and_then(|bytes| crate::storage::write_atomic(&file, &bytes))
+    {
+        eprintln!("không ghi được cache theo tuổi {month}/{year}: {error}");
+    }
+    Ok(cached.result)
+}
+
+/// Xóa mọi bản lưu theo tuổi, dùng khi đổi hoặc bỏ ngày sinh.
+pub fn forget(cache_dir: &Path) {
+    let Ok(entries) = std::fs::read_dir(cache_dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if name.starts_with("age-") && name.ends_with(".json") {
+            if let Err(error) = std::fs::remove_file(entry.path()) {
+                eprintln!("không xóa được {name}: {error}");
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cell::Cell;
 
     const DEC: &str = include_str!("../../tests/fixtures/xemngay-age-2026-12.html");
     const NO_BIRTH: &str = include_str!("../../tests/fixtures/xemngay-month-2026-12.html");
@@ -155,6 +219,52 @@ mod tests {
         assert!(parse(DEC, 2027, 1, birth()).is_err());
         let garbled = DEC.replace("11 (Kỷ Mùi),13 (Tân Dậu)", "xem bên dưới");
         assert!(parse(&garbled, 2026, 12, birth()).is_err());
+    }
+
+    fn load(
+        dir: &Path,
+        birth: NaiveDate,
+        page: &str,
+        calls: &Cell<u32>,
+    ) -> Result<AgeMonth, String> {
+        tauri::async_runtime::block_on(load_age(dir, 2026, 12, birth, false, || async {
+            calls.set(calls.get() + 1);
+            Ok(page.to_string())
+        }))
+    }
+
+    #[test]
+    fn a_month_is_downloaded_once_for_the_same_person() {
+        let dir = tempfile::tempdir().unwrap();
+        let calls = Cell::new(0);
+        let first = load(dir.path(), birth(), DEC, &calls).unwrap();
+        assert_eq!(load(dir.path(), birth(), DEC, &calls).unwrap(), first);
+        assert_eq!(calls.get(), 1);
+        // Đổi ngày sinh: cache của người trước không được dùng.
+        let other = DEC.replace("15/06/1985", "16/06/1985");
+        load(dir.path(), date(1985, 6, 16), &other, &calls).unwrap();
+        assert_eq!(calls.get(), 2);
+    }
+
+    #[test]
+    fn forgetting_removes_only_age_caches_and_names_hide_the_birth_date() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("month-2026-12.json"), "{}").unwrap();
+        load(dir.path(), birth(), DEC, &Cell::new(0)).unwrap();
+        let names = |dir: &Path| {
+            let mut names: Vec<String> = std::fs::read_dir(dir)
+                .unwrap()
+                .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+                .collect();
+            names.sort();
+            names
+        };
+        assert_eq!(
+            names(dir.path()),
+            ["age-2026-12.json", "month-2026-12.json"]
+        );
+        forget(dir.path());
+        assert_eq!(names(dir.path()), ["month-2026-12.json"]);
     }
 
     #[test]
