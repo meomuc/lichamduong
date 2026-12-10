@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" fill="none" stroke="#8a7d62" stroke-linecap="round">
   <!-- Sợi dó trong giấy tuyên chỉ. -->
-  <g stroke-width="0.6" opacity="0.28">
+  <g stroke-width="0.6" opacity="0.16">
     <path d="M8 14q14 -6 25 2M61 7q4 11 -3 19M104 22q12 3 22 -5M139 49q-9 7 -8 18M22 48q11 9 27 6M78 55q13 -8 24 -3M5 87q7 -9 18 -9M47 96q3 12 15 15M93 90q-6 12 -19 13M118 84q14 2 21 12M31 133q13 -5 20 3M84 127q9 10 24 8M133 129q-3 11 -14 17M57 151q12 -2 20 5"/>
   </g>
-  <g stroke-width="1.1" opacity="0.14">
+  <g stroke-width="1.1" opacity="0.08">
     <path d="M36 25l12 4M91 41l-4 12M147 98l-12 3M16 117l8 9M69 76l11 3M112 56l7 -9M99 152l13 -4"/>
   </g>
 </svg>

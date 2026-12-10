@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="120" height="9" viewBox="0 0 120 9" preserveAspectRatio="none" fill="#3b3b3b">
   <!-- Nét cọ khô, lặp ba hàng để cạnh trên và cạnh dưới đều lấy được một nét. -->
-  <path id="s" d="M0 1.4C14 .6 30 .9 44 1.1l9-.4 26 .5c14 .1 27-.5 41-.2v.7c-12 .5-22 .2-31 .6l-12 .1C60 2.8 40 2 27 2.5L0 2.3z" opacity="0.62"/>
+  <path id="s" d="M0 .5C9 0 22 .4 33 .8l7-.5 24 .9c12 .4 20-.6 31-.5l25 .7v.5l-19 .3-9 .5-13-.1C66 3 52 2.1 38 2.6L21 2.4 8 2.9 0 2.2z" opacity="0.75"/>
   <use href="#s" y="3"/>
   <use href="#s" y="6"/>
 </svg>
