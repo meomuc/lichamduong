@@ -23,7 +23,7 @@ export function WeekView({ anchor, selected, today, days, good, onSelect }: Grid
             type="button"
             className={`flex min-h-0 auto-height:min-h-[calc(44px*var(--font-scale,1))] items-center gap-3 rounded-md border px-3 text-left ${style.row}`}
             aria-label={rating ? `${style.label}, ${rating}` : style.label}
-            title={[day.holiday, rating].filter(Boolean).join(" · ") || undefined}
+            title={[day.holiday, bad && `Ngày ${bad}`, rating].filter(Boolean).join(" · ") || undefined}
             aria-pressed={isSelected}
             aria-current={date === today ? "date" : undefined}
             onClick={() => onSelect(date)}
