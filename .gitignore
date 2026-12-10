@@ -12,3 +12,4 @@ src-tauri/icons/ios/
 .scratch/**/review-*/
 *.log
 .env
+tests/e2e/.out/

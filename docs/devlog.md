@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 01:25] - Task: Rào chắn commit, e2e trong repo, chuẩn review (Cấp: M)
+* **1. Thay đổi:**
+  - Module/thư mục: `.githooks`, `tests/e2e`, `src`
+  - File tạo/sửa: `package.json` (`check`, `e2e`), `pre-commit`, `.gitattributes`, `standards.test.ts`, `tests/e2e/*`, `CODING_STANDARDS.md`, `AGENTS.md`
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** hook chạy toàn bộ `check`; e2e dùng định danh preview và chỉ tắt tiến trình tự mở; kịch bản tính theo ngày hiện tại.
+* **3. Kiểm chứng:** hook trả mã 1 khi có test hỏng, 0 khi gỡ; `npm run e2e`: 0 FAIL, 0 lỗi console.
+* **4. Rủi ro / cần review:** mục khởi động cùng Windows trên máy đang trỏ vào `target/release` (nhiều khả năng do kịch bản `ui.mjs` cũ bật tắt công tắc); các kịch bản `ui`, `features`, `phase2` chưa đưa vào repo.
+
 ### [11/12/2026 - 00:46] - Task: Xem ngày theo tuổi, T1-T5 (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src-tauri/src/xemngay`, `src-tauri/src`, `src/tearoff`, `src/settings`

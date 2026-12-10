@@ -1,0 +1,124 @@
+// Ba widget đồng bộ ngày, ngày tốt, nhắc nhở, chế độ xem.
+import { calendarNow, check, sleep } from "./lib.mjs";
+
+const SOURCE = "Nguồn: xemngay.com";
+
+const state = async ({ calendar, tearoff, reminder }) => ({
+  calendar: await calendar.evaluate(`document.querySelector('button[aria-pressed="true"][aria-label*="âm lịch"]')?.getAttribute('aria-label') ?? null`),
+  tearoff: await tearoff.evaluate(`document.querySelector('time')?.getAttribute('datetime') ?? null`),
+  reminder: await reminder.evaluate(`document.querySelector('main b')?.textContent ?? null`),
+});
+
+const click = (page, selector) => page.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return false; e.click(); return true; })()`);
+const clickText = (page, selector, text) => page.evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].find(b => b.textContent === ${JSON.stringify(text)}).click()`);
+
+const type = (page, selector, value) =>
+  page.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)});
+    const proto = e.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, 'value').set.call(e, ${JSON.stringify(value)});
+    e.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+
+async function waitText(page, text) {
+  for (let i = 0; i < 60; i++) {
+    if (await page.evaluate(`document.body.innerText.includes(${JSON.stringify(text)})`)) return true;
+    await sleep(250);
+  }
+  return false;
+}
+
+async function goodDays(w, now) {
+  const { calendar, tearoff } = w;
+  const fold = (open) => tearoff.evaluate(`(() => { const d = document.querySelector('details'); if (d && d.open !== ${open}) d.querySelector('summary').click(); })()`);
+  await fold(false);
+  await sleep(2500);
+  const marks = await calendar.evaluate(`[...document.querySelectorAll('main button[aria-label*="âm lịch"]')].filter(b => /hoàn hảo|Hoàn hảo|Tuyệt vời|Rất tốt|Khá tốt/.test(b.getAttribute('aria-label'))).length`);
+  check("lịch tháng đánh dấu ngày tốt", marks >= 3, String(marks));
+  const best = await tearoff.evaluate(`(() => { const h = [...document.querySelectorAll('h2, h3')].find(x => x.textContent.startsWith('Ngày tốt nhất')); const d = h?.closest('details'); if (d && !d.open) d.open = true; const b = h?.closest('section').querySelectorAll('li button'); b?.[1]?.click(); return { count: b?.length ?? 0, day: Number(b?.[1]?.textContent.match(/^\\d+/)?.[0]) }; })()`);
+  await sleep(900);
+  const picked = await state(w);
+  check("danh sách ngày tốt chọn ngày cho cả 3 widget", best.count >= 3 && picked.tearoff === now.iso(best.day) && picked.calendar?.startsWith(now.vi(best.day)), JSON.stringify({ best, picked }));
+  await fold(true);
+  await sleep(600);
+  check("mở phong thủy thì ẩn danh sách ngày tốt", await tearoff.evaluate(`!document.body.innerText.includes('Ngày tốt nhất tháng')`));
+  check("tờ lịch tải dữ liệu xemngay lúc mở", await waitText(tearoff, SOURCE));
+}
+
+async function syncing(w, now) {
+  const { calendar, tearoff } = w;
+  await click(calendar, `button[aria-label^="${now.vi(15)}"]`);
+  await sleep(800);
+  let s = await state(w);
+  check("chọn ngày ở lịch -> 3 widget đổi", s.calendar?.startsWith(now.vi(15)) && s.tearoff === now.iso(15) && s.reminder?.includes(now.vi(15)), JSON.stringify(s));
+  check("chi tiết ngày mới được đẩy tới tờ lịch", await waitText(tearoff, SOURCE));
+  await click(tearoff, 'button[aria-label="Ngày sau"]');
+  await sleep(800);
+  s = await state(w);
+  check("xé sang ngày sau -> đồng bộ ngược", s.calendar?.startsWith(now.vi(16)) && s.reminder?.includes(now.vi(16)), JSON.stringify(s));
+  for (let i = 0; i < 5; i++) await click(tearoff, 'button[aria-label="Ngày sau"]'), await sleep(40);
+  await sleep(3000);
+  s = await state(w);
+  check("bấm nhanh liên tiếp vẫn khớp ngày cuối", s.tearoff === now.iso(21) && s.calendar?.startsWith(now.vi(21)) && (await waitText(tearoff, SOURCE)), JSON.stringify(s));
+}
+
+async function reminders(w) {
+  const { reminder } = w;
+  const radios = await reminder.evaluate(`[...document.querySelectorAll('input[name="repeat"]')].map(r => r.getAttribute('aria-label'))`);
+  check("chọn kiểu lặp bằng icon có nhãn", radios.length === 3 && radios.every(Boolean), radios.join(" | "));
+  const title = `Kiểm thử tự động ${Date.now()}`;
+  const edited = `${title} (đã sửa)`;
+  await type(reminder, 'input[aria-label="Tiêu đề sự kiện"]', title);
+  await type(reminder, 'input[aria-label="Giờ nhắc (HH:MM)"]', "23:50");
+  await type(reminder, 'textarea[aria-label="Ghi chú"]', "Ghi chú có dấu: giỗ tổ");
+  await click(reminder, 'button[type="submit"]');
+  check("thêm nhắc nhở", await waitText(reminder, title));
+  await sleep(600);
+  const s = await state(w);
+  check("chấm nhắc nhở hiện trên lịch", s.calendar?.includes("có nhắc nhở"), s.calendar);
+  await click(reminder, `button[aria-label="Sửa: ${title}"]`);
+  await sleep(200);
+  await type(reminder, 'input[aria-label="Tiêu đề sự kiện"]', edited);
+  await click(reminder, 'button[type="submit"]');
+  check("sửa nhắc nhở", await waitText(reminder, "(đã sửa)"));
+  const box = `input[aria-label="Đánh dấu hoàn thành: ${edited}"]`;
+  await click(reminder, box);
+  await sleep(600);
+  check("đánh dấu hoàn thành", await reminder.evaluate(`document.querySelector(${JSON.stringify(box)})?.checked === true`));
+  await click(reminder, `button[aria-label="Xóa: ${edited}"]`);
+  await sleep(200);
+  await click(reminder, 'li button[aria-label="Xóa"]');
+  await sleep(800);
+  check("xóa nhắc nhở", await reminder.evaluate(`!document.body.innerText.includes(${JSON.stringify(title)})`));
+}
+
+async function views(w, now) {
+  const { calendar, tearoff } = w;
+  await clickText(calendar, '[role="tab"]', "Tuần");
+  await sleep(600);
+  await calendar.shot("calendar-week.png");
+  await clickText(calendar, '[role="tab"]', "Năm");
+  await sleep(800);
+  await calendar.shot("calendar-year.png");
+  await click(calendar, `button[aria-label="Xem tháng 3 năm ${now.year}"]`);
+  await sleep(600);
+  check("bấm tháng ở chế độ Năm -> về Tháng", await calendar.evaluate(`document.querySelector('main h2').textContent === 'Tháng 3, ${now.year}'`));
+  await clickText(calendar, "button", "Hôm nay");
+  await sleep(2500);
+  const s = await state(w);
+  check("nút Hôm nay", s.tearoff === now.today, JSON.stringify(s));
+  await click(tearoff, 'button[aria-label="Tải lại dữ liệu từ xemngay.com"]');
+  await sleep(3000);
+  check("làm mới dữ liệu thủ công", await tearoff.evaluate(`!document.querySelector('[role="alert"]') && document.body.innerText.includes(${JSON.stringify(SOURCE)})`));
+  for (const [name, page] of Object.entries(w)) {
+    const [scroll, width] = await page.evaluate(`[document.querySelector('main').scrollWidth, innerWidth]`);
+    check(`${name} không tràn ngang`, scroll <= width, `${scroll}/${width}`);
+    await page.shot(`${name}.png`);
+  }
+}
+
+export default async function (w) {
+  const now = calendarNow();
+  await goodDays(w, now);
+  await syncing(w, now);
+  await reminders(w);
+  await views(w, now);
+}
