@@ -1,9 +1,14 @@
 import { ChevronLeft, ChevronRight, RotateCw } from "lucide-react";
+import { useState } from "react";
 import { MAX_DATE, MIN_DATE, addDays, isSunday, parts, weekdayName } from "../shared/dates";
 import { ErrorNote } from "../shared/ErrorNote";
+import { monthKey } from "../shared/goodDays";
+import { useGoodDays } from "../shared/useGoodDays";
 import { useSelection } from "../shared/useSelection";
 import { WidgetFrame } from "../shared/WidgetFrame";
+import { BestDays } from "./BestDays";
 import { DetailPanel } from "./DetailPanel";
+import { readOpen, saveOpen } from "./openState";
 import { quoteFor } from "./quotes";
 import { useDayDetail } from "./useDayDetail";
 
@@ -11,6 +16,8 @@ export function App() {
   const { selection, error: selectionError, select } = useSelection();
   const date = selection?.info.date ?? "";
   const { detail, error, isLoading, isRefreshing, refresh } = useDayDetail(date);
+  const [isOpen, setOpen] = useState(() => readOpen(localStorage));
+  const good = useGoodDays(date && !isOpen ? [monthKey(date)] : []);
 
   if (!selection) {
     return (
@@ -26,6 +33,9 @@ export function App() {
   const { year, month, day } = parts(date);
   const dayColor = isSunday(date) || info.holiday ? "text-red" : "text-accent";
   const { lunar } = info;
+  // Nút làm mới tải lại phần đang hiển thị.
+  const reload = isOpen ? refresh : good.refresh;
+  const isReloading = isOpen ? isRefreshing : good.state === "loading";
 
   return (
     <WidgetFrame title={`Tháng ${month} · ${year}`}>
@@ -62,7 +72,14 @@ export function App() {
         <p className="m-0 px-2 py-2 text-center font-serif text-muted italic">“{quoteFor(date)}”</p>
 
         <div className="relative">
-          <details open>
+          <details
+            open={isOpen}
+            onToggle={(event) => {
+              const open = event.currentTarget.open;
+              setOpen(open);
+              saveOpen(localStorage, open);
+            }}
+          >
             <summary className="mb-1 pr-8 font-serif text-title font-bold">
               <h2 className="m-0 inline text-title">Phong thủy</h2>
             </summary>
@@ -96,12 +113,13 @@ export function App() {
             className="icon-btn absolute top-0 right-0"
             aria-label="Tải lại dữ liệu từ xemngay.com"
             title="Làm mới dữ liệu"
-            disabled={isRefreshing}
-            onClick={refresh}
+            disabled={isReloading}
+            onClick={reload}
           >
-            <RotateCw size={14} className={isRefreshing ? "animate-spin motion-reduce:animate-none" : undefined} />
+            <RotateCw size={14} className={isReloading ? "animate-spin motion-reduce:animate-none" : undefined} />
           </button>
         </div>
+        {!isOpen && <BestDays date={date} today={selection.today} days={[...good.days.values()]} state={good.state} error={good.error} onRetry={good.retry} onSelect={select} />}
       </div>
     </WidgetFrame>
   );

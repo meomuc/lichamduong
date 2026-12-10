@@ -1,4 +1,5 @@
 import { WEEKDAY_SHORT, monthGrid, parts } from "../shared/dates";
+import type { GoodDay } from "../shared/goodDays";
 import type { CalendarDay } from "../shared/types";
 import { DayCell } from "./DayCell";
 
@@ -7,6 +8,7 @@ export type GridProps = {
   selected: string;
   today: string;
   days: Map<string, CalendarDay>;
+  good: Map<string, GoodDay>;
   onSelect: (date: string) => void;
 };
 
@@ -22,7 +24,7 @@ export function WeekdayHeader() {
   );
 }
 
-export function MonthView({ anchor, selected, today, days, onSelect }: GridProps) {
+export function MonthView({ anchor, selected, today, days, good, onSelect }: GridProps) {
   const month = parts(anchor).month;
   return (
     <>
@@ -31,7 +33,16 @@ export function MonthView({ anchor, selected, today, days, onSelect }: GridProps
         {monthGrid(anchor).map((date) => {
           const day = days.get(date);
           return day ? (
-            <DayCell key={date} day={day} isSelected={date === selected} isToday={date === today} isOutside={parts(date).month !== month} onSelect={onSelect} />
+            <DayCell
+              key={date}
+              day={day}
+              isSelected={date === selected}
+              isToday={date === today}
+              isOutside={parts(date).month !== month}
+              // Chỉ đánh dấu ngày thuộc tháng đang xem.
+              rating={parts(date).month === month ? good.get(date)?.rating : undefined}
+              onSelect={onSelect}
+            />
           ) : (
             <span key={date} />
           );

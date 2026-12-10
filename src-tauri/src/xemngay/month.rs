@@ -1,6 +1,7 @@
 //! Trang "ngày tốt trong tháng" của xemngay.com: một lần tải cho cả tháng.
 
 use super::parser::{clean, selector};
+use crate::lunar::solar_to_lunar;
 use chrono::{Datelike, NaiveDate};
 use scraper::{ElementRef, Html};
 use serde::{Deserialize, Serialize};
@@ -11,6 +12,8 @@ use std::path::Path;
 #[serde(rename_all = "camelCase")]
 pub struct GoodDay {
     pub date: NaiveDate,
+    /// Ngày âm tính offline, dạng "9/11".
+    pub lunar: String,
     /// "Hoàn hảo", "Tuyệt vời", "Rất tốt"...
     pub rating: String,
     pub can_chi: String,
@@ -62,8 +65,11 @@ fn good_day(item: ElementRef) -> Result<Option<GoodDay>, String> {
     if rating.is_empty() {
         return Ok(None);
     }
+    let lunar = solar_to_lunar(date);
+    let leap = if lunar.leap { " nhuận" } else { "" };
     Ok(Some(GoodDay {
         date,
+        lunar: format!("{}/{}{leap}", lunar.day, lunar.month),
         rating: rating.to_string(),
         can_chi: can_chi.trim().to_string(),
         duty: duty.trim().to_string(),
@@ -158,6 +164,7 @@ mod tests {
         let best = &dec.days[0];
         assert_eq!(best.rating, "Hoàn hảo");
         assert_eq!(best.can_chi, "Ất Sửu");
+        assert_eq!(best.lunar, "9/11");
         assert_eq!(best.duty, "Trừ");
         assert_eq!(best.kind, "Bảo Quang Hoàng Đạo");
         assert!(best.good_stars.starts_with("Thiên ân, Địa tài"));

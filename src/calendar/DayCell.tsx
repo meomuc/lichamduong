@@ -1,4 +1,5 @@
 import { parts } from "../shared/dates";
+import { GoodMark } from "../shared/GoodMark";
 import type { CalendarDay } from "../shared/types";
 import { dayStyle } from "./dayStyle";
 
@@ -7,10 +8,12 @@ type Props = {
   isSelected: boolean;
   isToday: boolean;
   isOutside: boolean;
+  /** Hạng ngày tốt theo xemngay.com. */
+  rating?: string;
   onSelect: (date: string) => void;
 };
 
-export function DayCell({ day, isSelected, isToday, isOutside, onSelect }: Props) {
+export function DayCell({ day, isSelected, isToday, isOutside, rating, onSelect }: Props) {
   const { lunar } = day;
   const style = dayStyle(day, isSelected, isToday);
   const lunarText = lunar.day === 1 ? `${lunar.day}/${lunar.month}${lunar.leap ? "N" : ""}` : String(lunar.day);
@@ -20,13 +23,14 @@ export function DayCell({ day, isSelected, isToday, isOutside, onSelect }: Props
   return (
     <button
       type="button"
-      className={`flex min-h-0 flex-col items-center justify-center rounded-md border ${style.surface}`}
-      aria-label={style.label}
+      className={`relative flex min-h-0 flex-col items-center justify-center rounded-md border ${style.surface}`}
+      aria-label={rating ? `${style.label}, ${rating}` : style.label}
       aria-pressed={isSelected}
       aria-current={isToday ? "date" : undefined}
-      title={day.holiday ?? undefined}
+      title={[day.holiday, rating].filter(Boolean).join(" · ") || undefined}
       onClick={() => onSelect(day.date)}
     >
+      {rating && <GoodMark rating={rating} size={9} className={`absolute top-0.5 right-0.5 ${isSelected ? "text-on-accent" : "text-gold"}`} />}
       <span className={`font-serif text-day ${solar}`}>{parts(day.date).day}</span>
       <span className={`text-meta leading-3 ${style.lunar}`}>{lunarText}</span>
       <span className={`size-1 rounded-full ${style.dot}`} aria-hidden />

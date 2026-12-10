@@ -3,9 +3,13 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { MAX_DATE, MIN_DATE, clampDate, formatDate, isoOf, monthGrid, parts, shiftView, weekDays, type ViewMode } from "../shared/dates";
 import { ErrorNote } from "../shared/ErrorNote";
+import { monthKey, monthsOf, type GoodDay } from "../shared/goodDays";
+import { GoodMark } from "../shared/GoodMark";
 import type { CalendarDay, DayInfo } from "../shared/types";
+import { useGoodDays } from "../shared/useGoodDays";
 import { useRemindersVersion, useSelection } from "../shared/useSelection";
 import { WidgetFrame } from "../shared/WidgetFrame";
+import { GoodLegend } from "./GoodLegend";
 import { MonthView } from "./MonthView";
 import { WeekView } from "./WeekView";
 import { YearView } from "./YearView";
@@ -58,7 +62,7 @@ function useCalendarDays(start: string, end: string) {
   return { days: loaded?.key === key ? loaded.days : null, error, retry: () => setAttempt((a) => a + 1) };
 }
 
-function DaySummary({ info }: { info: DayInfo }) {
+function DaySummary({ info, good }: { info: DayInfo; good?: GoodDay }) {
   const { lunar } = info;
   return (
     <footer className="shrink-0 border-t border-line bg-surface px-3 py-2 text-meta">
@@ -67,6 +71,12 @@ function DaySummary({ info }: { info: DayInfo }) {
         {lunar.leap ? " (nhuận)" : ""} {info.yearCanChi}
         {info.holiday && <span className="text-red"> · {info.holiday}</span>}
       </p>
+      {good && (
+        <p className="m-0 flex items-center gap-1 font-semibold text-gold">
+          <GoodMark rating={good.rating} size={12} />
+          {good.rating} · Trực {good.duty} · {good.kind}
+        </p>
+      )}
       <p className="m-0 text-muted">
         Ngày {info.dayCanChi} · Tháng {info.monthCanChi} · Tiết {info.solarTerm}
       </p>
@@ -92,6 +102,10 @@ export function App() {
 
   const [start, end] = rangeFor(mode, anchor || MIN_DATE);
   const { days, error, retry } = useCalendarDays(start, end);
+  // Chế độ Năm không đánh dấu để khỏi tải 12 trang. Tháng của ngày đang chọn
+  // cũng cần cho phần tóm tắt dưới lịch.
+  const shownMonths = !anchor || mode === "year" ? [] : mode === "month" ? [monthKey(anchor)] : monthsOf(weekDays(anchor));
+  const good = useGoodDays(selected && mode !== "year" ? [...new Set([...shownMonths, monthKey(selected)])] : shownMonths);
 
   const goToday = () => {
     if (!selection) return;
@@ -137,9 +151,9 @@ export function App() {
         {!selection || !days ? (
           !error && <div className="skeleton flex-1" aria-label="Đang tải lịch" />
         ) : mode === "month" ? (
-          <MonthView anchor={anchor} selected={selected} today={selection.today} days={days} onSelect={select} />
+          <MonthView anchor={anchor} selected={selected} today={selection.today} days={days} good={good.days} onSelect={select} />
         ) : mode === "week" ? (
-          <WeekView anchor={anchor} selected={selected} today={selection.today} days={days} onSelect={select} />
+          <WeekView anchor={anchor} selected={selected} today={selection.today} days={days} good={good.days} onSelect={select} />
         ) : (
           <YearView
             anchor={anchor}
@@ -151,8 +165,9 @@ export function App() {
             }}
           />
         )}
+        {mode !== "year" && <GoodLegend state={good.state} error={good.error} onRetry={good.retry} />}
       </div>
-      {selection && mode !== "year" && <DaySummary info={selection.info} />}
+      {selection && mode !== "year" && <DaySummary info={selection.info} good={good.days.get(selected)} />}
     </WidgetFrame>
   );
 }

@@ -1,9 +1,10 @@
 import { WEEKDAY_SHORT, parts, weekDays } from "../shared/dates";
+import { GoodMark } from "../shared/GoodMark";
 import { dayStyle } from "./dayStyle";
 import type { GridProps } from "./MonthView";
 
 /** 7 hàng chia đều chiều cao: đủ chỗ cho ngày âm đầy đủ và tên ngày lễ. */
-export function WeekView({ anchor, selected, today, days, onSelect }: GridProps) {
+export function WeekView({ anchor, selected, today, days, good, onSelect }: GridProps) {
   return (
     <div className="grid min-h-0 flex-1 grid-rows-7 gap-1">
       {weekDays(anchor).map((date, index) => {
@@ -12,12 +13,13 @@ export function WeekView({ anchor, selected, today, days, onSelect }: GridProps)
         const isSelected = date === selected;
         const style = dayStyle(day, isSelected, date === today);
         const { lunar } = day;
+        const rating = good.get(date)?.rating;
         return (
           <button
             key={date}
             type="button"
             className={`flex min-h-0 items-center gap-3 rounded-md border px-3 text-left ${style.surface}`}
-            aria-label={style.label}
+            aria-label={rating ? `${style.label}, ${rating}` : style.label}
             aria-pressed={isSelected}
             aria-current={date === today ? "date" : undefined}
             onClick={() => onSelect(date)}
@@ -28,7 +30,15 @@ export function WeekView({ anchor, selected, today, days, onSelect }: GridProps)
               {lunar.day}/{lunar.month}
               {lunar.leap ? " nhuận" : ""} âm
             </span>
-            <span className={`min-w-0 flex-1 truncate text-right text-meta ${isSelected ? "text-on-accent" : "text-red"}`}>{day.holiday}</span>
+            <span className="flex min-w-0 flex-1 items-center justify-end gap-1 text-meta">
+              {day.holiday && <span className={`truncate ${isSelected ? "text-on-accent" : "text-red"}`}>{day.holiday}</span>}
+              {rating && (
+                <span className={`flex shrink-0 items-center gap-1 font-semibold ${isSelected ? "text-on-accent" : "text-gold"}`}>
+                  <GoodMark rating={rating} />
+                  {!day.holiday && rating}
+                </span>
+              )}
+            </span>
             <span className={`size-2 shrink-0 rounded-full ${style.dot}`} aria-hidden />
           </button>
         );
