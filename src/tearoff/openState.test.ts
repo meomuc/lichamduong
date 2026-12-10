@@ -16,6 +16,12 @@ describe("feng shui section state", () => {
     expect(readOpen(storage)).toBe(true);
   });
 
+  it("remembers the age section on its own", () => {
+    const storage = memory();
+    saveOpen(storage, false, "age");
+    expect([readOpen(storage, "age"), readOpen(storage, "bestDays")]).toEqual([false, true]);
+  });
+
   it("remembers the good days list separately", () => {
     const storage = memory();
     saveOpen(storage, false, "bestDays");

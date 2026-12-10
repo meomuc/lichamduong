@@ -1,4 +1,4 @@
-const KEYS = { fengshui: "tearoff.fengshuiOpen", bestDays: "tearoff.bestDaysOpen" };
+const KEYS = { fengshui: "tearoff.fengshuiOpen", bestDays: "tearoff.bestDaysOpen", age: "tearoff.ageOpen" };
 
 export type Section = keyof typeof KEYS;
 

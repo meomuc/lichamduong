@@ -7,6 +7,7 @@ import { useGoodDays } from "../shared/useGoodDays";
 import { useSelection } from "../shared/useSelection";
 import { useSkin } from "../shared/useSkin";
 import { WidgetFrame } from "../shared/WidgetFrame";
+import { AgeDays } from "./AgeDays";
 import { BestDays } from "./BestDays";
 import { BlocSheet } from "./BlocSheet";
 import { ClassicSheet } from "./ClassicSheet";
@@ -106,6 +107,7 @@ export function App() {
             <RotateCw size={14} className={isReloading ? "animate-spin motion-reduce:animate-none" : undefined} />
           </button>
         </div>
+        <AgeDays date={date} today={selection.today} onSelect={select} />
         {!isOpen && <BestDays date={date} today={selection.today} days={[...good.days.values()]} state={good.state} error={good.error} onRetry={good.retry} onSelect={select} />}
         </div>
       </div>
