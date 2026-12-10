@@ -1,7 +1,8 @@
 //! Cửa sổ báo lịch hẹn: phủ mọi màn hình cho tới khi người dùng tắt hoặc hoãn.
 //!
 //! Lối thoát an toàn: giao diện không báo sẵn sàng sau `READY_LIMIT` thì đóng và
-//! chuyển sang thông báo Windows; Task Manager luôn được để yên.
+//! chuyển sang thông báo Windows; cửa sổ báo tự lùi xuống dưới Task Manager.
+//! Lịch chỉ được ghi là đã báo khi người dùng tắt, để thoát app không làm mất lịch.
 
 use crate::commands::{lock, Reminders};
 use crate::{win32, windows};
@@ -30,6 +31,7 @@ pub struct AlarmItem {
     pub note: String,
     pub lunar_day: u32,
     pub lunar_month: u32,
+    pub lunar_leap: bool,
 }
 
 impl AlarmItem {
@@ -50,9 +52,13 @@ impl Queue {
         &self.active
     }
 
-    /// `false` khi lịch này đang được báo rồi.
+    /// `false` khi lịch này đang được báo hoặc đang hoãn. Giờ hẹn đã đổi thì báo theo giờ mới.
     pub fn push(&mut self, item: AlarmItem) -> bool {
-        if self.active.iter().any(|a| a.same(&item)) {
+        let is_waiting = self
+            .snoozed
+            .iter()
+            .any(|(_, s)| s.same(&item) && s.time == item.time);
+        if is_waiting || self.active.iter().any(|a| a.same(&item)) {
             return false;
         }
         self.snoozed.retain(|(_, s)| !s.same(&item));
@@ -60,9 +66,14 @@ impl Queue {
         true
     }
 
-    /// `None` tắt tất cả.
-    pub fn dismiss(&mut self, id: Option<&str>) {
-        self.active.retain(|a| id.is_some_and(|id| a.id != id));
+    /// `None` tắt tất cả; trả về những lịch vừa tắt.
+    pub fn dismiss(&mut self, id: Option<&str>) -> Vec<AlarmItem> {
+        let (kept, gone) = self
+            .active
+            .drain(..)
+            .partition(|a| id.is_some_and(|id| a.id != id));
+        self.active = kept;
+        gone
     }
 
     pub fn snooze(&mut self, now: NaiveDateTime) {
@@ -71,16 +82,18 @@ impl Queue {
             .extend(self.active.drain(..).map(|item| (until, item)));
     }
 
-    /// Đưa lịch hết hạn hoãn trở lại; bỏ lịch đã xóa hoặc đã hoàn thành.
-    pub fn wake(&mut self, now: NaiveDateTime, wanted: impl Fn(&AlarmItem) -> bool) -> bool {
+    /// Đưa lịch hết hạn hoãn trở lại với nội dung mới nhất; `None` thì bỏ.
+    pub fn wake(
+        &mut self,
+        now: NaiveDateTime,
+        current: impl Fn(&AlarmItem) -> Option<AlarmItem>,
+    ) -> bool {
         let (due, waiting): (Vec<_>, Vec<_>) =
             self.snoozed.drain(..).partition(|(until, _)| *until <= now);
         self.snoozed = waiting;
         let mut woke = false;
-        for (_, item) in due {
-            if wanted(&item) {
-                woke |= self.push(item);
-            }
+        for item in due.iter().filter_map(|(_, item)| current(item)) {
+            woke |= self.push(item);
         }
         woke
     }
@@ -97,6 +110,30 @@ pub struct AlarmState {
     ready: bool,
     /// Tăng mỗi lần mở cửa sổ, để luồng giám sát cũ tự dừng.
     generation: u64,
+    /// Đang mở hoặc đã có cửa sổ báo; cửa sổ dựng trên luồng khác nên không đếm được ngay.
+    showing: bool,
+}
+
+impl AlarmState {
+    /// Số hiệu cho bộ cửa sổ mới, hoặc `None` khi đã có một bộ.
+    fn begin_showing(&mut self) -> Option<u64> {
+        if self.showing {
+            return None;
+        }
+        self.showing = true;
+        self.ready = false;
+        self.generation += 1;
+        Some(self.generation)
+    }
+
+    /// `true` khi không còn lịch nào chờ tắt, tức là được phép đóng cửa sổ.
+    fn end_if_idle(&mut self) -> bool {
+        let is_idle = self.queue.active().is_empty();
+        if is_idle {
+            self.showing = false;
+        }
+        is_idle
+    }
 }
 
 pub type Alarm = Mutex<AlarmState>;
@@ -104,11 +141,12 @@ pub type Alarm = Mutex<AlarmState>;
 /// Thông báo Windows thường (khi tắt "bắt buộc tắt" hoặc cửa sổ báo lỗi).
 pub fn toast(app: &AppHandle, item: &AlarmItem) -> Result<(), String> {
     let mut body = format!(
-        "{} · {} (âm {}/{})",
+        "{} · {} (âm {}/{}{})",
         item.time,
         item.date.format("%d/%m/%Y"),
         item.lunar_day,
-        item.lunar_month
+        item.lunar_month,
+        if item.lunar_leap { " nhuận" } else { "" }
     );
     if !item.note.is_empty() {
         body.push('\n');
@@ -130,10 +168,30 @@ fn open_windows(app: &AppHandle) -> Vec<WebviewWindow> {
         .collect()
 }
 
-fn close(app: &AppHandle) {
-    for window in open_windows(app) {
+fn destroy(windows: Vec<WebviewWindow>) {
+    for window in windows {
         if let Err(e) = window.destroy() {
             eprintln!("không đóng được cửa sổ báo: {e}");
+        }
+    }
+}
+
+/// Đóng cửa sổ báo nếu không còn lịch chờ tắt; `false` khi vừa có lịch mới đến.
+fn close_if_idle(app: &AppHandle) -> bool {
+    // Lấy danh sách trước, để không đóng nhầm bộ cửa sổ mở ngay sau đó.
+    let windows = open_windows(app);
+    let is_idle = lock(&app.state::<Alarm>()).end_if_idle();
+    if is_idle {
+        destroy(windows);
+    }
+    is_idle
+}
+
+/// Ghi lại là đã báo, để luồng nền không báo lại.
+fn mark_done_alerting(app: &AppHandle, items: &[AlarmItem]) {
+    for item in items {
+        if let Err(e) = lock(&app.state::<Reminders>()).mark_notified(&item.id, item.date) {
+            eprintln!("nhắc nhở \"{}\": {e}", item.title);
         }
     }
 }
@@ -188,25 +246,37 @@ fn build_windows(app: &AppHandle, generation: u64) -> tauri::Result<Vec<WebviewW
 
 /// Bỏ cửa sổ báo, chuyển các lịch đang chờ sang thông báo Windows.
 fn fall_back(app: &AppHandle) {
-    let items = lock(&app.state::<Alarm>()).queue.take_active();
-    close(app);
-    for item in items {
-        if let Err(e) = toast(app, &item) {
+    let windows = open_windows(app);
+    let items = {
+        let state = app.state::<Alarm>();
+        let mut state = lock(&state);
+        state.showing = false;
+        state.queue.take_active()
+    };
+    destroy(windows);
+    for item in &items {
+        if let Err(e) = toast(app, item) {
             eprintln!("nhắc nhở \"{}\": {e}", item.title);
         }
     }
+    mark_done_alerting(app, &items);
 }
 
 /// Giữ cửa sổ báo trên cùng. `tried` tránh giành focus lặp lại với cùng một cửa sổ.
 fn keep_on_top(windows: &[WebviewWindow], tried: &mut isize) {
-    if win32::foreground_is_task_manager() {
-        return;
-    }
     let handles: Vec<isize> = windows
         .iter()
         .filter_map(|w| w.hwnd().ok())
         .map(|h| h.0 as isize)
         .collect();
+    if win32::foreground_is_task_manager() {
+        // Chỉ ngừng nâng là chưa đủ: cửa sổ luôn-trên-cùng vẫn che Task Manager.
+        let task_manager = win32::foreground_window();
+        for handle in &handles {
+            win32::place_below(*handle, task_manager);
+        }
+        return;
+    }
     for handle in &handles {
         win32::raise_topmost(*handle);
     }
@@ -246,39 +316,33 @@ fn show(app: AppHandle, generation: u64) {
         if current != generation {
             return;
         }
-        if empty {
-            close(&app);
+        if empty && close_if_idle(&app) {
             return;
         }
-        if !ready && started.elapsed() >= READY_LIMIT {
+        let windows = open_windows(&app);
+        // Cửa sổ chết giữa chừng cũng chuyển sang thông báo Windows.
+        if windows.is_empty() || (!ready && started.elapsed() >= READY_LIMIT) {
             fall_back(&app);
             return;
         }
         if ready {
-            keep_on_top(&open_windows(&app), &mut tried);
+            keep_on_top(&windows, &mut tried);
         }
     }
 }
 
-fn open(app: &AppHandle) {
-    let generation = {
-        let state = app.state::<Alarm>();
-        let mut state = lock(&state);
-        state.generation += 1;
-        state.ready = false;
-        state.generation
-    };
-    let app = app.clone();
-    std::thread::spawn(move || show(app, generation));
-}
-
 /// Hiện các lịch đến hạn. Không gọi từ luồng chính.
 fn present(app: &AppHandle) {
-    if open_windows(app).is_empty() {
-        open(app);
-    } else {
-        announce(app);
-        win32::alert_sound();
+    let started = lock(&app.state::<Alarm>()).begin_showing();
+    match started {
+        Some(generation) => {
+            let app = app.clone();
+            std::thread::spawn(move || show(app, generation));
+        }
+        None => {
+            announce(app);
+            win32::alert_sound();
+        }
     }
 }
 
@@ -297,15 +361,22 @@ pub fn raise(app: &AppHandle, items: Vec<AlarmItem>) {
 
 /// Gọi định kỳ: báo lại các lịch đã hết thời gian hoãn.
 pub fn wake(app: &AppHandle, now: NaiveDateTime) {
-    let kept: Vec<(String, Vec<NaiveDate>)> = lock(&app.state::<Reminders>())
-        .items()
-        .iter()
-        .map(|r| (r.id.clone(), r.done_dates.clone()))
-        .collect();
-    let woke = lock(&app.state::<Alarm>()).queue.wake(now, |item| {
-        kept.iter()
-            .any(|(id, done)| *id == item.id && !done.contains(&item.date))
-    });
+    let reminders = lock(&app.state::<Reminders>()).items().to_vec();
+    // Lịch đã xóa, hoàn thành hoặc dời ngày giờ thì bỏ; giờ mới do luồng nền báo.
+    let current = |item: &AlarmItem| {
+        reminders
+            .iter()
+            .find(|r| r.id == item.id)
+            .filter(|r| {
+                r.occurs_on(item.date) && r.time == item.time && !r.done_dates.contains(&item.date)
+            })
+            .map(|r| AlarmItem {
+                title: r.title.clone(),
+                note: r.note.clone(),
+                ..item.clone()
+            })
+    };
+    let woke = lock(&app.state::<Alarm>()).queue.wake(now, current);
     if woke {
         present(app);
     }
@@ -323,15 +394,9 @@ pub fn alarm_ready(app: AppHandle) {
 
 #[tauri::command]
 pub fn dismiss_alarm(app: AppHandle, id: Option<String>) {
-    let empty = {
-        let state = app.state::<Alarm>();
-        let mut state = lock(&state);
-        state.queue.dismiss(id.as_deref());
-        state.queue.active().is_empty()
-    };
-    if empty {
-        close(&app);
-    } else {
+    let gone = lock(&app.state::<Alarm>()).queue.dismiss(id.as_deref());
+    mark_done_alerting(&app, &gone);
+    if !close_if_idle(&app) {
         announce(&app);
     }
 }
@@ -341,7 +406,7 @@ pub fn snooze_alarm(app: AppHandle) {
     lock(&app.state::<Alarm>())
         .queue
         .snooze(chrono::Local::now().naive_local());
-    close(&app);
+    close_if_idle(&app);
 }
 
 #[cfg(test)]
@@ -357,6 +422,7 @@ mod tests {
             note: String::new(),
             lunar_day: 2,
             lunar_month: 11,
+            lunar_leap: false,
         }
     }
 
@@ -369,6 +435,10 @@ mod tests {
 
     fn ids(queue: &Queue) -> Vec<&str> {
         queue.active().iter().map(|a| a.id.as_str()).collect()
+    }
+
+    fn keep(item: &AlarmItem) -> Option<AlarmItem> {
+        Some(item.clone())
     }
 
     #[test]
@@ -399,10 +469,10 @@ mod tests {
         queue.push(item("a"));
         queue.snooze(at(0));
         assert!(queue.active().is_empty());
-        assert!(!queue.wake(at(4), |_| true));
-        assert!(queue.wake(at(5), |_| true));
+        assert!(!queue.wake(at(4), keep));
+        assert!(queue.wake(at(5), keep));
         assert_eq!(ids(&queue), ["a"]);
-        assert!(!queue.wake(at(30), |_| true));
+        assert!(!queue.wake(at(30), keep));
     }
 
     #[test]
@@ -411,7 +481,60 @@ mod tests {
         queue.push(item("a"));
         queue.push(item("b"));
         queue.snooze(at(0));
-        assert!(queue.wake(at(6), |item| item.id == "b"));
+        assert!(queue.wake(at(6), |item| (item.id == "b").then(|| item.clone())));
         assert_eq!(ids(&queue), ["b"]);
+    }
+
+    #[test]
+    fn dismissing_hands_back_what_was_dismissed() {
+        let mut queue = Queue::default();
+        queue.push(item("a"));
+        queue.push(item("b"));
+        assert_eq!(queue.dismiss(Some("b")), [item("b")]);
+        assert_eq!(queue.dismiss(None), [item("a")]);
+    }
+
+    #[test]
+    fn a_snoozed_appointment_waits_unless_its_time_changes() {
+        let mut queue = Queue::default();
+        queue.push(item("a"));
+        queue.snooze(at(0));
+        // Luồng nền vẫn thấy lịch đến hạn vì chưa được tắt.
+        assert!(!queue.push(item("a")));
+        let moved = AlarmItem {
+            time: "09:02".into(),
+            ..item("a")
+        };
+        assert!(queue.push(moved));
+        assert!(!queue.wake(at(30), keep));
+    }
+
+    #[test]
+    fn waking_shows_the_latest_text() {
+        let mut queue = Queue::default();
+        queue.push(item("a"));
+        queue.snooze(at(0));
+        let renamed = |old: &AlarmItem| {
+            Some(AlarmItem {
+                title: "mới".into(),
+                ..old.clone()
+            })
+        };
+        assert!(queue.wake(at(5), renamed));
+        assert_eq!(queue.active()[0].title, "mới");
+    }
+
+    #[test]
+    fn only_one_set_of_windows_is_opened_at_a_time() {
+        let mut state = AlarmState::default();
+        state.queue.push(item("a"));
+        let first = state.begin_showing();
+        assert!(first.is_some());
+        assert_eq!(state.begin_showing(), None);
+        // Còn lịch chờ tắt thì chưa được đóng.
+        assert!(!state.end_if_idle());
+        state.queue.dismiss(None);
+        assert!(state.end_if_idle());
+        assert!(state.begin_showing() > first);
     }
 }

@@ -100,6 +100,22 @@ pub fn raise_topmost(window: isize) {
     };
 }
 
+/// Đặt cửa sổ ngay dưới `other`; cửa sổ đang luôn-trên-cùng sẽ mất trạng thái đó.
+pub fn place_below(window: isize, other: isize) {
+    // SAFETY: handle không còn sống thì lời gọi chỉ thất bại, không đụng bộ nhớ.
+    unsafe {
+        SetWindowPos(
+            window as HWND,
+            other as HWND,
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+        )
+    };
+}
+
 /// Thông điệp mở menu hệ thống bằng phím Alt.
 fn is_menu_key(message: u32, wparam: usize) -> bool {
     message == WM_SYSCOMMAND && wparam & 0xFFF0 == SC_KEYMENU as usize
@@ -144,5 +160,68 @@ mod tests {
         assert!(is_menu_key(WM_SYSCOMMAND, SC_KEYMENU as usize | 0x3));
         assert!(!is_menu_key(WM_SYSCOMMAND, SC_CLOSE as usize));
         assert!(!is_menu_key(WM_SYSCOMMAND + 1, SC_KEYMENU as usize));
+    }
+
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        CreateWindowExW, DestroyWindow, GetWindow, GetWindowLongPtrW, GWL_EXSTYLE, GW_HWNDNEXT,
+        WS_EX_TOPMOST, WS_POPUP,
+    };
+
+    fn hidden_window() -> isize {
+        let class: Vec<u16> = "STATIC\0".encode_utf16().collect();
+        // SAFETY: lớp STATIC có sẵn, chuỗi kết thúc bằng 0, các con trỏ còn lại được phép null.
+        unsafe {
+            CreateWindowExW(
+                0,
+                class.as_ptr(),
+                std::ptr::null(),
+                WS_POPUP,
+                0,
+                0,
+                1,
+                1,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null(),
+            ) as isize
+        }
+    }
+
+    fn destroy(window: isize) {
+        // SAFETY: cửa sổ do chính luồng test tạo.
+        unsafe { DestroyWindow(window as HWND) };
+    }
+
+    fn is_topmost(window: isize) -> bool {
+        // SAFETY: chỉ đọc kiểu của cửa sổ đang sống.
+        let style = unsafe { GetWindowLongPtrW(window as HWND, GWL_EXSTYLE) };
+        style as u32 & WS_EX_TOPMOST != 0
+    }
+
+    fn is_above(upper: isize, lower: isize) -> bool {
+        let mut next = upper as HWND;
+        while !next.is_null() {
+            // SAFETY: handle không còn sống thì trả về null và vòng lặp dừng.
+            next = unsafe { GetWindow(next, GW_HWNDNEXT) };
+            if next as isize == lower {
+                return true;
+            }
+        }
+        false
+    }
+
+    #[test]
+    fn an_alarm_window_can_step_below_another_window() {
+        // Hai cửa sổ ẩn là đủ để kiểm thứ tự chồng.
+        let alarm = hidden_window();
+        let task_manager = hidden_window();
+        raise_topmost(alarm);
+        assert!(is_topmost(alarm));
+        place_below(alarm, task_manager);
+        assert!(!is_topmost(alarm));
+        assert!(is_above(task_manager, alarm));
+        destroy(alarm);
+        destroy(task_manager);
     }
 }

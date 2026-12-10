@@ -2,6 +2,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { LayoutGrid, Palette, SlidersHorizontal } from "lucide-react";
 import { useEffect, useState } from "react";
 import { applyTheme } from "../shared/theme";
+import { getTheme } from "../shared/themes";
 import type { WidgetKey } from "../shared/types";
 import { useTauriEvent } from "../shared/useSelection";
 import { AppearancePanel, GeneralPanel, WIDGET_NAMES, WidgetPanel } from "./panels";
@@ -33,14 +34,18 @@ export function App() {
 
   const theme = view?.config.appearance.theme;
   const accent = view?.config.appearance.accent;
+  const skin = view?.config.appearance.skin;
   useEffect(() => {
     if (!theme || !accent) return;
+    // Cài đặt giữ kiểu Mặc định nhưng theo sáng/tối của theme đang chọn.
+    const { modes } = getTheme(skin ?? "modern");
+    const mode = modes.includes(theme) ? theme : modes[0];
     // Cửa sổ có khung thật nên không trong mờ.
-    applyTheme(theme === "glass" ? "light" : theme, accent);
+    applyTheme(mode === "glass" ? "light" : mode, accent);
     getCurrentWindow()
-      .setTheme(theme === "dark" ? "dark" : "light")
+      .setTheme(mode === "dark" ? "dark" : "light")
       .catch(() => {});
-  }, [theme, accent]);
+  }, [theme, accent, skin]);
 
   // Người dùng có thể vừa sửa file bên ngoài.
   useEffect(() => {

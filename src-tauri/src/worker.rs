@@ -47,6 +47,7 @@ fn alarm_item(reminder: &Reminder, today: NaiveDate) -> AlarmItem {
         note: reminder.note.clone(),
         lunar_day: lunar.day,
         lunar_month: lunar.month,
+        lunar_leap: lunar.leap,
     }
 }
 
@@ -57,22 +58,19 @@ fn notify_due(app: &AppHandle, now: NaiveDateTime) {
         .into_iter()
         .map(|r| alarm_item(r, today))
         .collect();
-    let blocking = behavior::current(app).general.blocking_alarm;
-    let mut queued = Vec::new();
-    for item in pending {
-        let shown = if blocking {
-            queued.push(item.clone());
-            Ok(())
-        } else {
-            alarm::toast(app, &item)
-        };
-        let result =
-            shown.and_then(|()| lock(&app.state::<Reminders>()).mark_notified(&item.id, today));
-        if let Err(error) = result {
-            eprintln!("nhắc nhở \"{}\": {error}", item.title);
+    if !behavior::current(app).general.blocking_alarm {
+        for item in pending {
+            let result = alarm::toast(app, &item)
+                .and_then(|()| lock(&app.state::<Reminders>()).mark_notified(&item.id, today));
+            if let Err(error) = result {
+                eprintln!("nhắc nhở \"{}\": {error}", item.title);
+            }
         }
+        alarm::wake(app, now);
+        return;
     }
-    alarm::raise(app, queued);
+    // Chế độ chặn: chỉ ghi "đã báo" khi người dùng tắt; hàng đợi tự lọc lịch đang chờ.
+    alarm::raise(app, pending);
     alarm::wake(app, now);
 }
 

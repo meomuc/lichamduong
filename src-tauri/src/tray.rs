@@ -23,6 +23,8 @@ const TODAY_SHOWN: usize = 10;
 pub struct Summary {
     next: Option<String>,
     today: Vec<String>,
+    /// Số lịch hôm nay, kể cả phần không liệt kê trong menu.
+    today_total: usize,
 }
 
 /// Mọi thứ menu phụ thuộc vào; không đổi thì không dựng lại menu.
@@ -74,7 +76,11 @@ pub fn summarize(agenda: &Agenda, now: NaiveTime) -> Summary {
             format!("{}{mark}", line(o))
         })
         .collect();
-    Summary { next, today }
+    Summary {
+        next,
+        today,
+        today_total: agenda.today.len(),
+    }
 }
 
 fn tooltip(summary: &Summary) -> String {
@@ -115,7 +121,7 @@ fn build(app: &AppHandle, model: &Model) -> tauri::Result<Menu<Wry>> {
         None => "Chưa có lịch hẹn".to_string(),
     };
     menu.append(&item("tray:next", &next, model.summary.next.is_some())?)?;
-    let count = model.summary.today.len();
+    let count = model.summary.today_total;
     let today = Submenu::with_id(app, "today", format!("Hẹn hôm nay ({count})"), count > 0)?;
     for (index, text) in model.summary.today.iter().enumerate() {
         today.append(&item(
@@ -245,6 +251,15 @@ mod tests {
             ["09:00 Họp", "14:00 Khám", "15:00 Đã xong ✓"]
         );
         assert_eq!(at(&[], 8).next, None);
+    }
+
+    #[test]
+    fn counts_every_appointment_today_even_beyond_the_menu_limit() {
+        let items: Vec<_> = (0..12)
+            .map(|i| item(&format!("Họp {i}"), 10, "09:00", false))
+            .collect();
+        let summary = at(&items, 8);
+        assert_eq!((summary.today.len(), summary.today_total), (10, 12));
     }
 
     #[test]

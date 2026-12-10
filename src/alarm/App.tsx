@@ -6,14 +6,16 @@ import { applyTheme } from "../shared/theme";
 import type { ConfigView } from "../shared/types";
 import { useTauriEvent } from "../shared/useSelection";
 
-type AlarmItem = { id: string; date: string; title: string; time: string; note: string; lunarDay: number; lunarMonth: number };
+type AlarmItem = { id: string; date: string; title: string; time: string; note: string; lunarDay: number; lunarMonth: number; lunarLeap: boolean };
 
 /** Khóa nút lúc mới hiện để phím đang gõ dở không tắt nhầm. */
 const GRACE_MS = 1000;
 
-const dismiss = (id: string | null) => invoke("dismiss_alarm", { id });
+const dismiss = (id: string) => invoke("dismiss_alarm", { id });
 
-const when = (item: AlarmItem) => `${weekdayName(item.date)}, ${formatDate(item.date)} · âm ${item.lunarDay}/${item.lunarMonth}`;
+const when = (item: AlarmItem) => `${weekdayName(item.date)}, ${formatDate(item.date)} · âm ${item.lunarDay}/${item.lunarMonth}${item.lunarLeap ? " nhuận" : ""}`;
+
+const keyOf = (item: AlarmItem) => `${item.id}-${item.date}-${item.time}`;
 
 function useAlarm() {
   const [items, setItems] = useState<AlarmItem[]>([]);
@@ -50,7 +52,7 @@ function Several({ items, locked }: { items: AlarmItem[]; locked: boolean }) {
       </h1>
       <ul className="m-0 mt-2 max-h-[50vh] list-none overflow-y-auto p-0">
         {items.map((item) => (
-          <li key={`${item.id}-${item.date}`} className="flex items-center gap-3 border-t border-line py-2">
+          <li key={keyOf(item)} className="flex items-center gap-3 border-t border-line py-2">
             <b className="font-serif text-day text-accent tabular-nums">{item.time}</b>
             <span className="min-w-0 flex-1">
               <span className="block font-semibold break-words">{item.title}</span>
@@ -69,7 +71,9 @@ function Several({ items, locked }: { items: AlarmItem[]; locked: boolean }) {
 export function App() {
   const items = useAlarm();
   const isPrimary = new URLSearchParams(location.search).get("primary") === "1";
-  const [locked, setLocked] = useState(true);
+  // Mỗi lịch mới hiện đều khóa nút lại một nhịp.
+  const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
+  const locked = items.some((item) => !seen.has(keyOf(item)));
   const main = useRef<HTMLButtonElement>(null);
   const hasItems = items.length > 0;
 
@@ -77,9 +81,13 @@ export function App() {
     if (!hasItems) return;
     // Báo cho Rust biết đã có nút để tắt; thiếu tín hiệu này cửa sổ tự đóng.
     if (isPrimary) invoke("alarm_ready").catch(() => {});
-    const timer = setTimeout(() => setLocked(false), GRACE_MS);
-    return () => clearTimeout(timer);
   }, [hasItems, isPrimary]);
+
+  useEffect(() => {
+    if (!locked) return;
+    const timer = setTimeout(() => setSeen(new Set(items.map(keyOf))), GRACE_MS);
+    return () => clearTimeout(timer);
+  }, [items, locked]);
 
   useEffect(() => {
     if (!locked) main.current?.focus();
@@ -106,7 +114,7 @@ export function App() {
           <button type="button" className="btn h-10" disabled={locked} onClick={() => void invoke("snooze_alarm")}>
             <Clock size={16} aria-hidden /> Nhắc lại sau 5 phút
           </button>
-          <button ref={main} type="button" className="btn btn-primary h-10 min-w-32" disabled={locked} onClick={() => void dismiss(null)}>
+          <button ref={main} type="button" className="btn btn-primary h-10 min-w-32" disabled={locked} onClick={() => items.forEach((item) => void dismiss(item.id))}>
             <AlarmClockOff size={16} aria-hidden /> {items.length === 1 ? "Tắt" : "Tắt tất cả"}
           </button>
         </div>
