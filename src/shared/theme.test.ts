@@ -110,6 +110,12 @@ describe("themes", () => {
     expect(contrast(t["--color-on-band"], t["--color-jade"])).toBeGreaterThanOrEqual(4.5);
   });
 
+  it("drops the dark brush rules on a dark custom background", () => {
+    const dark = tokens("light", "#1e3a8a", { background: "#172554", textColor: null }, "inkwash");
+    expect([dark["--rule-image"], dark["--rule-color"]]).toEqual(["none", "initial"]);
+    expect(tokens("light", "#1e3a8a", { background: "#fce7f3", textColor: null }, "inkwash")["--rule-image"]).toBeUndefined();
+  });
+
   it("falls back to a mode the theme supports and to modern for unknown themes", () => {
     expect(tokens("dark", "#1e3a8a", undefined, "bloc")).toEqual(tokens("light", "#1e3a8a", undefined, "bloc"));
     expect(tokens("dark", "#1e3a8a", undefined, "khong-co")).toEqual(tokens("dark", "#1e3a8a"));

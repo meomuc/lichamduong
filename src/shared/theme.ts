@@ -131,6 +131,8 @@ export function tokens(theme: Theme, accent: string, custom: Custom = NO_CUSTOM,
     ...Object.fromEntries(Object.entries(colors).map(([name, value]) => [`--color-${name}`, value])),
     // Viền widget phải tách được khỏi hình nền cùng tông.
     "--widget-ring": dark ? "rgb(255 255 255 / 0.28)" : "rgb(15 23 42 / 0.32)",
+    // Nét kẻ vẽ bằng mực sẽ chìm trên nền riêng tối: dùng màu đường kẻ suy từ nền.
+    ...(background && dark ? { "--rule-image": "none", "--rule-color": "initial" } : {}),
   };
 }
 

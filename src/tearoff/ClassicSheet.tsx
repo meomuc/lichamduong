@@ -19,7 +19,7 @@ export function ClassicSheet({ info, onSelect }: Props) {
     <div className="relative">
       {/* Đặt nổi ở góc để ngày có ấn không làm tờ lịch cao thêm. */}
       {occasion && (
-        <div className="absolute top-2 right-0">
+        <div className="pointer-events-none absolute top-1 right-0">
           <OccasionSeal occasion={occasion} />
         </div>
       )}

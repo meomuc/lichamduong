@@ -184,10 +184,12 @@ summary {
 [data-seal] .occasion {
   padding-inline: 2px;
   box-shadow: 0 0 0 1px currentColor;
+  color: var(--color-red);
 }
 
-[data-seal] [aria-pressed="false"] .occasion {
-  color: var(--color-red);
+/* Trên dải màu, đường kẻ cùng màu dải sẽ mất: giữ vệt tối. */
+[data-header="band"] .widget-header.ruled {
+  border-color: var(--color-line);
 }
 
 /* Gáy tờ lịch xé: dải kẹp đổ bóng nhẹ xuống tờ giấy. */
