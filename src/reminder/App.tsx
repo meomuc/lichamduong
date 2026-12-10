@@ -1,12 +1,13 @@
 import { invoke } from "@tauri-apps/api/core";
-import { CalendarPlus, Pencil, Repeat as RepeatIcon, Trash2 } from "lucide-react";
+import { Check, Moon, Pencil, Plus, Sun, Trash2, Undo2, X } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { formatDate, weekdayName } from "../shared/dates";
 import { ErrorNote } from "../shared/ErrorNote";
-import type { Repeat, ReminderItem } from "../shared/types";
+import type { ReminderItem } from "../shared/types";
 import { useRemindersVersion, useSelection } from "../shared/useSelection";
 import { WidgetFrame } from "../shared/WidgetFrame";
 import { REPEAT_LABELS, draftAfterDateChange, draftFor, emptyDraft, normalizeTime, toInput, validateDraft, type Draft } from "./form";
+import { RepeatPicker } from "./RepeatPicker";
 
 type Loaded = { date: string; items: ReminderItem[] };
 
@@ -51,6 +52,8 @@ function ReminderRow({ item, date, onEdit, onError }: ItemProps) {
     );
   };
 
+  const RepeatMark = item.repeat === "lunarYearly" ? Moon : Sun;
+
   return (
     <li className="flex items-start gap-2 border-b border-line py-2">
       <input
@@ -63,22 +66,22 @@ function ReminderRow({ item, date, onEdit, onError }: ItemProps) {
       <div className="min-w-0 flex-1">
         <p className={`m-0 break-words ${item.done ? "text-muted line-through" : ""}`}>
           <b className="mr-1 text-accent tabular-nums">{item.time}</b>
+          {item.repeat !== "none" && (
+            <span role="img" aria-label={REPEAT_LABELS[item.repeat]} title={REPEAT_LABELS[item.repeat]} className="mr-1 inline-block align-[-2px] text-gold">
+              <RepeatMark size={13} aria-hidden />
+            </span>
+          )}
           {item.title}
         </p>
         {item.note && <p className="m-0 text-meta break-words whitespace-pre-wrap text-muted">{item.note}</p>}
-        {item.repeat !== "none" && (
-          <p className="m-0 flex items-center gap-1 text-meta text-gold">
-            <RepeatIcon size={12} aria-hidden /> {REPEAT_LABELS[item.repeat]}
-          </p>
-        )}
         {isConfirming && (
           <div className="mt-1 flex items-center gap-2">
             <span className="text-meta text-red">{item.repeat === "none" ? "Xóa nhắc nhở này?" : "Xóa cả chuỗi lặp?"}</span>
-            <button type="button" className="btn btn-sm border-red text-red" onClick={() => call("delete_reminder", { id: item.id })}>
-              Xóa
+            <button type="button" className="btn btn-sm border-red text-red" aria-label="Xóa" title="Xóa" onClick={() => call("delete_reminder", { id: item.id })}>
+              <Trash2 size={14} aria-hidden />
             </button>
-            <button type="button" className="btn btn-sm" onClick={() => setConfirming(false)}>
-              Giữ lại
+            <button type="button" className="btn btn-sm" aria-label="Giữ lại" title="Giữ lại" onClick={() => setConfirming(false)}>
+              <Undo2 size={14} aria-hidden />
             </button>
           </div>
         )}
@@ -156,23 +159,24 @@ export function App() {
             onChange={(e) => change({ time: e.target.value })}
             onBlur={() => change({ time: normalizeTime(draft.time) ?? draft.time })}
           />
-          <select className="field min-w-0 flex-1" aria-label="Lặp lại" value={draft.repeat} onChange={(e) => change({ repeat: e.target.value as Repeat })}>
-            {Object.entries(REPEAT_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <button type="submit" className="btn btn-primary shrink-0" disabled={!date || isSaving}>
-            <CalendarPlus size={14} aria-hidden /> {draft.editing ? "Lưu" : "Thêm"}
+          <RepeatPicker value={draft.repeat} onChange={(repeat) => change({ repeat })} />
+          <span className="flex-1" />
+          {draft.editing && (
+            <button type="button" className="btn w-8 shrink-0 px-0" aria-label="Hủy sửa" title="Hủy sửa" onClick={() => setDraft(emptyDraft)}>
+              <X size={16} aria-hidden />
+            </button>
+          )}
+          <button
+            type="submit"
+            className="btn btn-primary w-10 shrink-0 px-0"
+            aria-label={draft.editing ? "Lưu" : "Thêm"}
+            title={draft.editing ? "Lưu thay đổi" : "Thêm nhắc nhở"}
+            disabled={!date || isSaving}
+          >
+            {draft.editing ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
           </button>
         </div>
         {showNote && <textarea className="field h-14 resize-none py-1" aria-label="Ghi chú" placeholder="Ghi chú" maxLength={1000} value={draft.note} onChange={(e) => change({ note: e.target.value })} />}
-        {draft.editing && (
-          <button type="button" className="btn btn-sm self-start" onClick={() => setDraft(emptyDraft)}>
-            Hủy sửa
-          </button>
-        )}
         {formError && (
           <p role="alert" className="m-0 text-red">
             {formError}
