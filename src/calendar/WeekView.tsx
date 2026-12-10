@@ -28,7 +28,7 @@ export function WeekView({ anchor, selected, today, days, onSelect }: GridProps)
               {lunar.day}/{lunar.month}
               {lunar.leap ? " nhuận" : ""} âm
             </span>
-            <span className={`min-w-0 flex-1 truncate text-right text-meta ${isSelected ? "text-white" : "text-red"}`}>{day.holiday}</span>
+            <span className={`min-w-0 flex-1 truncate text-right text-meta ${isSelected ? "text-on-accent" : "text-red"}`}>{day.holiday}</span>
             <span className={`size-2 shrink-0 rounded-full ${style.dot}`} aria-hidden />
           </button>
         );

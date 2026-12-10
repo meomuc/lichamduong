@@ -11,7 +11,7 @@ type Props = {
 function dayColor(date: string, today: string, day: CalendarDay | undefined): string {
   // Dấu nhắc nhở (gạch chân) độc lập với màu của hôm nay, Chủ Nhật, ngày lễ.
   const mark = day?.hasReminder ? " font-bold underline decoration-2" : "";
-  if (date === today) return `rounded-sm bg-navy font-bold text-white${mark}`;
+  if (date === today) return `rounded-sm bg-accent font-bold text-on-accent${mark}`;
   if (isSunday(date) || day?.holiday) return `text-red${mark}`;
   return day?.hasReminder ? `text-gold${mark}` : "text-ink";
 }
@@ -26,11 +26,11 @@ export function YearView({ anchor, today, days, onOpenMonth }: Props) {
           <button
             key={month}
             type="button"
-            className="flex flex-col rounded-md border border-line px-1 hover:border-navy hover:bg-surface active:bg-line"
+            className="flex flex-col rounded-md border border-line px-1 hover:border-accent hover:bg-surface active:bg-line"
             aria-label={`Xem tháng ${month} năm ${year}`}
             onClick={() => onOpenMonth(first)}
           >
-            <span className="w-full text-center text-meta font-bold text-navy">Tháng {month}</span>
+            <span className="w-full text-center text-meta font-bold text-accent">Tháng {month}</span>
             <span className="grid w-full grid-cols-7 text-center text-meta leading-3 tracking-tight tabular-nums" aria-hidden>
               {monthGrid(first).map((date) =>
                 parts(date).month === month ? (

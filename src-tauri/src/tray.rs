@@ -1,58 +1,74 @@
-//! Khay hệ thống: bật/tắt từng widget và thoát ứng dụng.
+//! Khay hệ thống: bật/tắt widget, mở Cài đặt, thoát.
 
-use crate::windows::{self, WIDGETS};
+use crate::behavior;
+use crate::config::{Config, WIDGET_KEYS};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{App, AppHandle, Manager, Wry};
 
-const QUIT: &str = "quit";
-const SHOW_ALL: &str = "show-all";
+/// Tên widget trong menu, cùng thứ tự với `WIDGET_KEYS`.
+const NAMES: [&str; 3] = ["Lịch tổng quan", "Tờ lịch", "Nhắc nhở"];
 
-struct TrayChecks(Vec<(&'static str, CheckMenuItem<Wry>)>);
+struct TrayItems {
+    checks: Vec<(&'static str, CheckMenuItem<Wry>)>,
+    click_through_off: MenuItem<Wry>,
+}
 
-/// Đồng bộ dấu tick trong menu với trạng thái hiển thị thật.
-pub fn sync(app: &AppHandle) {
-    let Some(checks) = app.try_state::<TrayChecks>() else {
+/// Đồng bộ menu khay với cấu hình.
+pub fn sync(app: &AppHandle, config: &Config) {
+    let Some(items) = app.try_state::<TrayItems>() else {
         return;
     };
-    for (label, item) in &checks.0 {
-        let visible = app
-            .get_webview_window(label)
-            .is_some_and(|w| w.is_visible().unwrap_or(false));
+    for (key, item) in &items.checks {
+        let visible = config.widget(key).is_some_and(|w| w.visible);
         if let Err(e) = item.set_checked(visible) {
             eprintln!("không cập nhật được menu khay: {e}");
         }
+    }
+    let any = WIDGET_KEYS
+        .iter()
+        .any(|key| config.widget(key).is_some_and(|w| w.click_through));
+    if let Err(e) = items.click_through_off.set_enabled(any) {
+        eprintln!("không cập nhật được menu khay: {e}");
     }
 }
 
 pub fn create(app: &mut App) -> tauri::Result<()> {
     let handle = app.handle();
-    let checks = WIDGETS
-        .iter()
-        .map(|(label, name)| {
-            CheckMenuItem::with_id(handle, *label, *name, true, true, None::<&str>)
-                .map(|item| (*label, item))
+    let checks = WIDGET_KEYS
+        .into_iter()
+        .zip(NAMES)
+        .map(|(key, name)| {
+            let id = format!("tray:toggle:{key}");
+            CheckMenuItem::with_id(handle, id, name, true, true, None::<&str>)
+                .map(|item| (key, item))
         })
         .collect::<tauri::Result<Vec<_>>>()?;
-    let show_all = MenuItem::with_id(handle, SHOW_ALL, "Hiện tất cả", true, None::<&str>)?;
-    let quit = MenuItem::with_id(handle, QUIT, "Thoát", true, None::<&str>)?;
-    let separator = PredefinedMenuItem::separator(handle)?;
+    let item = |id: &str, text: &str| MenuItem::with_id(handle, id, text, true, None::<&str>);
+    let settings = item("tray:settings", "Cài đặt…")?;
+    let click_through_off = item("tray:click-through-off", "Tắt bấm xuyên")?;
+    let show_all = item("tray:show-all", "Hiện tất cả")?;
+    let quit = item("tray:quit", "Thoát")?;
+    let top = PredefinedMenuItem::separator(handle)?;
+    let bottom = PredefinedMenuItem::separator(handle)?;
 
     let menu = Menu::new(handle)?;
     for (_, item) in &checks {
         menu.append(item)?;
     }
-    menu.append_items(&[&separator, &show_all, &quit])?;
+    menu.append_items(&[
+        &top,
+        &settings,
+        &click_through_off,
+        &show_all,
+        &bottom,
+        &quit,
+    ])?;
 
     let mut tray = TrayIconBuilder::with_id("main")
         .tooltip("Lịch Âm Dương")
         .menu(&menu)
         .show_menu_on_left_click(false)
-        .on_menu_event(|app, event| match event.id().as_ref() {
-            QUIT => app.exit(0),
-            SHOW_ALL => windows::show_all(app),
-            label => windows::toggle(app, label),
-        })
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
@@ -60,13 +76,16 @@ pub fn create(app: &mut App) -> tauri::Result<()> {
                 ..
             } = event
             {
-                windows::show_all(tray.app_handle());
+                behavior::show_all(tray.app_handle());
             }
         });
     if let Some(icon) = app.default_window_icon() {
         tray = tray.icon(icon.clone());
     }
     tray.build(app)?;
-    app.manage(TrayChecks(checks));
+    app.manage(TrayItems {
+        checks,
+        click_through_off,
+    });
     Ok(())
 }

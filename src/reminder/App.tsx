@@ -55,14 +55,14 @@ function ReminderRow({ item, date, onEdit, onError }: ItemProps) {
     <li className="flex items-start gap-2 border-b border-line py-2">
       <input
         type="checkbox"
-        className="mt-0.5 size-4 shrink-0 cursor-pointer accent-navy"
+        className="mt-0.5 size-4 shrink-0 cursor-pointer accent-accent"
         checked={item.done}
         aria-label={`Đánh dấu hoàn thành: ${item.title}`}
         onChange={(e) => call("set_reminder_done", { id: item.id, date, done: e.target.checked })}
       />
       <div className="min-w-0 flex-1">
         <p className={`m-0 break-words ${item.done ? "text-muted line-through" : ""}`}>
-          <b className="mr-1 text-navy tabular-nums">{item.time}</b>
+          <b className="mr-1 text-accent tabular-nums">{item.time}</b>
           {item.title}
         </p>
         {item.note && <p className="m-0 text-meta break-words whitespace-pre-wrap text-muted">{item.note}</p>}

@@ -1,0 +1,93 @@
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { LayoutGrid, Palette, SlidersHorizontal } from "lucide-react";
+import { useEffect, useState } from "react";
+import { applyTheme } from "../shared/theme";
+import type { WidgetKey } from "../shared/types";
+import { useTauriEvent } from "../shared/useSelection";
+import { AppearancePanel, GeneralPanel, WIDGET_NAMES, WidgetPanel } from "./panels";
+import { useSettings } from "./useSettings";
+
+const TABS = [
+  { id: "general", label: "Chung", icon: SlidersHorizontal },
+  { id: "widget", label: "Từng widget", icon: LayoutGrid },
+  { id: "appearance", label: "Giao diện", icon: Palette },
+] as const;
+
+type Tab = (typeof TABS)[number]["id"];
+
+const asWidget = (value: string | null): WidgetKey | null => WIDGET_NAMES.find((w) => w.value === value)?.value ?? null;
+
+export function App() {
+  const initial = asWidget(new URLSearchParams(location.search).get("widget"));
+  const [tab, setTab] = useState<Tab>(initial ? "widget" : "general");
+  const [selected, setSelected] = useState<WidgetKey>(initial ?? "calendar");
+  const { view, error, change, run, refresh } = useSettings();
+
+  useTauriEvent<string>("settings-focus", (key) => {
+    const widget = asWidget(key);
+    if (widget) {
+      setSelected(widget);
+      setTab("widget");
+    }
+  });
+
+  const theme = view?.config.appearance.theme;
+  const accent = view?.config.appearance.accent;
+  useEffect(() => {
+    if (!theme || !accent) return;
+    // Cửa sổ có khung thật nên không trong mờ.
+    applyTheme(theme === "glass" ? "light" : theme, accent);
+    getCurrentWindow()
+      .setTheme(theme === "dark" ? "dark" : "light")
+      .catch(() => {});
+  }, [theme, accent]);
+
+  // Người dùng có thể vừa sửa file bên ngoài.
+  useEffect(() => {
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [refresh]);
+
+  const message = error || view?.error;
+
+  return (
+    <div className="flex h-full bg-paper">
+      <nav aria-label="Nhóm cài đặt" className="flex w-44 shrink-0 flex-col gap-1 border-r border-line bg-surface p-2">
+        {TABS.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            aria-current={tab === id ? "page" : undefined}
+            onClick={() => setTab(id)}
+            className={`flex h-8 items-center gap-2 rounded-md px-2 text-left ${tab === id ? "bg-accent font-semibold text-on-accent" : "hover:bg-line"}`}
+          >
+            <Icon size={16} aria-hidden /> {label}
+          </button>
+        ))}
+      </nav>
+      <main className="min-w-0 flex-1 overflow-y-auto px-6 py-4">
+        <h1 className="m-0 mb-3 font-serif text-day font-bold">{TABS.find((t) => t.id === tab)?.label}</h1>
+        {message && (
+          <p role="alert" className="m-0 mb-3 rounded-md border border-red px-3 py-2 break-words text-red">
+            {message}
+          </p>
+        )}
+        {!view ? (
+          <div className="skeleton h-32" aria-label="Đang tải" />
+        ) : tab === "general" ? (
+          <GeneralPanel
+            view={view}
+            change={change}
+            onAutostart={(enabled) => run("set_autostart", { enabled })}
+            onOpenFile={() => run("open_config_file")}
+            onReload={() => run("reload_config")}
+          />
+        ) : tab === "widget" ? (
+          <WidgetPanel config={view.config} selected={selected} onSelect={setSelected} change={change} />
+        ) : (
+          <AppearancePanel config={view.config} change={change} />
+        )}
+      </main>
+    </div>
+  );
+}

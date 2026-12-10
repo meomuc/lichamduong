@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { Minus, Pin } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
+import { useWidgetConfig } from "./useWidgetConfig";
 
 type Props = {
   /** Nội dung đầu widget; chuỗi sẽ thành tiêu đề kéo được. */
@@ -9,44 +10,49 @@ type Props = {
 };
 
 export function WidgetFrame({ title, children }: Props) {
-  const [isPinned, setPinned] = useState(false);
+  const { key, widget, hovered } = useWidgetConfig();
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    invoke<boolean>("get_pinned").then(setPinned, () => setPinned(false));
-  }, []);
+  const isPinned = widget?.layer === "top";
+  // Khóa vị trí: bỏ vùng kéo.
+  const drag = widget?.locked ? undefined : true;
+  const opacity = widget ? ((hovered ? widget.hoverOpacity : null) ?? widget.opacity) / 100 : 1;
 
-  const togglePin = () => {
-    const next = !isPinned;
-    invoke("set_pinned", { pinned: next }).then(
-      () => {
-        setPinned(next);
-        setError("");
-      },
+  const run = (command: string, args?: Record<string, unknown>) =>
+    invoke(command, args).then(
+      () => setError(""),
       (e) => setError(String(e)),
     );
+
+  const togglePin = () => run("update_config", { patch: { widgets: { [key]: { layer: isPinned ? "normal" : "top" } } } });
+
+  const openMenu = (event: MouseEvent) => {
+    // Ô nhập giữ menu sao chép/dán của hệ thống.
+    if (event.target instanceof Element && event.target.closest("input, textarea")) return;
+    event.preventDefault();
+    void run("show_widget_menu");
   };
 
   const pinLabel = isPinned ? "Bỏ ghim" : "Ghim trên cùng";
 
   return (
     // Lề 8px trong suốt để bóng đổ không bị cắt.
-    <div className="h-full p-2">
+    <div className="h-full p-2" style={{ opacity }} onContextMenu={openMenu}>
       <div className="flex h-full flex-col overflow-hidden rounded-lg bg-paper shadow-widget">
-        <header data-tauri-drag-region className="flex h-10 shrink-0 cursor-move items-center gap-1 border-b border-line bg-surface pr-2 pl-3">
+        <header data-tauri-drag-region={drag} className={`flex h-10 shrink-0 items-center gap-1 border-b border-line bg-surface pr-2 pl-3 ${drag ? "cursor-move" : ""}`}>
           {typeof title === "string" ? (
-            <h1 data-tauri-drag-region className="m-0 min-w-0 flex-1 truncate font-serif text-title font-bold">
+            <h1 data-tauri-drag-region={drag} className="m-0 min-w-0 flex-1 truncate font-serif text-title font-bold">
               {title}
             </h1>
           ) : (
             <>
               {title}
-              <span data-tauri-drag-region className="h-full flex-1" />
+              <span data-tauri-drag-region={drag} className="h-full flex-1" />
             </>
           )}
           <button
             type="button"
-            className={`icon-btn ${isPinned ? "bg-navy text-white" : ""}`}
+            className={`icon-btn ${isPinned ? "bg-accent text-on-accent" : ""}`}
             aria-label={pinLabel}
             title={pinLabel}
             aria-pressed={isPinned}
@@ -54,7 +60,7 @@ export function WidgetFrame({ title, children }: Props) {
           >
             <Pin size={14} />
           </button>
-          <button type="button" className="icon-btn" aria-label="Ẩn widget" title="Ẩn xuống khay hệ thống" onClick={() => invoke("hide_widget").catch((e) => setError(String(e)))}>
+          <button type="button" className="icon-btn" aria-label="Ẩn widget" title="Ẩn xuống khay hệ thống" onClick={() => run("hide_widget")}>
             <Minus size={16} />
           </button>
         </header>

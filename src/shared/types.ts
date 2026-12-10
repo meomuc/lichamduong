@@ -1,4 +1,27 @@
+import type { Theme } from "./theme";
+
 /** Kiểu dữ liệu trả về từ backend Rust. */
+export type WidgetKey = "calendar" | "tearoff" | "reminder";
+export type Layer = "desktop" | "normal" | "top";
+
+export type WidgetConfig = {
+  visible: boolean;
+  layer: Layer;
+  locked: boolean;
+  clickThrough: boolean;
+  opacity: number;
+  hoverOpacity: number | null;
+  scale: number;
+};
+
+export type Config = {
+  general: { snap: boolean; snapDistance: number };
+  appearance: { theme: Theme; accent: string };
+  widgets: Record<WidgetKey, WidgetConfig>;
+};
+
+export type ConfigView = { config: Config; error: string | null; autostart: boolean; path: string };
+
 export type LunarDate = { day: number; month: number; year: number; leap: boolean };
 
 export type DayInfo = {

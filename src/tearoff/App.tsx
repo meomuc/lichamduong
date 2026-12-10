@@ -24,13 +24,13 @@ export function App() {
 
   const { info } = selection;
   const { year, month, day } = parts(date);
-  const dayColor = isSunday(date) || info.holiday ? "text-red" : "text-navy";
+  const dayColor = isSunday(date) || info.holiday ? "text-red" : "text-accent";
   const { lunar } = info;
 
   return (
     <WidgetFrame title={`Tháng ${month} · ${year}`}>
       {/* Mép gáy lịch bloc */}
-      <div className="flex h-3 shrink-0 items-center justify-around bg-red" aria-hidden>
+      <div className="flex h-3 shrink-0 items-center justify-around bg-band" aria-hidden>
         {Array.from({ length: 8 }, (_, i) => (
           <span key={i} className="size-1 rounded-full bg-paper" />
         ))}

@@ -1,0 +1,475 @@
+//! `settings.json`: nguồn cấu hình duy nhất. Mỗi thay đổi vá lên nội dung đang có
+//! trên đĩa nên phần người dùng sửa tay không bị ghi đè.
+
+use crate::storage::write_atomic;
+use serde::{Deserialize, Deserializer, Serialize};
+use serde_json::Value;
+use std::path::{Path, PathBuf};
+
+pub const WIDGET_KEYS: [&str; 3] = ["calendar", "tearoff", "reminder"];
+
+// File sửa tay có thể ghi số âm hay số lẻ: làm tròn rồi để `sanitize` kẹp,
+// thay vì từ chối cả file. Ép kiểu `as` tự chặn ở biên của kiểu đích.
+fn unsigned<'de, D: Deserializer<'de>>(d: D) -> Result<u32, D::Error> {
+    f64::deserialize(d).map(|v| v.round() as u32)
+}
+
+fn signed<'de, D: Deserializer<'de>>(d: D) -> Result<i32, D::Error> {
+    f64::deserialize(d).map(|v| v.round() as i32)
+}
+
+fn optional<'de, D: Deserializer<'de>>(d: D) -> Result<Option<u32>, D::Error> {
+    Option::<f64>::deserialize(d).map(|v| v.map(|v| v.round() as u32))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Layer {
+    Desktop,
+    Normal,
+    Top,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Theme {
+    Light,
+    Dark,
+    Glass,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct General {
+    pub snap: bool,
+    #[serde(deserialize_with = "unsigned")]
+    pub snap_distance: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Appearance {
+    pub theme: Theme,
+    pub accent: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Widget {
+    pub visible: bool,
+    pub layer: Layer,
+    pub locked: bool,
+    pub click_through: bool,
+    #[serde(deserialize_with = "unsigned")]
+    pub opacity: u32,
+    #[serde(deserialize_with = "optional")]
+    pub hover_opacity: Option<u32>,
+    #[serde(deserialize_with = "unsigned")]
+    pub scale: u32,
+    /// Pixel vật lý.
+    #[serde(deserialize_with = "signed")]
+    pub x: i32,
+    #[serde(deserialize_with = "signed")]
+    pub y: i32,
+    /// Pixel logic ở scale 100%.
+    #[serde(deserialize_with = "unsigned")]
+    pub width: u32,
+    #[serde(deserialize_with = "unsigned")]
+    pub height: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Widgets {
+    pub calendar: Widget,
+    pub tearoff: Widget,
+    pub reminder: Widget,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Config {
+    pub version: u32,
+    pub general: General,
+    pub appearance: Appearance,
+    pub widgets: Widgets,
+}
+
+impl Config {
+    pub fn widget(&self, key: &str) -> Option<&Widget> {
+        match key {
+            "calendar" => Some(&self.widgets.calendar),
+            "tearoff" => Some(&self.widgets.tearoff),
+            "reminder" => Some(&self.widgets.reminder),
+            _ => None,
+        }
+    }
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        let widget = |x, width, height| Widget {
+            visible: true,
+            layer: Layer::Normal,
+            locked: false,
+            click_through: false,
+            opacity: 100,
+            hover_opacity: None,
+            scale: 100,
+            x,
+            y: 40,
+            width,
+            height,
+        };
+        Self {
+            version: 1,
+            general: General {
+                snap: true,
+                snap_distance: 12,
+            },
+            appearance: Appearance {
+                theme: Theme::Light,
+                accent: "#1e3a8a".into(),
+            },
+            widgets: Widgets {
+                calendar: widget(40, 436, 536),
+                tearoff: widget(600, 356, 656),
+                reminder: widget(1060, 376, 576),
+            },
+        }
+    }
+}
+
+/// Đọc nội dung file (có thể thiếu trường) thành cấu hình hợp lệ.
+pub fn parse(text: &str) -> Result<Config, String> {
+    // Notepad và PowerShell 5.1 có thể thêm BOM khi lưu.
+    let text = text.trim_start_matches('\u{feff}');
+    let value: Value =
+        serde_json::from_str(text).map_err(|e| format!("settings.json sai cú pháp: {e}"))?;
+    if !value.is_object() {
+        return Err("settings.json phải là một đối tượng JSON".into());
+    }
+    apply_patch(&Config::default(), value)
+}
+
+fn merge(base: &mut Value, patch: Value) {
+    match (base, patch) {
+        (Value::Object(base), Value::Object(patch)) => {
+            for (key, value) in patch {
+                merge(base.entry(key).or_insert(Value::Null), value);
+            }
+        }
+        (base, patch) => *base = patch,
+    }
+}
+
+fn apply_patch(base: &Config, patch: Value) -> Result<Config, String> {
+    let mut value = serde_json::to_value(base).map_err(|e| e.to_string())?;
+    merge(&mut value, patch);
+    serde_json::from_value(value)
+        .map(sanitize)
+        .map_err(|e| format!("Giá trị cấu hình không hợp lệ: {e}"))
+}
+
+fn is_hex_color(text: &str) -> bool {
+    text.len() == 7 && text.starts_with('#') && text[1..].chars().all(|c| c.is_ascii_hexdigit())
+}
+
+fn sanitize_widget(w: Widget) -> Widget {
+    Widget {
+        opacity: w.opacity.clamp(10, 100),
+        hover_opacity: w.hover_opacity.map(|v| v.clamp(10, 100)),
+        scale: w.scale.clamp(75, 150),
+        width: w.width.clamp(200, 2000),
+        height: w.height.clamp(200, 2000),
+        ..w
+    }
+}
+
+fn sanitize(config: Config) -> Config {
+    let accent = if is_hex_color(&config.appearance.accent) {
+        config.appearance.accent.to_ascii_lowercase()
+    } else {
+        Config::default().appearance.accent
+    };
+    Config {
+        version: 1,
+        general: General {
+            snap_distance: config.general.snap_distance.min(48),
+            ..config.general
+        },
+        appearance: Appearance {
+            accent,
+            ..config.appearance
+        },
+        widgets: Widgets {
+            calendar: sanitize_widget(config.widgets.calendar),
+            tearoff: sanitize_widget(config.widgets.tearoff),
+            reminder: sanitize_widget(config.widgets.reminder),
+        },
+    }
+}
+
+/// `None` khi chưa có file.
+fn read(path: &Path) -> Result<Option<Config>, String> {
+    match std::fs::read(path) {
+        Ok(bytes) => parse(&String::from_utf8_lossy(&bytes)).map(Some),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(format!("Không đọc được settings.json: {e}")),
+    }
+}
+
+fn write(path: &Path, config: &Config) -> Result<(), String> {
+    let bytes = serde_json::to_vec_pretty(config).map_err(|e| e.to_string())?;
+    write_atomic(path, &bytes).map_err(|e| format!("Không lưu được settings.json: {e}"))
+}
+
+pub struct ConfigStore {
+    path: PathBuf,
+    current: Config,
+    error: Option<String>,
+}
+
+impl ConfigStore {
+    /// `initial` chỉ dùng khi chưa có file.
+    pub fn load(path: PathBuf, initial: impl FnOnce() -> Config) -> Self {
+        let (current, error) = match read(&path) {
+            Ok(Some(config)) => (config, None),
+            Ok(None) => {
+                let config = initial();
+                let error = write(&path, &config).err();
+                (config, error)
+            }
+            Err(error) => (Config::default(), Some(error)),
+        };
+        Self {
+            path,
+            current,
+            error,
+        }
+    }
+
+    fn remember<T>(&mut self, result: Result<T, String>) -> Result<T, String> {
+        self.error = result.as_ref().err().cloned();
+        result
+    }
+
+    pub fn current(&self) -> &Config {
+        &self.current
+    }
+
+    pub fn error(&self) -> Option<&str> {
+        self.error.as_deref()
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// Thay đổi luôn có hiệu lực trong bộ nhớ, kể cả khi trả lỗi vì file hỏng
+    /// hay không ghi được: người dùng vẫn phải ẩn hay mở khóa được widget.
+    pub fn update(&mut self, patch: Value) -> Result<Config, String> {
+        let (base, broken) = match read(&self.path) {
+            Ok(disk) => (disk.unwrap_or_else(|| self.current.clone()), None),
+            Err(error) => (self.current.clone(), Some(error)),
+        };
+        // Patch sai không phải lỗi của file nên không ghi vào `error`.
+        let next = apply_patch(&base, patch)?;
+        self.current = next.clone();
+        let saved = match broken {
+            Some(error) => Err(error),
+            None => write(&self.path, &next),
+        };
+        self.remember(saved)?;
+        Ok(next)
+    }
+
+    pub fn reload(&mut self) -> Result<Config, String> {
+        let disk = read(&self.path);
+        if let Some(config) = self.remember(disk)? {
+            self.current = config;
+        }
+        Ok(self.current.clone())
+    }
+}
+
+/// Dữ liệu của bản cũ: `.window-state.json` và `pinned.json`.
+pub fn migrate(
+    window_state: Option<&str>,
+    pinned: Option<&str>,
+    scale_at: impl Fn(i32, i32) -> f64,
+) -> Config {
+    let state: Value = window_state
+        .and_then(|t| serde_json::from_str(t).ok())
+        .unwrap_or_default();
+    let pinned: Vec<String> = pinned
+        .and_then(|t| serde_json::from_str(t).ok())
+        .unwrap_or_default();
+    let mut patch = serde_json::Map::new();
+    for key in WIDGET_KEYS {
+        let label = format!("widget-{key}");
+        let mut widget = serde_json::Map::new();
+        if let Some(old) = state.get(&label) {
+            for field in ["x", "y"] {
+                if let Some(v) = old.get(field).and_then(Value::as_i64) {
+                    widget.insert(field.into(), v.into());
+                }
+            }
+            // Bản cũ lưu kích thước vật lý, cấu hình mới dùng pixel logic. Mỗi
+            // màn hình có tỉ lệ riêng nên lấy theo chỗ widget đang đứng.
+            let at = |field: &str| old.get(field).and_then(Value::as_i64).unwrap_or(0) as i32;
+            let scale_factor = scale_at(at("x"), at("y"));
+            for field in ["width", "height"] {
+                if let Some(v) = old.get(field).and_then(Value::as_f64) {
+                    widget.insert(field.into(), ((v / scale_factor).round() as u64).into());
+                }
+            }
+        }
+        if pinned.contains(&label) {
+            widget.insert("layer".into(), "top".into());
+        }
+        patch.insert(key.into(), widget.into());
+    }
+    let defaults = Config::default();
+    apply_patch(&defaults, serde_json::json!({ "widgets": patch })).unwrap_or(defaults)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn store(content: Option<&str>) -> (tempfile::TempDir, ConfigStore) {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        if let Some(text) = content {
+            std::fs::write(&path, text).unwrap();
+        }
+        let store = ConfigStore::load(path, Config::default);
+        (dir, store)
+    }
+
+    fn on_disk(store: &ConfigStore) -> Config {
+        parse(&std::fs::read_to_string(store.path()).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn first_run_writes_the_defaults() {
+        let (_dir, s) = store(None);
+        assert_eq!(on_disk(&s), Config::default());
+        assert_eq!(s.error(), None);
+    }
+
+    #[test]
+    fn missing_fields_come_from_the_defaults_of_that_widget() {
+        let c = parse(r#"{"widgets":{"tearoff":{"opacity":50}}}"#).unwrap();
+        assert_eq!(c.widgets.tearoff.opacity, 50);
+        assert_eq!(c.widgets.tearoff.width, 356);
+        assert_eq!(c.widgets.calendar, Config::default().widgets.calendar);
+    }
+
+    #[test]
+    fn out_of_range_values_are_clamped() {
+        let c = parse(
+            r#"{"general":{"snapDistance":999},"appearance":{"accent":"đỏ"},
+                "widgets":{"calendar":{"opacity":0,"scale":500,"hoverOpacity":300,"width":1}}}"#,
+        )
+        .unwrap();
+        assert_eq!(c.general.snap_distance, 48);
+        assert_eq!(c.appearance.accent, "#1e3a8a");
+        let w = c.widgets.calendar;
+        assert_eq!(
+            (w.opacity, w.scale, w.hover_opacity, w.width),
+            (10, 150, Some(100), 200)
+        );
+    }
+
+    #[test]
+    fn patch_changes_only_its_fields_and_keeps_manual_edits() {
+        let (_dir, mut s) = store(None);
+        std::fs::write(s.path(), r##"{"appearance":{"accent":"#aa0000"}}"##).unwrap();
+        let c = s
+            .update(json!({"widgets":{"reminder":{"locked":true}}}))
+            .unwrap();
+        assert!(c.widgets.reminder.locked);
+        assert_eq!(c.appearance.accent, "#aa0000");
+        assert_eq!(on_disk(&s), c);
+    }
+
+    #[test]
+    fn a_patch_can_switch_hover_opacity_off() {
+        let (_dir, mut s) = store(Some(r#"{"widgets":{"calendar":{"hoverOpacity":80}}}"#));
+        let c = s
+            .update(json!({"widgets":{"calendar":{"hoverOpacity":null}}}))
+            .unwrap();
+        assert_eq!(c.widgets.calendar.hover_opacity, None);
+    }
+
+    #[test]
+    fn invalid_patches_are_rejected() {
+        let (_dir, mut s) = store(None);
+        assert!(s.update(json!({"appearance":{"theme":"neon"}})).is_err());
+        assert_eq!(on_disk(&s), Config::default());
+    }
+
+    #[test]
+    fn broken_file_is_reported_and_never_overwritten() {
+        let (_dir, mut s) = store(Some("{ hỏng"));
+        assert!(s.error().is_some());
+        assert!(s.update(json!({"general":{"snap":false}})).is_err());
+        assert!(s.reload().is_err());
+        assert_eq!(std::fs::read_to_string(s.path()).unwrap(), "{ hỏng");
+        std::fs::write(s.path(), r#"{"general":{"snap":false}}"#).unwrap();
+        assert!(!s.reload().unwrap().general.snap);
+        assert_eq!(s.error(), None);
+    }
+
+    #[test]
+    fn a_broken_file_still_lets_changes_apply_until_it_is_fixed() {
+        let (_dir, mut s) = store(Some("{ hỏng"));
+        assert!(s
+            .update(json!({"widgets":{"calendar":{"visible":false}}}))
+            .is_err());
+        assert!(!s.current().widgets.calendar.visible);
+        assert_eq!(std::fs::read_to_string(s.path()).unwrap(), "{ hỏng");
+    }
+
+    #[test]
+    fn a_byte_order_mark_is_accepted() {
+        let c = parse("\u{feff}{\"general\":{\"snap\":false}}").unwrap();
+        assert!(!c.general.snap);
+    }
+
+    #[test]
+    fn negative_and_fractional_numbers_are_clamped_not_rejected() {
+        let c = parse(
+            r#"{"general":{"snapDistance":-1},
+                "widgets":{"calendar":{"opacity":-5,"scale":80.4,"hoverOpacity":55.6,"x":10.7}}}"#,
+        )
+        .unwrap();
+        let w = c.widgets.calendar;
+        assert_eq!(c.general.snap_distance, 0);
+        assert_eq!(
+            (w.opacity, w.scale, w.hover_opacity, w.x),
+            (10, 80, Some(56), 11)
+        );
+    }
+
+    #[test]
+    fn migrates_positions_sizes_and_pins_from_the_previous_version() {
+        let state = r#"{"widget-tearoff":{"x":600,"y":50,"width":445,"height":820}}"#;
+        let c = migrate(Some(state), Some(r#"["widget-reminder"]"#), |_, _| 1.25);
+        let t = &c.widgets.tearoff;
+        assert_eq!((t.x, t.y, t.width, t.height), (600, 50, 356, 656));
+        assert_eq!(c.widgets.reminder.layer, Layer::Top);
+        assert_eq!(c.widgets.calendar, Config::default().widgets.calendar);
+        assert_eq!(migrate(Some("rác"), None, |_, _| 1.0), Config::default());
+    }
+
+    #[test]
+    fn migration_uses_the_scale_of_the_screen_each_widget_is_on() {
+        let state = r#"{"widget-tearoff":{"x":4185,"y":427,"width":356,"height":656},
+                        "widget-calendar":{"x":40,"y":40,"width":545,"height":670}}"#;
+        let c = migrate(Some(state), None, |x, _| if x >= 3440 { 1.0 } else { 1.25 });
+        let size = |w: &Widget| (w.width, w.height);
+        assert_eq!(size(&c.widgets.tearoff), (356, 656));
+        assert_eq!(size(&c.widgets.calendar), (436, 536));
+    }
+}

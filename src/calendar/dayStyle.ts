@@ -8,10 +8,10 @@ export function dayStyle(day: CalendarDay, isSelected: boolean, isToday: boolean
   const isMarked = lunar.day === 1 || lunar.day === 15;
   const isRed = isSunday(day.date) || day.holiday !== null;
   return {
-    surface: isSelected ? "border-navy bg-navy" : `hover:bg-surface active:bg-line ${isToday ? "border-gold bg-surface" : "border-transparent"}`,
-    solar: isSelected ? "text-white" : isRed ? "text-red" : "text-ink",
-    lunar: isSelected ? "text-white" : isMarked ? "font-bold text-red" : "text-muted",
-    dot: day.hasReminder ? (isSelected ? "bg-white" : "bg-gold") : "bg-transparent",
+    surface: isSelected ? "border-accent bg-accent" : `hover:bg-surface active:bg-line ${isToday ? "border-gold bg-surface" : "border-transparent"}`,
+    solar: isSelected ? "text-on-accent" : isRed ? "text-red" : "text-ink",
+    lunar: isSelected ? "text-on-accent" : isMarked ? "font-bold text-red" : "text-muted",
+    dot: day.hasReminder ? (isSelected ? "bg-on-accent" : "bg-gold") : "bg-transparent",
     label: [
       formatDate(day.date),
       `âm lịch ${lunar.day} tháng ${lunar.month}${lunar.leap ? " nhuận" : ""}`,

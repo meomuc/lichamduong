@@ -1,31 +1,59 @@
+mod behavior;
 mod commands;
+mod config;
+mod input;
 pub mod lunar;
+mod menu;
 mod reminders;
+mod settings;
+mod snap;
 mod state;
 mod storage;
 mod tray;
+mod win32;
 mod windows;
 mod worker;
 pub mod xemngay;
 
+use behavior::{Applied, Tracker};
 use commands::DetailService;
+use config::ConfigStore;
 use reminders::ReminderStore;
 use state::AppState;
+use std::path::Path;
 use std::sync::Mutex;
-use tauri::{Manager, WindowEvent};
-use tauri_plugin_window_state::StateFlags;
+use tauri::{AppHandle, Manager, WindowEvent};
+
+/// Đọc `settings.json`; lần đầu thì chuyển vị trí và ghim từ bản cũ sang.
+fn load_config(app: &AppHandle, data_dir: &Path) -> ConfigStore {
+    let scale_at = |x: i32, y: i32| {
+        // Lệch vào trong một chút để cửa sổ sát mép vẫn thuộc đúng màn hình.
+        app.monitor_from_point(f64::from(x) + 20.0, f64::from(y) + 20.0)
+            .ok()
+            .flatten()
+            .or_else(|| app.primary_monitor().ok().flatten())
+            .map_or(1.0, |m| m.scale_factor())
+    };
+    ConfigStore::load(data_dir.join("settings.json"), || {
+        let read = |name: &str| std::fs::read_to_string(data_dir.join(name)).ok();
+        config::migrate(
+            read(".window-state.json").as_deref(),
+            read("pinned.json").as_deref(),
+            scale_at,
+        )
+    })
+}
 
 pub fn run() {
     tauri::Builder::default()
         // Phải đăng ký đầu tiên: lần mở thứ hai chỉ hiện lại các widget.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            windows::show_all(app);
+            behavior::show_all(app);
         }))
-        .plugin(
-            tauri_plugin_window_state::Builder::default()
-                .with_state_flags(StateFlags::POSITION | StateFlags::SIZE)
-                .build(),
-        )
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
         .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
@@ -37,27 +65,48 @@ pub fn run() {
                 cache_dir: data_dir.join("cache"),
                 client: xemngay::http_client()?,
             });
+            app.manage(Mutex::new(load_config(app.handle(), &data_dir)));
+            app.manage(Applied::default());
+            app.manage(Tracker::default());
             // Cửa sổ chỉ được tạo sau khi state đã đăng ký, nếu không giao diện
             // có thể gọi lệnh quá sớm (`create: false` trong tauri.conf.json).
             windows::create_all(app.handle())?;
             tray::create(app)?;
-            windows::restore_pins(app.handle());
+            let config = behavior::current(app.handle());
+            behavior::apply(app.handle(), &config);
+            tray::sync(app.handle(), &config);
+            input::start(app.handle().clone());
             worker::start(app.handle().clone());
             Ok(())
         })
+        .on_menu_event(|app, event| menu::handle(app, event.id().as_ref()))
         .on_window_event(|window, event| {
-            // Đóng widget chỉ ẩn xuống khay; thoát hẳn qua menu tray.
-            if let WindowEvent::CloseRequested { api, .. } = event {
-                api.prevent_close();
-                if let Some(webview) = window.app_handle().get_webview_window(window.label()) {
-                    windows::hide(&webview);
+            let app = window.app_handle();
+            // Cửa sổ Cài đặt đóng bình thường.
+            let Some(key) = behavior::key_of(window.label()) else {
+                return;
+            };
+            match event {
+                // Đóng widget chỉ ẩn xuống khay; thoát hẳn qua menu tray.
+                WindowEvent::CloseRequested { api, .. } => {
+                    api.prevent_close();
+                    behavior::change_widget(app, key, serde_json::json!({ "visible": false }));
                 }
+                WindowEvent::Moved(_) => behavior::moved(app, window.label(), true),
+                WindowEvent::Resized(_) => behavior::moved(app, window.label(), false),
+                WindowEvent::Focused(false) => behavior::lost_focus(app, key),
+                _ => {}
             }
         })
         .invoke_handler(tauri::generate_handler![
-            windows::hide_widget,
-            windows::get_pinned,
-            windows::set_pinned,
+            settings::get_config,
+            settings::update_config,
+            settings::reload_config,
+            settings::open_config_file,
+            settings::set_autostart,
+            settings::open_settings,
+            settings::hide_widget,
+            settings::show_widget_menu,
             commands::get_selection,
             commands::select_date,
             commands::get_day_detail,

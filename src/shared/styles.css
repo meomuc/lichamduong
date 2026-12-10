@@ -9,12 +9,15 @@
   --color-surface: #f5f1e8;
   --color-line: #e5dfd2;
   --color-edge: #857d6d;
+  --color-field: #ffffff;
   --color-ink: #0f172a;
   --color-muted: #475569;
-  --color-navy: #1e3a8a;
+  --color-accent: #1e3a8a;
+  --color-on-accent: #ffffff;
   --color-gold: #8a5406;
   --color-red: #b91c1c;
   --color-green: #166534;
+  --color-band: #b91c1c;
   --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-serif: Cambria, "Times New Roman", serif;
 
@@ -37,7 +40,7 @@
 
   /* Tách widget khỏi mọi hình nền: viền tối mảnh + bóng nằm gọn trong lề 8px. */
   --shadow-*: initial;
-  --shadow-widget: 0 0 0 1px rgb(15 23 42 / 0.32), 0 2px 6px rgb(15 23 42 / 0.32);
+  --shadow-widget: 0 0 0 1px var(--widget-ring, rgb(15 23 42 / 0.32)), 0 2px 6px rgb(15 23 42 / 0.32);
 }
 
 html,
@@ -69,7 +72,7 @@ summary {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-navy);
+  outline: 2px solid var(--color-accent);
   outline-offset: 1px;
 }
 
@@ -81,7 +84,7 @@ summary {
 
 @layer components {
   .icon-btn {
-    @apply inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted hover:bg-line hover:text-ink active:bg-edge active:text-white disabled:opacity-40;
+    @apply inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted hover:bg-line hover:text-ink active:bg-edge active:text-paper disabled:opacity-40;
   }
   .btn {
     @apply inline-flex h-8 items-center justify-center gap-1 rounded-md border border-edge bg-paper px-3 font-semibold hover:bg-surface active:bg-line disabled:opacity-50;
@@ -90,10 +93,10 @@ summary {
     @apply h-6 px-2 text-meta;
   }
   .btn-primary {
-    @apply border-navy bg-navy text-white hover:bg-ink active:bg-ink;
+    @apply border-accent bg-accent text-on-accent hover:bg-ink active:bg-ink;
   }
   .field {
-    @apply h-8 w-full rounded-md border border-edge bg-white px-2 text-ink;
+    @apply h-8 w-full rounded-md border border-edge bg-field px-2 text-ink;
   }
   .skeleton {
     @apply rounded-md bg-surface;

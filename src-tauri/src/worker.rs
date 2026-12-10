@@ -7,7 +7,6 @@ use chrono::{NaiveDate, NaiveDateTime, Timelike};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_notification::NotificationExt;
-use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
 const TICK: Duration = Duration::from_secs(30);
 
@@ -95,16 +94,6 @@ pub fn start(app: AppHandle) {
             }
             notify_due(&app, now);
             std::thread::sleep(TICK);
-            // Lưu định kỳ vị trí cửa sổ, phòng khi app bị tắt đột ngột.
-            let handle = app.clone();
-            let saved = app.run_on_main_thread(move || {
-                if let Err(e) = handle.save_window_state(StateFlags::POSITION | StateFlags::SIZE) {
-                    eprintln!("không lưu được vị trí cửa sổ: {e}");
-                }
-            });
-            if let Err(e) = saved {
-                eprintln!("không lưu được vị trí cửa sổ: {e}");
-            }
         }
     });
 }

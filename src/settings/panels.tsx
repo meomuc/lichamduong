@@ -1,0 +1,172 @@
+import { FileText, RotateCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import type { Config, ConfigView, Layer, WidgetConfig, WidgetKey } from "../shared/types";
+import type { Theme } from "../shared/theme";
+import { Group, Row, Segmented, Slider, Toggle } from "./controls";
+import type { Patch } from "./latest";
+
+export const WIDGET_NAMES: { value: WidgetKey; label: string }[] = [
+  { value: "calendar", label: "Lịch tổng quan" },
+  { value: "tearoff", label: "Tờ lịch" },
+  { value: "reminder", label: "Nhắc nhở" },
+];
+
+const LAYERS: { value: Layer; label: string }[] = [
+  { value: "desktop", label: "Gắn desktop" },
+  { value: "normal", label: "Bình thường" },
+  { value: "top", label: "Trên cùng" },
+];
+
+const LAYER_HINTS: Record<Layer, string> = {
+  desktop: "Nằm dưới mọi cửa sổ và vẫn hiện khi nhấn Win+D.",
+  normal: "Xếp lớp như một cửa sổ thông thường.",
+  top: "Luôn nổi trên các cửa sổ khác.",
+};
+
+const THEMES: { value: Theme; label: string }[] = [
+  { value: "light", label: "Sáng" },
+  { value: "dark", label: "Tối" },
+  { value: "glass", label: "Trong mờ" },
+];
+
+const ACCENTS = [
+  { value: "#1e3a8a", label: "Xanh chàm" },
+  { value: "#0f766e", label: "Xanh mòng két" },
+  { value: "#166534", label: "Xanh lá" },
+  { value: "#8a5406", label: "Hổ phách" },
+  { value: "#b91c1c", label: "Đỏ son" },
+  { value: "#6d28d9", label: "Tím" },
+];
+
+type Change = (patch: Patch) => void;
+
+type GeneralProps = {
+  view: ConfigView;
+  change: Change;
+  onAutostart: (enabled: boolean) => void;
+  onOpenFile: () => void;
+  onReload: () => void;
+};
+
+export function GeneralPanel({ view, change, onAutostart, onOpenFile, onReload }: GeneralProps) {
+  const { general } = view.config;
+  return (
+    <>
+      <Group title="Hệ thống">
+        <Toggle label="Khởi động cùng Windows" checked={view.autostart} onChange={onAutostart} />
+      </Group>
+      <Group title="Căn chỉnh">
+        <Toggle label="Hít vào mép" hint="Thả widget gần mép màn hình hoặc widget khác để tự căn thẳng." checked={general.snap} onChange={(snap) => change({ general: { snap } })} />
+        {general.snap && (
+          <Slider label="Khoảng hút" value={general.snapDistance} min={4} max={48} unit="px" onChange={(snapDistance) => change({ general: { snapDistance } })} />
+        )}
+      </Group>
+      <Group title="File cấu hình">
+        <div className="px-3 py-2">
+          <p className="m-0 break-all text-meta text-muted select-text">{view.path}</p>
+          <p className="m-0 mt-1">Sửa file bằng trình soạn thảo, lưu lại rồi nhấn Nạp lại.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" className="btn" onClick={onOpenFile}>
+              <FileText size={14} aria-hidden /> Mở file cấu hình
+            </button>
+            <button type="button" className="btn" onClick={onReload}>
+              <RotateCw size={14} aria-hidden /> Nạp lại
+            </button>
+          </div>
+        </div>
+      </Group>
+    </>
+  );
+}
+
+type WidgetProps = { config: Config; selected: WidgetKey; onSelect: (key: WidgetKey) => void; change: Change };
+
+export function WidgetPanel({ config, selected, onSelect, change }: WidgetProps) {
+  const widget = config.widgets[selected];
+  const set = (patch: Partial<WidgetConfig>) => change({ widgets: { [selected]: patch } });
+  return (
+    <>
+      <div className="mb-4">
+        <Segmented label="Chọn widget" value={selected} options={WIDGET_NAMES} onChange={onSelect} />
+      </div>
+      <Group title="Cửa sổ">
+        <Toggle label="Hiển thị" checked={widget.visible} onChange={(visible) => set({ visible })} />
+        <Row label="Lớp hiển thị" hint={LAYER_HINTS[widget.layer]}>
+          <Segmented label="Lớp hiển thị" value={widget.layer} options={LAYERS} onChange={(layer) => set({ layer })} />
+        </Row>
+        <Toggle label="Khóa vị trí" hint="Không kéo hay đổi cỡ được." checked={widget.locked} onChange={(locked) => set({ locked })} />
+        <Toggle
+          label="Bấm xuyên"
+          hint="Chuột đi xuyên qua widget. Giữ Alt để thao tác; có thể tắt từ menu khay."
+          checked={widget.clickThrough}
+          onChange={(clickThrough) => set({ clickThrough })}
+        />
+      </Group>
+      <Group title="Hiển thị">
+        <Slider label="Độ đậm" hint="Càng thấp càng trong suốt." value={widget.opacity} min={10} max={100} step={5} unit="%" onChange={(opacity) => set({ opacity })} />
+        <Toggle label="Rõ lên khi di chuột vào" checked={widget.hoverOpacity !== null} onChange={(on) => set({ hoverOpacity: on ? 100 : null })} />
+        {widget.hoverOpacity !== null && (
+          <Slider label="Độ đậm khi di chuột" value={widget.hoverOpacity} min={10} max={100} step={5} unit="%" onChange={(hoverOpacity) => set({ hoverOpacity })} />
+        )}
+        <Slider label="Kích thước" value={widget.scale} min={75} max={150} step={5} unit="%" onChange={(scale) => set({ scale })} />
+      </Group>
+    </>
+  );
+}
+
+function AccentInput({ value, onCommit }: { value: string; onCommit: (accent: string) => void }) {
+  const [text, setText] = useState(value);
+  useEffect(() => setText(value), [value]);
+  const valid = /^#[0-9a-f]{6}$/i.test(text);
+  const commit = () => {
+    if (valid) onCommit(text.toLowerCase());
+  };
+  return (
+    <Row label="Mã màu riêng" hint={valid ? "Dạng #rrggbb. Màu khó đọc sẽ được tự chỉnh đậm nhạt." : "Mã màu cần đúng dạng #rrggbb."} htmlFor="accent-hex">
+      <input
+        id="accent-hex"
+        className="field w-28 font-mono"
+        value={text}
+        maxLength={7}
+        spellCheck={false}
+        aria-invalid={!valid}
+        onChange={(e) => setText(e.target.value.trim())}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === "Enter" && commit()}
+      />
+    </Row>
+  );
+}
+
+export function AppearancePanel({ config, change }: { config: Config; change: Change }) {
+  const { theme, accent } = config.appearance;
+  const set = (patch: Partial<Config["appearance"]>) => change({ appearance: patch });
+  return (
+    <>
+      <Group title="Chế độ màu">
+        <Row label="Giao diện" hint="Áp cho cả ba widget và cửa sổ này.">
+          <Segmented label="Chế độ màu" value={theme} options={THEMES} onChange={(value) => set({ theme: value })} />
+        </Row>
+      </Group>
+      <Group title="Màu nhấn">
+        <Row label="Màu có sẵn" hint="Dùng cho ngày đang chọn, nút chính và công tắc.">
+          <span className="flex flex-wrap gap-2">
+            {ACCENTS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className={`size-6 rounded-full border border-edge ${option.value === accent ? "outline-2 outline-offset-2 outline-ink" : ""}`}
+                style={{ backgroundColor: option.value }}
+                aria-label={option.label}
+                aria-pressed={option.value === accent}
+                title={option.label}
+                onClick={() => set({ accent: option.value })}
+              />
+            ))}
+          </span>
+        </Row>
+        <AccentInput value={accent} onCommit={(value) => set({ accent: value })} />
+      </Group>
+    </>
+  );
+}

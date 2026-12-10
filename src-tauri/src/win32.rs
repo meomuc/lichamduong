@@ -1,0 +1,110 @@
+//! Những lời gọi Win32 mà Tauri không bọc sẵn. Toàn bộ `unsafe` nằm ở đây.
+
+use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+    GetAsyncKeyState, VK_LBUTTON, VK_MENU, VK_RBUTTON,
+};
+use windows_sys::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    FindWindowW, GetSystemMetrics, SetWindowLongPtrW, SetWindowPos, GWLP_HWNDPARENT, HWND_BOTTOM,
+    SC_KEYMENU, SM_SWAPBUTTON, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, WM_SYSCOMMAND,
+};
+
+fn key_down(key: u16) -> bool {
+    // SAFETY: GetAsyncKeyState chỉ đọc trạng thái bàn phím, không nhận con trỏ.
+    unsafe { GetAsyncKeyState(i32::from(key)) < 0 }
+}
+
+pub fn alt_down() -> bool {
+    key_down(VK_MENU)
+}
+
+pub fn primary_button_down() -> bool {
+    // SAFETY: GetSystemMetrics không nhận con trỏ.
+    let swapped = unsafe { GetSystemMetrics(SM_SWAPBUTTON) } != 0;
+    key_down(if swapped { VK_RBUTTON } else { VK_LBUTTON })
+}
+
+/// Đặt hoặc bỏ desktop (Progman) làm chủ sở hữu của cửa sổ. Cửa sổ có chủ là
+/// desktop không bị Win+D che.
+pub fn set_desktop_owner(window: isize, owned: bool) -> Result<(), String> {
+    let owner = if owned {
+        let class: Vec<u16> = "Progman\0".encode_utf16().collect();
+        // SAFETY: `class` kết thúc bằng NUL và sống suốt lời gọi; tên cửa sổ null hợp lệ.
+        let desktop = unsafe { FindWindowW(class.as_ptr(), std::ptr::null()) };
+        if desktop.is_null() {
+            return Err("không tìm thấy cửa sổ desktop".into());
+        }
+        desktop as isize
+    } else {
+        0
+    };
+    // SAFETY: `window` là HWND của một cửa sổ đang sống do app tạo; GWLP_HWNDPARENT
+    // nhận một HWND hoặc 0, không giải tham chiếu bộ nhớ của tiến trình này.
+    unsafe { SetWindowLongPtrW(window as HWND, GWLP_HWNDPARENT, owner) };
+    Ok(())
+}
+
+/// Đẩy cửa sổ xuống dưới các ứng dụng khác, một lần. Không dùng
+/// `always_on_bottom` của Tauri: nó ép liên tục nên Win+D không nâng được lên.
+pub fn send_to_bottom(window: isize) {
+    // SAFETY: `window` là HWND đang sống của app; cờ NOMOVE/NOSIZE nên bỏ qua toạ độ.
+    unsafe {
+        SetWindowPos(
+            window as HWND,
+            HWND_BOTTOM,
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+        )
+    };
+}
+
+/// Thông điệp mở menu hệ thống bằng phím Alt.
+fn is_menu_key(message: u32, wparam: usize) -> bool {
+    message == WM_SYSCOMMAND && wparam & 0xFFF0 == SC_KEYMENU as usize
+}
+
+unsafe extern "system" fn swallow_menu_key(
+    window: HWND,
+    message: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+    _id: usize,
+    _data: usize,
+) -> LRESULT {
+    if is_menu_key(message, wparam) {
+        return 0;
+    }
+    // SAFETY: chuyển nguyên tham số Windows vừa đưa vào cho thủ tục kế tiếp.
+    unsafe { DefSubclassProc(window, message, wparam, lparam) }
+}
+
+/// Gõ Alt khi cửa sổ không khung có focus làm Windows vào vòng lặp menu hệ thống
+/// vô hình, treo cả app cho tới khi nhấn Esc. Phải gọi trên luồng của cửa sổ.
+pub fn block_alt_menu(window: isize) -> Result<(), String> {
+    // SAFETY: `window` là HWND đang sống thuộc luồng hiện tại; thủ tục thay thế là
+    // hàm tĩnh, không giữ dữ liệu cần giải phóng.
+    let installed = unsafe { SetWindowSubclass(window as HWND, Some(swallow_menu_key), 1, 0) };
+    if installed == 0 {
+        return Err("không chặn được menu Alt".into());
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use windows_sys::Win32::UI::WindowsAndMessaging::SC_CLOSE;
+
+    #[test]
+    fn only_the_alt_menu_command_is_swallowed() {
+        assert!(is_menu_key(WM_SYSCOMMAND, SC_KEYMENU as usize));
+        // 4 bit thấp do Windows dùng riêng.
+        assert!(is_menu_key(WM_SYSCOMMAND, SC_KEYMENU as usize | 0x3));
+        assert!(!is_menu_key(WM_SYSCOMMAND, SC_CLOSE as usize));
+        assert!(!is_menu_key(WM_SYSCOMMAND + 1, SC_KEYMENU as usize));
+    }
+}
