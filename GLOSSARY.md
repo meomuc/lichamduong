@@ -9,6 +9,7 @@
 | Ngày mốc | `Reminder.date`, ngày dương của lần nhắc đầu tiên |
 | Lần xảy ra | Một ngày cụ thể mà nhắc nhở lặp rơi vào; "hoàn thành" tính theo lần xảy ra |
 | Hoàng Đạo / Hắc Đạo | Ngày tốt / xấu theo `dayKind` |
+| Ngày xấu | `badDayOf`: Tam Nương (âm 3, 7, 13, 18, 22, 27) hoặc Nguyệt Kỵ (âm 5, 14, 23); khác Hắc Đạo |
 | Mùng 1, rằm | Ngày 1 và 15 âm lịch, tô đỏ trên lịch |
 | Lớp hiển thị | `Layer`: gắn desktop, bình thường, trên cùng |
 | Bấm xuyên | `clickThrough`: chuột đi xuyên qua widget, giữ Alt để thao tác |
@@ -25,4 +26,6 @@
 - **Theme** (mã: `skin`): bộ chất liệu của widget gồm màu, chữ, viền, bóng, họa tiết và bố cục tờ lịch.
 - **Chế độ màu** (mã: `appearance.theme`): Sáng, Tối, Trong mờ; mỗi theme khai báo chế độ nó hỗ trợ.
 - **Lớp họa tiết** (`overlay`): vân giấy lặp và hình chìm nằm dưới nội dung.
+- **Ấn chương** (`seal`): ấn son chữ Hán đánh dấu mùng 1, rằm, ngày bắt đầu tiết khí.
+- **Thủy Mặc** (`inkwash`), **Đạo Giáo** (`taoist`): hai theme Giai đoạn 2; Đạo Giáo chỉ có chế độ tối.
 - **Tờ lịch bloc:** bố cục tờ lịch xé gồm gáy, hai dải đỏ và ba cột đáy.

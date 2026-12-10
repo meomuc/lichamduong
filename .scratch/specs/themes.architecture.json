@@ -12,8 +12,8 @@
     { "id": "config", "type": "backend", "label": "config", "sublabel": "kiểm tra skin", "pos": [370, 140], "size": [170, 60] },
     { "id": "file", "type": "database", "label": "settings.json", "sublabel": "skin, chế độ màu", "pos": [700, 140], "size": [160, 60] },
     { "id": "engine", "type": "frontend", "label": "Theme Engine", "sublabel": "biến CSS, data-skin", "pos": [370, 320], "size": [170, 60] },
-    { "id": "registry", "type": "frontend", "label": "ThemeDefinition", "sublabel": "mỗi theme một file", "pos": [700, 320], "size": [160, 60] },
-    { "id": "widgets", "type": "frontend", "label": "Ba widget", "sublabel": "token, lớp nền, bố cục", "pos": [40, 400], "size": [170, 60] }
+    { "id": "registry", "type": "frontend", "label": "ThemeDefinition", "sublabel": "bốn theme, tranh SVG", "pos": [700, 320], "size": [160, 60] },
+    { "id": "widgets", "type": "frontend", "label": "Ba widget", "sublabel": "token, họa tiết, tờ lịch", "pos": [40, 400], "size": [170, 60] }
   ],
   "connections": [
     { "id": "settings-config", "from": "settings", "to": "config", "label": "update_config", "variant": "emphasis" },
@@ -24,7 +24,7 @@
     { "id": "engine-widgets", "from": "engine", "to": "widgets", "label": "áp token" }
   ],
   "cards": [
-    { "dot": "cyan", "title": "Mở rộng Giai đoạn 2", "items": ["Thêm file định nghĩa và tranh SVG", "Chỗ cắm phông riêng đã có"] },
+    { "dot": "cyan", "title": "Bốn theme", "items": ["Mặc định, Lịch Bloc, Thủy Mặc, Đạo Giáo", "Theme thêm: một file định nghĩa và tranh SVG"] },
     { "dot": "rose", "title": "Rủi ro", "items": ["Họa tiết làm giảm tương phản", "Đổi theme không được dời widget"] }
   ]
 }

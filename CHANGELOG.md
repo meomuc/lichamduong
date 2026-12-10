@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 ### Added
+- Lịch đánh dấu ngày xấu (Tam Nương, Nguyệt Kỵ) bằng dấu ✕ đỏ, có chú giải và tên trong chú thích khi rê chuột.
+- Mục "Ngày tốt nhất" trên tờ lịch thu gọn được, nhớ trạng thái.
+- Ngày đang chọn và hôm nay được khoanh tròn thay vì tô nền; nút thêm lịch hẹn và dòng đang chọn chỉ còn viền.
+- Hai theme mới: "Thủy Mặc Trung Hoa" (giấy tuyên, núi mực, nét cọ, ấn son ngày mùng 1, rằm, tiết khí) và "Đạo Giáo Trung Hoa" (gỗ mun, khung hồi văn, bát quái, tờ lịch có giờ cát).
 - Đa theme: chọn "Mặc định" hoặc "Lịch Bloc Hoài Niệm" bằng thẻ xem trước trong Cài đặt, hoặc chuột phải vào widget. Đổi theme không làm dời widget.
 - Theme Lịch Bloc: giấy ngà có vân, hình chìm tranh dân gian, dải đỏ gạch; tờ lịch ngày có gáy, số ngày lớn, danh ngôn và ba cột âm lịch, can chi, con giáp.
 - Đến giờ hẹn, cửa sổ báo phủ mọi màn hình và chỉ đóng khi bấm "Tắt" hoặc "Nhắc lại sau 5 phút" (tắt được trong Cài đặt).
@@ -23,6 +27,7 @@
 - Toàn bộ cài đặt nằm trong `settings.json`, sửa tay được rồi bấm Nạp lại. Vị trí và trạng thái ghim cũ được giữ.
 
 ### Fixed
+- Ấn son không còn đè nút "Ngày sau"; đường kẻ vẫn thấy khi đặt màu nền tối.
 - Lịch hẹn chưa bấm Tắt vẫn được báo lại sau khi khởi động lại ứng dụng.
 - Cửa sổ báo không còn che Task Manager, không mở chồng hai lớp; lịch đến thêm không bị phím Enter tắt nhầm.
 - Menu khay đếm đúng khi có hơn 10 lịch trong ngày; lịch tháng nhuận ghi đủ chữ "nhuận".

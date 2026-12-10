@@ -1,5 +1,23 @@
 # Devlog
 
+### [11/12/2026 - 00:27] - Task: Bỏ nền ô chọn, ô ngày tròn, ngày xấu, thu gọn ngày tốt (Cấp: M)
+* **1. Thay đổi:**
+  - Module/thư mục: `src/calendar`, `src/tearoff`, `src/reminder`, `src/shared`
+  - File tạo/sửa: `badDays.ts` (Tam Nương, Nguyệt Kỵ), `DayCell.tsx`/`dayStyle.ts` (vòng tròn, dấu ✕), `WeekView.tsx`, `YearView.tsx`, `GoodLegend.tsx`, `BestDays.tsx`, `openState.ts`
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** ngày xấu tính offline từ ngày âm (3, 7, 13, 18, 22, 27 và 5, 14, 23), vì trang tháng của xemngay chỉ liệt kê ngày tốt. Ngày vừa tốt vừa xấu hiện cả hai dấu.
+* **3. Kiểm chứng:** `npm test`: 62 passed; `npm run build` đạt; bản preview (định danh riêng): kiểm nền/vòng tròn/thu gọn 10/10, `e2e` 17/17.
+* **4. Rủi ro / cần review:** định nghĩa "ngày xấu" cần người dùng xác nhận; chế độ Năm vòng hôm nay sát số hàng trên.
+
+### [11/12/2026 - 00:27] - Task: Đa theme Giai đoạn 2: Thủy Mặc và Đạo Giáo (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src/shared/themes`, `src/shared`, `src/tearoff`, `src/settings`, `src-tauri/src`
+  - File tạo/sửa: `inkwash.ts`, `taoist.ts`, `art/*.svg`, `occasion.ts`, `OccasionSeal.tsx`, `TaoistSheet.tsx`, `lunar.rs`/`commands.rs` (`termStart`), `config.rs`, `menu.rs`
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** dùng lại Theme Engine; thêm slot `seal`, `rule.image`, `overlay.frame`, `sheet: "taoist"`. Đỏ `#c0392b` và ngọc `#2e6f65` của Đạo Giáo chỉ làm nền, chữ dùng bản sáng hơn để đạt 4.5:1.
+* **3. Kiểm chứng:** `cargo test --lib`: 92 passed; clippy sạch; bản release: kiểm chéo 4 theme x 3 widget 36/36, `e2e` 17/17, `ui` 15/15.
+* **4. Rủi ro / cần review:** `features`, `auto`, `widen` không chạy lại ở Giai đoạn 2; menu chuột phải chỉ hiện tên theme.
+
 ### [11/12/2026 - 00:08] - Task: Đa theme Giai đoạn 1 (H1-H4) và sửa lỗi sau review (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src/shared/themes`, `src/shared`, `src/tearoff`, `src/settings`, `src/alarm`, `src-tauri/src`

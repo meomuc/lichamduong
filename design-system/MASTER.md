@@ -33,6 +33,12 @@ Widget nhỏ đặt trên desktop, người dùng liếc nhanh: súc tích, yên
 ## Ngày tốt
 
 - Sao Lucide màu `gold`: đặc là ngày rất đẹp, rỗng là ngày tốt; luôn kèm chú giải một dòng và tên hạng trong nhãn.
+- Ngày xấu: dấu Lucide X màu `red` ở góc trên trái, chỉ cho ngày trong tháng đang xem; kèm chú giải và tên trong nhãn.
+
+## Đánh dấu đang chọn
+
+- Không tô nền cho ngày, dòng hay nút phụ đang chọn; dùng viền.
+- Ô ngày: vòng tròn 40px, đang chọn viền liền `accent`, hôm nay viền đứt `gold`. Dòng danh sách và tuần: viền `accent`.
 
 ## Cửa sổ Cài đặt
 
@@ -69,5 +75,8 @@ Widget nhỏ đặt trên desktop, người dùng liếc nhanh: súc tích, yên
 - Thêm theme: tạo file định nghĩa, đăng ký trong `themes/index.ts`, thêm id vào `SKINS` (`config.rs`) và tên vào `menu.rs`.
 - Mọi cặp chữ/nền đạt 4.5:1, kể cả trên hình chìm (`theme.test.ts` kiểm tự động). Hình chìm tối đa 8%.
 - **Lịch Bloc:** giấy `#EAE0C8`/`#DFD3B6`, dải `#B54434` chữ `#F7F0DF`, ngày thường `#2A4B6C`, Chủ Nhật và lễ `#A62C21`, mực `#4A3525`; chỉ có chế độ sáng. Đường chia mục dùng lớp `ruled`/`ruled-below`.
+- **Thủy Mặc:** giấy tuyên, núi mực và nét cọ SVG, ấn son; chỉ có chế độ sáng.
+- **Đạo Giáo:** gỗ mun, khung hồi văn 9-slice, thái cực bát quái (thứ tự Tiên Thiên), tờ lịch riêng; chỉ có chế độ tối.
+- Slot của theme: `seal`, `rule.image`, `overlay.frame`, `sheet`. Nền tối tự đặt thì bỏ nét cọ.
 - Cửa sổ Cài đặt giữ kiểu Mặc định, theo sáng/tối của theme đang chọn.
 - Vùng bấm tối thiểu 24px.
