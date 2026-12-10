@@ -57,7 +57,7 @@ function ReminderRow({ item, today, onEdit, onError }: ItemProps) {
   const RepeatMark = item.repeat === "lunarYearly" ? Moon : Sun;
 
   return (
-    <li className="flex items-start gap-2 border-b border-line py-2">
+    <li className="ruled flex items-start gap-2 border-b border-line py-2">
       <input
         type="checkbox"
         className="mt-0.5 size-4 shrink-0 cursor-pointer accent-accent"
@@ -126,7 +126,7 @@ function Section({ title, items, empty, today, onEdit, onError }: SectionProps) 
   const hidden = items.length - shown.length;
   return (
     <section className="pt-2">
-      <h2 className="m-0 flex items-baseline gap-2 text-body font-semibold">
+      <h2 className="ruled-below m-0 flex items-baseline gap-2 text-body font-semibold">
         {title}
         {items.length > 0 && <span className="text-meta font-normal text-muted tabular-nums">{items.length}</span>}
       </h2>
@@ -213,7 +213,7 @@ export function App() {
         </p>
       )}
 
-      <form className="flex shrink-0 flex-col gap-2 border-b border-line px-3 pt-1 pb-3" onSubmit={submit} noValidate>
+      <form className="ruled flex shrink-0 flex-col gap-2 border-b border-line px-3 pt-1 pb-3" onSubmit={submit} noValidate>
         <input ref={titleInput} className="field" aria-label="Tiêu đề sự kiện" placeholder="Thêm lịch hẹn…" maxLength={120} value={draft.title} onChange={(e) => change({ title: e.target.value })} />
         <div className="flex gap-2">
           <input

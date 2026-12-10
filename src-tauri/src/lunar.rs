@@ -22,6 +22,8 @@ pub struct DayInfo {
     pub solar_term: &'static str,
     pub lucky_hours: Vec<String>,
     pub holiday: Option<&'static str>,
+    /// 30 (tháng đủ) hoặc 29 (tháng thiếu).
+    pub lunar_month_days: u32,
 }
 
 const TIMEZONE: f64 = 7.0;
@@ -261,6 +263,17 @@ fn holiday(date: NaiveDate, lunar: LunarDate) -> Option<&'static str> {
     })
 }
 
+/// Tháng đủ khi ngày thứ 30 tính từ mùng 1 vẫn thuộc tháng đó.
+fn month_days(date: NaiveDate, lunar: LunarDate) -> u32 {
+    let thirtieth = date + chrono::Duration::days(30 - i64::from(lunar.day));
+    let end = solar_to_lunar(thirtieth);
+    if end.day == 30 && end.month == lunar.month && end.leap == lunar.leap {
+        30
+    } else {
+        29
+    }
+}
+
 pub fn day_info(date: NaiveDate) -> DayInfo {
     let jdn = julian_day(date);
     let lunar = solar_to_lunar(date);
@@ -277,6 +290,7 @@ pub fn day_info(date: NaiveDate) -> DayInfo {
         solar_term: SOLAR_TERMS[term % 24],
         lucky_hours: lucky_hours(jdn),
         holiday: holiday(date, lunar),
+        lunar_month_days: month_days(date, lunar),
     }
 }
 
@@ -295,6 +309,22 @@ mod tests {
             year,
             leap,
         }
+    }
+
+    #[test]
+    fn day_info_says_whether_the_lunar_month_is_full() {
+        // Trên tờ lịch mẫu ngày 8/8/2004: tháng Sáu âm đủ (30 ngày).
+        let sample = day_info(NaiveDate::from_ymd_opt(2004, 8, 8).unwrap());
+        assert_eq!((sample.lunar.day, sample.lunar.month), (23, 6));
+        assert_eq!(sample.lunar_month_days, 30);
+        assert_eq!(sample.day_can_chi, "Kỷ Mùi");
+        // Tháng Mười Một âm 2026 bắt đầu ngày 9/12.
+        let first = day_info(NaiveDate::from_ymd_opt(2026, 12, 9).unwrap());
+        let next = day_info(NaiveDate::from_ymd_opt(2027, 1, 7).unwrap());
+        assert_eq!(
+            first.lunar_month_days,
+            if next.lunar.day == 30 { 30 } else { 29 }
+        );
     }
 
     #[test]

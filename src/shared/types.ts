@@ -32,6 +32,8 @@ export type LunarDate = { day: number; month: number; year: number; leap: boolea
 export type DayInfo = {
   date: string;
   lunar: LunarDate;
+  /** 30 là tháng đủ, 29 là tháng thiếu. */
+  lunarMonthDays: number;
   dayCanChi: string;
   monthCanChi: string;
   yearCanChi: string;

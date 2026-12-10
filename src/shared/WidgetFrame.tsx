@@ -8,9 +8,11 @@ type Props = {
   /** Nội dung đầu widget; chuỗi sẽ thành tiêu đề kéo được. */
   title: ReactNode;
   children: ReactNode;
+  /** Đầu widget thành gáy lịch xé: tiêu đề chỉ còn cho trình đọc màn hình. */
+  binding?: boolean;
 };
 
-export function WidgetFrame({ title, children }: Props) {
+export function WidgetFrame({ title, children, binding = false }: Props) {
   const { key, widget, hovered } = useWidgetConfig();
   const [error, setError] = useState("");
 
@@ -46,8 +48,20 @@ export function WidgetFrame({ title, children }: Props) {
         data-auto-height={isAuto || undefined}
         className={`widget-card flex flex-col overflow-hidden rounded-lg bg-paper shadow-widget ${isAuto ? "max-h-full" : "h-full"}`}
       >
-        <header data-tauri-drag-region={drag} className={`widget-header flex h-10 shrink-0 items-center gap-1 border-b border-line bg-header pr-2 pl-3 ${drag ? "cursor-move" : ""}`}>
-          {typeof title === "string" ? (
+        <header
+          data-tauri-drag-region={drag}
+          className={`${binding ? "widget-binding bg-surface" : "widget-header border-b border-line bg-header"} flex h-10 shrink-0 items-center gap-1 pr-2 pl-3 ${drag ? "cursor-move" : ""}`}
+        >
+          {binding ? (
+            <>
+              <h1 className="sr-only">{title}</h1>
+              {/* Ghim bấm gáy; không nhận chuột để cả thanh vẫn kéo được. */}
+              <div aria-hidden className="pointer-events-none flex flex-1 justify-center gap-12 pl-14">
+                <span className="h-1 w-8 rounded-full bg-edge" />
+                <span className="h-1 w-8 rounded-full bg-edge" />
+              </div>
+            </>
+          ) : typeof title === "string" ? (
             <h1 data-tauri-drag-region={drag} className="m-0 min-w-0 flex-1 truncate font-serif text-title font-bold">
               {title}
             </h1>

@@ -65,7 +65,7 @@ function useCalendarDays(start: string, end: string) {
 function DaySummary({ info, good }: { info: DayInfo; good?: GoodDay }) {
   const { lunar } = info;
   return (
-    <footer className="shrink-0 border-t border-line bg-surface px-3 py-2 text-meta">
+    <footer className="ruled shrink-0 border-t border-line bg-surface px-3 py-2 text-meta">
       <p className="m-0 text-body font-semibold">
         {formatDate(info.date)} · Âm {lunar.day}/{lunar.month}
         {lunar.leap ? " (nhuận)" : ""} {info.yearCanChi}

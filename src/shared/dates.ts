@@ -35,7 +35,7 @@ export function addMonths(iso: IsoDate, months: number): IsoDate {
 }
 
 /** 0 = Chủ Nhật. */
-function weekdayIndex(iso: IsoDate): number {
+export function weekdayIndex(iso: IsoDate): number {
   const { year, month, day } = parts(iso);
   return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
 }

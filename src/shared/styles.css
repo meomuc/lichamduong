@@ -29,6 +29,7 @@
   --font-serif: Cambria, "Times New Roman", serif;
   --font-display: Cambria, "Times New Roman", serif;
   --font-condensed: "Segoe UI", sans-serif;
+  --font-han: "KaiTi", "SimSun", "Microsoft YaHei", serif;
 
   --text-*: initial;
   --text-meta: calc(11px * var(--font-scale, 1));
@@ -41,6 +42,10 @@
   --text-day--line-height: calc(20px * var(--font-scale, 1));
   --text-display: calc(96px * var(--font-scale, 1));
   --text-display--line-height: calc(100px * var(--font-scale, 1));
+  --text-bloc-day: calc(136px * var(--font-scale, 1));
+  --text-bloc-day--line-height: calc(136px * var(--font-scale, 1));
+  --text-bloc-lunar: calc(34px * var(--font-scale, 1));
+  --text-bloc-lunar--line-height: calc(40px * var(--font-scale, 1));
 
   --radius-*: initial;
   --radius-sm: 4px;
@@ -129,6 +134,22 @@ summary {
   --color-line: rgb(0 0 0 / 0.18);
   --color-edge: var(--color-on-header);
   color: var(--color-on-header);
+}
+
+/* Theme có dải tiêu đề kẻ các đường chia mục bằng màu dải. */
+[data-header="band"] .ruled {
+  border-color: var(--color-band);
+}
+
+[data-header="band"] .ruled-below {
+  border-bottom: 1px solid var(--color-band);
+}
+
+/* Gáy tờ lịch xé: dải kẹp đổ bóng nhẹ xuống tờ giấy. */
+.widget-binding {
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 3px 5px rgb(60 35 15 / 0.35);
 }
 
 /* Thanh cuộn mảnh, hợp với widget nhỏ. */

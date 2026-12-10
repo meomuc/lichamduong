@@ -14,7 +14,7 @@ export type GridProps = {
 
 export function WeekdayHeader() {
   return (
-    <div className="grid shrink-0 grid-cols-7 text-center text-meta font-semibold text-muted">
+    <div className="ruled-below grid shrink-0 grid-cols-7 text-center text-meta font-semibold text-muted">
       {WEEKDAY_SHORT.map((name) => (
         <span key={name} className={name === "CN" ? "text-red" : undefined}>
           {name}
