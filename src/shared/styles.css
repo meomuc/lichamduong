@@ -79,6 +79,11 @@ textarea {
   user-select: text;
 }
 
+/* Hàng thu gọn đủ cao 24px để bấm. */
+summary {
+  padding-block: 2px;
+}
+
 button:not(:disabled),
 select,
 summary {

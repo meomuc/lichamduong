@@ -22,7 +22,9 @@ export function BlocSheet({ info, onSelect }: Props) {
       <div className={`${BAND} py-1 text-title`}>
         <span>{text.solarMonth}</span>
         <span className="flex h-[2.4em] w-[6em] items-center justify-center bg-on-band text-body text-band [clip-path:polygon(50%_0,100%_50%,50%_100%,0_50%)]">{year}</span>
-        <span className="text-right">{text.englishMonth}</span>
+        <span lang="en" className="text-right">
+          {text.englishMonth}
+        </span>
       </div>
 
       <div className="flex items-center justify-between px-1">
@@ -38,7 +40,9 @@ export function BlocSheet({ info, onSelect }: Props) {
       <div className={`${BAND} py-1 text-title`}>
         <span>{text.weekday}</span>
         <Flower size={18} aria-hidden />
-        <span className="text-right">{text.englishWeekday}</span>
+        <span lang="en" className="text-right">
+          {text.englishWeekday}
+        </span>
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] mb-2 border-b-2 border-band">
