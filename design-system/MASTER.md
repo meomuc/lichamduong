@@ -24,6 +24,16 @@ Widget nhỏ đặt trên desktop, người dùng liếc nhanh: súc tích, yên
 - Màu nhấn người dùng nhập được kéo đậm/nhạt tới khi đạt 4.5:1 trên `paper` và `surface`.
 - Mọi màu chữ đạt 4.5:1 ở cả ba chế độ (kiểm bằng `src/shared/theme.test.ts`).
 
+## Màu riêng của widget
+
+- Người dùng chọn màu nền: cả bảng màu suy ra từ nền (sáng hay tối theo màu chữ nổi hơn); mọi màu chữ vẫn đạt 4.5:1, viền ô ≥ 3:1.
+- Màu chữ riêng thay `ink`, chữ phụ là bản nhạt của nó; không đủ tương phản thì tự chỉnh và Cài đặt báo rõ.
+- Trong mờ giữ nền đục 90% nếu vẫn đọc được trên mọi hình nền, ngược lại để đục.
+
+## Ngày tốt
+
+- Sao Lucide màu `gold`: đặc là ngày rất đẹp, rỗng là ngày tốt; luôn kèm chú giải một dòng và tên hạng trong nhãn.
+
 ## Cửa sổ Cài đặt
 
 - Cửa sổ có thanh tiêu đề hệ thống, tối thiểu 640×440; không đặt nút cài đặt trên mặt widget.
@@ -36,10 +46,11 @@ Widget nhỏ đặt trên desktop, người dùng liếc nhanh: súc tích, yên
 
 - Heading, số ngày: `Cambria, "Times New Roman", serif`.
 - Body: `"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif`.
-- Thang: `meta` 11, `body` 13, `title` 15, `day` 17, `display` 96. Không dùng chữ dưới 11px.
+- Thang: `meta` 11, `body` 13, `title` 15, `day` 17, `display` 96. Không dùng chữ dưới 11px ở 100%. Cỡ chữ riêng của widget nhân cả thang qua `--font-scale`.
 
 ## Bố cục
 
+- Chiều cao theo nội dung: thân widget giữ cỡ tự nhiên (biến thể `auto-height:` cho lưới và khung chờ), chạm đáy màn hình thì cuộn.
 - Spacing bội số 4px.
 - Bo góc: widget `lg` 12px, nút và ô `md` 8px, dấu nhỏ `sm` 4px.
 - Cửa sổ chừa lề trong suốt 8px; thẻ widget dùng `shadow-widget` (viền tối 1px + bóng) để tách khỏi hình nền.

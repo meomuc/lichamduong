@@ -64,7 +64,7 @@ export function ColorSetting({ label, hint, value, options, onChange }: ColorSet
   const id = useId();
   return (
     <Row label={label} hint={hint} htmlFor={id}>
-      <span className="flex flex-wrap items-center justify-end gap-2">
+      <span className="flex w-full flex-wrap items-center gap-2">
         <button type="button" className={`btn btn-sm ${value === null ? "btn-primary" : ""}`} aria-pressed={value === null} onClick={() => onChange(null)}>
           Theo theme
         </button>

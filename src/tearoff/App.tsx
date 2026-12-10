@@ -35,7 +35,7 @@ export function App() {
   const { lunar } = info;
   // Nút làm mới tải lại phần đang hiển thị.
   const reload = isOpen ? refresh : good.refresh;
-  const isReloading = isOpen ? isRefreshing : good.state === "loading";
+  const isReloading = isOpen ? isRefreshing : good.isPending;
 
   return (
     <WidgetFrame title={`Tháng ${month} · ${year}`}>

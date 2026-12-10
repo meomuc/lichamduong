@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 ### Added
+- Mỗi widget chỉnh được cỡ chữ (85-130%), màu chữ và màu nền; có nút áp cho cả ba. Màu khó đọc được tự chỉnh đậm nhạt.
+- Chiều cao widget tự khớp nội dung (tắt được trong Cài đặt nếu muốn kéo tay).
+- Lịch tuần/tháng đánh dấu sao ngày tốt trong tháng theo xemngay.com.
+- Khi thu mục Phong thủy, tờ lịch liệt kê các ngày tốt nhất tháng; bấm một ngày để chọn.
+- Nút và kiểu lặp trong widget nhắc nhở dùng biểu tượng, rê chuột để xem tên.
 - Mục Phong thủy trên tờ lịch thu gọn được.
 - Cửa sổ Cài đặt (mở từ biểu tượng khay hoặc chuột phải vào widget) với ba nhóm: Chung, Từng widget, Giao diện.
 - Mỗi widget chọn được: gắn desktop (vẫn hiện khi nhấn Win+D), bình thường hoặc luôn trên cùng; khóa vị trí; bấm xuyên (giữ Alt để thao tác).

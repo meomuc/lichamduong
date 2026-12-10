@@ -7,9 +7,9 @@
 
 ## 2. Tech Stack & Architecture
 - Tauri v2, Rust (`chrono`, `reqwest`, `scraper`), React 19, TypeScript, Tailwind v4, Lucide, Vite.
-- `src-tauri/src/`: `lunar`, `xemngay/`, `reminders`, `worker`, `commands`, `state`, `storage`, `windows`, `tray`, `config`, `behavior`, `input`, `snap`, `menu`, `settings`, `win32`.
+- `src-tauri/src/`: `lunar`, `xemngay/` (trang ngày và trang ngày tốt tháng), `reminders`, `worker`, `commands`, `state`, `storage`, `windows`, `tray`, `config`, `behavior`, `input`, `snap`, `menu`, `settings`, `win32`.
 - `src/`: `shared/`, `calendar/`, `tearoff/`, `reminder/`, `settings/`.
-- Sơ đồ: `.scratch/specs/lunar-widget-architecture.html`, `.scratch/specs/settings-architecture.html`.
+- Sơ đồ: `.scratch/specs/lunar-widget-architecture.html`, `.scratch/specs/settings-architecture.html`, `.scratch/specs/personalize-architecture.html`.
 
 ## 3. Phased Roadmap
 ### Phase 1 - MVP
@@ -19,14 +19,18 @@
 ### Phase 2 - Expansion
 - [x] Hệ thống cài đặt: cửa sổ Cài đặt, `settings.json`, lớp cửa sổ, khóa, bấm xuyên, hít mép, giao diện Tối/Trong mờ
 - [x] Tự khởi động cùng Windows
+- [x] Cá nhân hóa: cỡ chữ, màu, chiều cao theo nội dung, đánh dấu ngày tốt, icon nhắc nhở
 - [ ] Sao lưu / xuất nhắc nhở
 ### Phase 3 - Optimization
 - [ ] Test giao diện tự động trong repo, ký số bộ cài
 
 ## 4. Current Active Focus
-Phase 2: chờ người dùng nghiệm thu hệ thống cài đặt.
+Phase 2: P1-P7 (cá nhân hóa, ngày tốt) xong, chờ nghiệm thu. Kế tiếp: duyệt đặc tả báo lịch hẹn và khay thao tác nhanh.
 
 ## 5. Progress Log
+* [10/12/2026 - 23:12] | Phase: Expansion | Status: hoàn thành P1-P7
+  - Hoàn thành: ngày tốt trong tháng, chỉnh chữ và nền, chiều cao theo nội dung, icon nhắc nhở; đã kiểm trên bản release.
+  - Tiếp theo: người dùng nghiệm thu; đặc tả báo lịch hẹn bắt buộc tắt.
 * [10/12/2026 - 12:46] | Phase: Expansion | Status: hoàn thành S1-S9
   - Hoàn thành: hệ thống cài đặt và cửa sổ Cài đặt, đã kiểm trên bản release.
   - Tiếp theo: người dùng nghiệm thu.

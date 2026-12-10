@@ -225,6 +225,19 @@ fn refit(window: &WebviewWindow, widget: &Widget, css: f64) -> tauri::Result<()>
     fit_window(window, zoom, width, css)
 }
 
+/// Chỉ đổi cỡ khi lệch thật, để sự kiện `Resized` do chính nó không lặp mãi.
+fn refit_if_off(window: &WebviewWindow, widget: &Widget, css: f64) -> tauri::Result<()> {
+    let zoom = f64::from(widget.scale) / 100.0;
+    let Some(wanted) = fitted_height(css, zoom, room_below(window, zoom)?) else {
+        return Ok(());
+    };
+    let current = f64::from(window.inner_size()?.height);
+    if (current - wanted * window.scale_factor()?).abs() <= 1.5 {
+        return Ok(());
+    }
+    refit(window, widget, css)
+}
+
 /// Giao diện báo nội dung cao `css` pixel.
 pub fn fit(app: &AppHandle, key: &'static str, css: f64) -> Result<(), String> {
     if !css.is_finite() || css <= 0.0 {
@@ -457,8 +470,9 @@ fn save_geometry(app: &AppHandle, key: &'static str, dragged: bool) -> Result<()
     if dragged && config.general.snap {
         snap_window(&window, key, &config).map_err(error)?;
     }
-    if let Some(css) = content_height(app, key).filter(|_| dragged && widget.auto_height) {
-        refit(&window, widget, css).map_err(error)?;
+    // Kéo, đổi độ phân giải hay rút màn hình đều đổi khoảng còn lại tới đáy.
+    if let Some(css) = content_height(app, key).filter(|_| widget.auto_height) {
+        refit_if_off(&window, widget, css).map_err(error)?;
     }
     let position = window.outer_position().map_err(error)?;
     let size = window.inner_size().map_err(error)?;

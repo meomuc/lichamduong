@@ -1,5 +1,14 @@
 # Devlog
 
+### [10/12/2026 - 23:30] - Task: Cá nhân hóa widget và ngày tốt trong tháng, P1-P7 (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src-tauri/src`, `src/shared`, `src/calendar`, `src/tearoff`, `src/reminder`, `src/settings`, tài liệu
+  - File tạo/sửa: `xemngay/month.rs` (trang ngày tốt tháng), `config.rs` (fontScale, textColor, background, autoHeight), `behavior.rs` (chiều cao theo nội dung), `theme.ts` (suy bảng màu từ nền), `useFitHeight.ts`, `useGoodDays.ts`, `settings/colors.tsx`
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** đo phần thân nằm trong vùng cuộn nên đổi cỡ cửa sổ không làm số đo đổi (tránh vòng lặp); khóa chiều cao bằng min=max; mọi màu chữ suy ra đạt 4.5:1.
+* **3. Kiểm chứng:** `cargo test --lib`: 68 passed (+2 test trang thật); clippy sạch; `npm test`: 37 passed; bản release: chiều cao 38/38, đầu-cuối 17/17, cài đặt 29/29, cửa sổ Cài đặt 15/15, đổi bề ngang 6/6. Review: 1 MEDIUM + 2 LOW, đã sửa.
+* **4. Rủi ro / cần review:** xemngay.com đổi HTML thì mất đánh dấu ngày tốt; chưa thử đổi độ phân giải hay rút màn hình khi chiều cao tự động.
+
 ### [10/12/2026 - 13:46] - Task: Thu gọn mục Phong thủy trên tờ lịch (Cấp: S)
 * **1. Thay đổi:**
   - Module/thư mục: `src/tearoff`

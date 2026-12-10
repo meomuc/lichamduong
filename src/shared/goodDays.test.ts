@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { indexByDate, monthKey, monthsOf, statusOf, tierOf, type GoodDay } from "./goodDays";
+import { indexByDate, isPending, monthKey, monthsOf, statusOf, tierOf, type GoodDay } from "./goodDays";
 
 const day = (date: string, rating = "Hoàn hảo"): GoodDay => ({ date, rating, lunar: "1/1", canChi: "", duty: "", kind: "", goodStars: "", badStars: "" });
 
@@ -18,6 +18,11 @@ describe("good days", () => {
     const store = { "2026-12": { days: [day("2026-12-17")] }, "2027-01": { days: [day("2027-01-05")] } };
     expect([...indexByDate(store, ["2026-12"]).keys()]).toEqual(["2026-12-17"]);
     expect(indexByDate(store, ["2026-12", "2027-01"]).get("2027-01-05")?.rating).toBe("Hoàn hảo");
+  });
+
+  it("knows a request is still running even when old days are shown", () => {
+    expect(isPending({ "2026-12": { days: [], pending: true } }, ["2026-12"])).toBe(true);
+    expect(isPending({ "2026-12": { days: [] }, "2027-01": { pending: true } }, ["2026-12"])).toBe(false);
   });
 
   it("reports loading until every month answered, then the first error", () => {
