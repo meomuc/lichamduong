@@ -1,11 +1,11 @@
 //! Menu khay và menu chuột phải của widget.
 
-use crate::behavior;
 use crate::config::WIDGET_KEYS;
-use crate::settings;
+use crate::{behavior, commands, settings, tray};
 use serde_json::{json, Map, Value};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
-use tauri::{AppHandle, Manager, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
+use tauri_plugin_autostart::ManagerExt;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Action<'a> {
@@ -15,6 +15,10 @@ pub enum Action<'a> {
     Hide(&'a str),
     DisableClickThrough,
     ShowAll,
+    HideAll,
+    OpenAgenda,
+    NewAppointment,
+    ToggleAutostart,
     Quit,
 }
 
@@ -25,6 +29,12 @@ pub fn parse_action(id: &str) -> Option<Action<'_>> {
     match parts {
         [Some("tray"), Some("quit"), None] => Some(Action::Quit),
         [Some("tray"), Some("show-all"), None] => Some(Action::ShowAll),
+        [Some("tray"), Some("hide-all"), None] => Some(Action::HideAll),
+        [Some("tray"), Some("next"), None] | [Some("tray"), Some("today"), Some(_)] => {
+            Some(Action::OpenAgenda)
+        }
+        [Some("tray"), Some("new"), None] => Some(Action::NewAppointment),
+        [Some("tray"), Some("autostart"), None] => Some(Action::ToggleAutostart),
         [Some("tray"), Some("settings"), None] => Some(Action::Settings(None)),
         [Some("tray"), Some("click-through-off"), None] => Some(Action::DisableClickThrough),
         [Some("tray"), Some("toggle"), Some(key)] if widget(key) => {
@@ -44,6 +54,7 @@ pub fn handle(app: &AppHandle, id: &str) {
     let Some(action) = parse_action(id) else {
         return;
     };
+    tray::invalidate(app);
     let config = behavior::current(app);
     match action {
         Action::Settings(widget) => settings::open(app, widget),
@@ -68,7 +79,44 @@ pub fn handle(app: &AppHandle, id: &str) {
             }
         }
         Action::ShowAll => behavior::show_all(app),
-        Action::Quit => app.exit(0),
+        Action::HideAll => {
+            let hidden: Map<String, Value> = WIDGET_KEYS
+                .iter()
+                .map(|key| (key.to_string(), json!({ "visible": false })))
+                .collect();
+            if let Err(e) = behavior::change(app, json!({ "widgets": hidden })) {
+                eprintln!("không ẩn được widget: {e}");
+            }
+        }
+        Action::OpenAgenda => open_agenda(app),
+        Action::NewAppointment => {
+            open_agenda(app);
+            if let Err(e) = commands::apply_selection(app, chrono::Local::now().date_naive()) {
+                eprintln!("không chọn được hôm nay: {e}");
+            }
+            if let Err(e) = app.emit_to(behavior::label("reminder"), "new-appointment", ()) {
+                eprintln!("new-appointment: {e}");
+            }
+        }
+        Action::ToggleAutostart => {
+            let enabled = app.autolaunch().is_enabled().unwrap_or(false);
+            if let Err(e) = settings::set_autostart(app.clone(), !enabled) {
+                eprintln!("{e}");
+            }
+        }
+        Action::Quit => return app.exit(0),
+    }
+    tray::refresh(app);
+}
+
+/// Hiện widget lịch hẹn và đưa lên trước.
+fn open_agenda(app: &AppHandle) {
+    behavior::change_widget(app, "reminder", json!({ "visible": true }));
+    if let Some(window) = behavior::window(app, "reminder") {
+        let shown = window.unminimize().and_then(|()| window.set_focus());
+        if let Err(e) = shown {
+            eprintln!("không mở được widget lịch hẹn: {e}");
+        }
     }
 }
 
@@ -116,6 +164,18 @@ mod tests {
         assert_eq!(
             parse_action("ctx:reminder:hide"),
             Some(Action::Hide("reminder"))
+        );
+    }
+
+    #[test]
+    fn quick_actions_map_to_actions() {
+        assert_eq!(parse_action("tray:new"), Some(Action::NewAppointment));
+        assert_eq!(parse_action("tray:next"), Some(Action::OpenAgenda));
+        assert_eq!(parse_action("tray:today:3"), Some(Action::OpenAgenda));
+        assert_eq!(parse_action("tray:hide-all"), Some(Action::HideAll));
+        assert_eq!(
+            parse_action("tray:autostart"),
+            Some(Action::ToggleAutostart)
         );
     }
 

@@ -178,7 +178,11 @@ pub fn get_agenda(reminders: State<'_, Reminders>) -> Result<Agenda, String> {
 }
 
 fn changed(app: &AppHandle) -> Result<(), String> {
-    app.emit("reminders-changed", ()).map_err(|e| e.to_string())
+    {
+        crate::tray::refresh(app);
+        app.emit("reminders-changed", ())
+    }
+    .map_err(|e| e.to_string())
 }
 
 #[tauri::command]

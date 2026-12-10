@@ -65,6 +65,7 @@ pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<bool, String> {
         launcher.disable()
     };
     result.map_err(|e| format!("Không đổi được khởi động cùng Windows: {e}"))?;
+    crate::tray::refresh(&app);
     launcher.is_enabled().map_err(|e| e.to_string())
 }
 

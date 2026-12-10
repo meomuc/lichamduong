@@ -308,7 +308,7 @@ pub fn apply(app: &AppHandle, config: &Config) {
 /// Áp cấu hình mới rồi báo cho khay và giao diện.
 fn publish(app: &AppHandle, config: &Config) {
     apply(app, config);
-    tray::sync(app, config);
+    tray::refresh(app);
     if let Err(e) = app.emit("config-changed", config) {
         eprintln!("config-changed: {e}");
     }

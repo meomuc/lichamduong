@@ -77,7 +77,6 @@ pub fn run() {
             tray::create(app)?;
             let config = behavior::current(app.handle());
             behavior::apply(app.handle(), &config);
-            tray::sync(app.handle(), &config);
             input::start(app.handle().clone());
             worker::start(app.handle().clone());
             Ok(())

@@ -4,7 +4,7 @@ use crate::alarm::{self, AlarmItem};
 use crate::commands::{self, lock, Reminders, Selected};
 use crate::lunar::solar_to_lunar;
 use crate::reminders::{parse_time, Reminder};
-use crate::behavior;
+use crate::{behavior, tray};
 use chrono::{NaiveDate, NaiveDateTime, Timelike};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
@@ -99,6 +99,8 @@ pub fn start(app: AppHandle) {
                 current_day = now.date();
             }
             notify_due(&app, now);
+            // Giờ trôi qua thì "hẹn kế tiếp" cũng đổi.
+            tray::refresh(&app);
             std::thread::sleep(TICK);
         }
     });

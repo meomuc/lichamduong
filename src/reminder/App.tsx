@@ -1,10 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
 import { Bell, Check, Moon, Pencil, Plus, Sun, Trash2, Undo2, X } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatDate, weekdayName } from "../shared/dates";
 import { ErrorNote } from "../shared/ErrorNote";
 import type { Agenda, ReminderItem } from "../shared/types";
-import { useRemindersVersion, useSelection } from "../shared/useSelection";
+import { useRemindersVersion, useSelection, useTauriEvent } from "../shared/useSelection";
 import { WidgetFrame } from "../shared/WidgetFrame";
 import { REPEAT_LABELS, WARNING_OPTIONS, draftAfterDateChange, draftFor, dueLabel, emptyDraft, normalizeTime, toInput, validateDraft, type Draft } from "./form";
 import { RepeatPicker } from "./RepeatPicker";
@@ -166,6 +166,13 @@ export function App() {
 
   const change = (patch: Partial<Draft>) => setDraft((old) => ({ ...old, ...patch }));
 
+  // "Thêm lịch hẹn…" từ menu khay.
+  const titleInput = useRef<HTMLInputElement>(null);
+  useTauriEvent("new-appointment", () => {
+    setDraft(emptyDraft);
+    titleInput.current?.focus();
+  });
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const invalid = validateDraft(draft);
@@ -207,7 +214,7 @@ export function App() {
       )}
 
       <form className="flex shrink-0 flex-col gap-2 border-b border-line px-3 pt-1 pb-3" onSubmit={submit} noValidate>
-        <input className="field" aria-label="Tiêu đề sự kiện" placeholder="Thêm lịch hẹn…" maxLength={120} value={draft.title} onChange={(e) => change({ title: e.target.value })} />
+        <input ref={titleInput} className="field" aria-label="Tiêu đề sự kiện" placeholder="Thêm lịch hẹn…" maxLength={120} value={draft.title} onChange={(e) => change({ title: e.target.value })} />
         <div className="flex gap-2">
           <input
             className="field w-16 shrink-0 tabular-nums"
