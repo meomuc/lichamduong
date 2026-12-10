@@ -69,37 +69,88 @@ export function contrast(foreground: string, background: string, wallpaper = "#f
   return (high + 0.05) / (low + 0.05);
 }
 
-/** Kéo màu nhấn về đen (nền sáng) hoặc trắng (nền tối) cho tới khi đọc được. */
-function readable(accent: string, theme: Theme): string {
-  const { paper, surface } = PALETTES[theme];
-  const target = theme === "dark" ? 255 : 0;
-  const [r, g, b] = parse(accent);
-  for (let step = 0; step <= 20; step++) {
-    const mix = (v: number) => v + (target - v) * (step / 20);
-    const color = hex([mix(r), mix(g), mix(b), 1]);
-    const passes = [paper, surface].every((bg) => ["#000000", "#ffffff"].every((wall) => contrast(color, bg, wall) >= 4.5));
-    if (passes) return color;
-  }
-  return theme === "dark" ? "#ffffff" : "#000000";
+/** Màu riêng của một widget; `null` là theo theme. */
+export type Custom = { background: string | null; textColor: string | null };
+
+const NO_CUSTOM: Custom = { background: null, textColor: null };
+
+const BLACK = "#000000";
+const WHITE = "#ffffff";
+const WALLPAPERS = [BLACK, WHITE];
+
+function mix(from: string, to: string, amount: number): string {
+  const a = parse(from);
+  const b = parse(to);
+  return hex([0, 1, 2, 3].map((i) => a[i] + (b[i] - a[i]) * amount) as Rgba);
 }
 
-export function tokens(theme: Theme, accent: string): Record<string, string> {
-  const colors = {
-    ...PALETTES[theme],
-    accent: readable(accent, theme),
-    "on-accent": theme === "dark" ? PALETTES.dark.paper : "#ffffff",
-  };
+const passes = (color: string, backgrounds: string[], min: number): boolean =>
+  backgrounds.every((bg) => WALLPAPERS.every((wall) => contrast(color, bg, wall) >= min));
+
+/** Kéo màu về `pole` (đen trên nền sáng, trắng trên nền tối) cho tới khi đọc được. */
+function readable(color: string, backgrounds: string[], pole: string, min = 4.5): string {
+  for (let step = 0; step <= 20; step++) {
+    const candidate = mix(color, pole, step / 20);
+    if (passes(candidate, backgrounds, min)) return candidate;
+  }
+  return pole;
+}
+
+/** Nền tối khi chữ trắng nổi hơn chữ đen trên màu đó. */
+export function isDark(theme: Theme, background: string | null = null): boolean {
+  return background ? contrast(WHITE, background) > contrast(BLACK, background) : theme === "dark";
+}
+
+const translucent = (color: string, alpha: number): string => {
+  const [r, g, b] = parse(color);
+  return `rgb(${r} ${g} ${b} / ${alpha})`;
+};
+
+/** Suy cả bảng màu từ màu nền người dùng chọn. */
+function fromBackground(theme: Theme, background: string) {
+  const dark = isDark(theme, background);
+  const base = dark ? PALETTES.dark : LIGHT;
+  const pole = dark ? WHITE : BLACK;
+  const away = dark ? BLACK : WHITE;
+  // Vùng phụ ngả về phía chữ; nếu thế làm chữ khó đọc thì ngả ngược lại.
+  const toward = mix(background, pole, 0.05);
+  const surface = contrast(pole, toward) >= 4.5 ? toward : mix(background, away, 0.05);
+  const solid = { paper: background, surface, field: mix(background, away, 0.5) };
+  const glass = { paper: translucent(solid.paper, 0.9), surface: translucent(solid.surface, 0.94), field: translucent(solid.field, 0.94) };
+  // Nền lưng chừng không chịu được độ trong mờ thì để đục.
+  const panels = theme === "glass" && passes(pole, [glass.paper, glass.surface], 4.5) ? glass : solid;
+  return { ...base, ...panels, line: mix(background, pole, 0.14), edge: readable(mix(background, pole, 0.5), [panels.paper, panels.surface], pole, 3) };
+}
+
+export function tokens(theme: Theme, accent: string, custom: Custom = NO_CUSTOM): Record<string, string> {
+  const { background, textColor } = custom;
+  const dark = isDark(theme, background);
+  const pole = dark ? WHITE : BLACK;
+  const base = background ? fromBackground(theme, background) : PALETTES[theme];
+  const panels = [base.paper, base.surface];
+  const fit = (color: string) => readable(color, panels, pole);
+  const ink = textColor ? fit(textColor) : background ? fit(base.ink) : base.ink;
+  const adjusted = background
+    ? { gold: fit(base.gold), red: fit(base.red), green: fit(base.green), muted: fit(base.muted) }
+    : {};
+  // Chữ phụ đi theo màu chữ đã chọn, nhạt hơn một bậc.
+  const muted = textColor ? { muted: fit(mix(ink, base.paper, 0.25)) } : {};
+  const fitted = fit(accent);
+  const onAccent = background
+    ? contrast(WHITE, fitted) >= contrast(BLACK, fitted) ? WHITE : BLACK
+    : dark ? PALETTES.dark.paper : WHITE;
+  const colors = { ...base, ...adjusted, ...muted, ink, accent: fitted, "on-accent": onAccent };
   return {
     ...Object.fromEntries(Object.entries(colors).map(([name, value]) => [`--color-${name}`, value])),
     // Viền widget phải tách được khỏi hình nền cùng tông.
-    "--widget-ring": theme === "dark" ? "rgb(255 255 255 / 0.28)" : "rgb(15 23 42 / 0.32)",
+    "--widget-ring": dark ? "rgb(255 255 255 / 0.28)" : "rgb(15 23 42 / 0.32)",
   };
 }
 
-export function applyTheme(theme: Theme, accent: string): void {
+export function applyTheme(theme: Theme, accent: string, custom: Custom = NO_CUSTOM): void {
   const root = document.documentElement;
-  for (const [name, value] of Object.entries(tokens(theme, accent))) {
+  for (const [name, value] of Object.entries(tokens(theme, accent, custom))) {
     root.style.setProperty(name, value);
   }
-  root.style.colorScheme = theme === "dark" ? "dark" : "light";
+  root.style.colorScheme = isDark(theme, custom.background) ? "dark" : "light";
 }

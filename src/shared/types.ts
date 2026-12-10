@@ -12,6 +12,9 @@ export type WidgetConfig = {
   opacity: number;
   hoverOpacity: number | null;
   scale: number;
+  fontScale: number;
+  textColor: string | null;
+  background: string | null;
 };
 
 export type Config = {

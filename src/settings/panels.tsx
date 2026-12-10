@@ -1,7 +1,7 @@
-import { FileText, RotateCw } from "lucide-react";
-import { useEffect, useState } from "react";
+import { CopyCheck, FileText, RotateCw } from "lucide-react";
 import type { Config, ConfigView, Layer, WidgetConfig, WidgetKey } from "../shared/types";
-import type { Theme } from "../shared/theme";
+import { tokens, type Theme } from "../shared/theme";
+import { ColorSetting, HexInput, Swatches } from "./colors";
 import { Group, Row, Segmented, Slider, Toggle } from "./controls";
 import type { Patch } from "./latest";
 
@@ -36,6 +36,22 @@ const ACCENTS = [
   { value: "#8a5406", label: "Hổ phách" },
   { value: "#b91c1c", label: "Đỏ son" },
   { value: "#6d28d9", label: "Tím" },
+];
+
+const BACKGROUNDS = [
+  { value: "#fce7f3", label: "Hồng phấn" },
+  { value: "#fef3c7", label: "Vàng kem" },
+  { value: "#dcfce7", label: "Xanh bạc hà" },
+  { value: "#dbeafe", label: "Xanh da trời" },
+  { value: "#172554", label: "Xanh đêm" },
+  { value: "#1f2937", label: "Than chì" },
+];
+
+const TEXT_COLORS = [
+  { value: "#0f172a", label: "Đen mực" },
+  { value: "#ffffff", label: "Trắng" },
+  { value: "#1e3a8a", label: "Xanh chàm" },
+  { value: "#78350f", label: "Nâu" },
 ];
 
 type Change = (patch: Patch) => void;
@@ -84,6 +100,13 @@ type WidgetProps = { config: Config; selected: WidgetKey; onSelect: (key: Widget
 export function WidgetPanel({ config, selected, onSelect, change }: WidgetProps) {
   const widget = config.widgets[selected];
   const set = (patch: Partial<WidgetConfig>) => change({ widgets: { [selected]: patch } });
+  const { fontScale, textColor, background } = widget;
+  const { theme, accent } = config.appearance;
+  const adjusted = textColor !== null && tokens(theme, accent, { background, textColor })["--color-ink"] !== textColor;
+  const applyToAll = () => {
+    const look = { fontScale, textColor, background };
+    change({ widgets: { calendar: look, tearoff: look, reminder: look } });
+  };
   return (
     <>
       <div className="mb-4">
@@ -108,33 +131,25 @@ export function WidgetPanel({ config, selected, onSelect, change }: WidgetProps)
         {widget.hoverOpacity !== null && (
           <Slider label="Độ đậm khi di chuột" value={widget.hoverOpacity} min={10} max={100} step={5} unit="%" onChange={(hoverOpacity) => set({ hoverOpacity })} />
         )}
-        <Slider label="Kích thước" value={widget.scale} min={75} max={150} step={5} unit="%" onChange={(scale) => set({ scale })} />
+        <Slider label="Kích thước" hint="Phóng to hay thu nhỏ toàn bộ widget." value={widget.scale} min={75} max={150} step={5} unit="%" onChange={(scale) => set({ scale })} />
+      </Group>
+      <Group title="Chữ và nền">
+        <Slider label="Cỡ chữ" hint="Chỉ đổi chữ, giữ nguyên khung." value={fontScale} min={85} max={130} step={5} unit="%" onChange={(value) => set({ fontScale: value })} />
+        <ColorSetting
+          label="Màu chữ"
+          hint={adjusted ? "Màu này khó đọc trên nền hiện tại nên widget đã tự chỉnh đậm nhạt." : undefined}
+          value={textColor}
+          options={TEXT_COLORS}
+          onChange={(value) => set({ textColor: value })}
+        />
+        <ColorSetting label="Màu nền" value={background} options={BACKGROUNDS} onChange={(value) => set({ background: value })} />
+        <div className="flex justify-end px-3 py-2">
+          <button type="button" className="btn" onClick={applyToAll}>
+            <CopyCheck size={14} aria-hidden /> Áp cho cả ba widget
+          </button>
+        </div>
       </Group>
     </>
-  );
-}
-
-function AccentInput({ value, onCommit }: { value: string; onCommit: (accent: string) => void }) {
-  const [text, setText] = useState(value);
-  useEffect(() => setText(value), [value]);
-  const valid = /^#[0-9a-f]{6}$/i.test(text);
-  const commit = () => {
-    if (valid) onCommit(text.toLowerCase());
-  };
-  return (
-    <Row label="Mã màu riêng" hint={valid ? "Dạng #rrggbb. Màu khó đọc sẽ được tự chỉnh đậm nhạt." : "Mã màu cần đúng dạng #rrggbb."} htmlFor="accent-hex">
-      <input
-        id="accent-hex"
-        className="field w-28 font-mono"
-        value={text}
-        maxLength={7}
-        spellCheck={false}
-        aria-invalid={!valid}
-        onChange={(e) => setText(e.target.value.trim())}
-        onBlur={commit}
-        onKeyDown={(e) => e.key === "Enter" && commit()}
-      />
-    </Row>
   );
 }
 
@@ -150,22 +165,11 @@ export function AppearancePanel({ config, change }: { config: Config; change: Ch
       </Group>
       <Group title="Màu nhấn">
         <Row label="Màu có sẵn" hint="Dùng cho ngày đang chọn, nút chính và công tắc.">
-          <span className="flex flex-wrap gap-2">
-            {ACCENTS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                className={`size-6 rounded-full border border-edge ${option.value === accent ? "outline-2 outline-offset-2 outline-ink" : ""}`}
-                style={{ backgroundColor: option.value }}
-                aria-label={option.label}
-                aria-pressed={option.value === accent}
-                title={option.label}
-                onClick={() => set({ accent: option.value })}
-              />
-            ))}
-          </span>
+          <Swatches options={ACCENTS} value={accent} onPick={(value) => set({ accent: value })} />
         </Row>
-        <AccentInput value={accent} onCommit={(value) => set({ accent: value })} />
+        <Row label="Mã màu riêng" hint="Dạng #rrggbb. Màu khó đọc sẽ được tự chỉnh đậm nhạt." htmlFor="accent-hex">
+          <HexInput id="accent-hex" value={accent} onCommit={(value) => set({ accent: value })} />
+        </Row>
       </Group>
     </>
   );

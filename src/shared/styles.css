@@ -22,16 +22,16 @@
   --font-serif: Cambria, "Times New Roman", serif;
 
   --text-*: initial;
-  --text-meta: 11px;
-  --text-meta--line-height: 16px;
-  --text-body: 13px;
-  --text-body--line-height: 20px;
-  --text-title: 15px;
-  --text-title--line-height: 20px;
-  --text-day: 17px;
-  --text-day--line-height: 20px;
-  --text-display: 96px;
-  --text-display--line-height: 100px;
+  --text-meta: calc(11px * var(--font-scale, 1));
+  --text-meta--line-height: calc(16px * var(--font-scale, 1));
+  --text-body: calc(13px * var(--font-scale, 1));
+  --text-body--line-height: calc(20px * var(--font-scale, 1));
+  --text-title: calc(15px * var(--font-scale, 1));
+  --text-title--line-height: calc(20px * var(--font-scale, 1));
+  --text-day: calc(17px * var(--font-scale, 1));
+  --text-day--line-height: calc(20px * var(--font-scale, 1));
+  --text-display: calc(96px * var(--font-scale, 1));
+  --text-display--line-height: calc(100px * var(--font-scale, 1));
 
   --radius-*: initial;
   --radius-sm: 4px;

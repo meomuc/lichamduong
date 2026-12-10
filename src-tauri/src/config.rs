@@ -65,6 +65,12 @@ pub struct Widget {
     pub hover_opacity: Option<u32>,
     #[serde(deserialize_with = "unsigned")]
     pub scale: u32,
+    /// Phần trăm cỡ chữ, độc lập với `scale`.
+    #[serde(deserialize_with = "unsigned")]
+    pub font_scale: u32,
+    /// `#rrggbb`; `None` là theo theme.
+    pub text_color: Option<String>,
+    pub background: Option<String>,
     /// Pixel vật lý.
     #[serde(deserialize_with = "signed")]
     pub x: i32,
@@ -113,6 +119,9 @@ impl Default for Config {
             opacity: 100,
             hover_opacity: None,
             scale: 100,
+            font_scale: 100,
+            text_color: None,
+            background: None,
             x,
             y: 40,
             width,
@@ -172,8 +181,16 @@ fn is_hex_color(text: &str) -> bool {
     text.len() == 7 && text.starts_with('#') && text[1..].chars().all(|c| c.is_ascii_hexdigit())
 }
 
+fn hex_color(text: Option<String>) -> Option<String> {
+    text.filter(|t| is_hex_color(t))
+        .map(|t| t.to_ascii_lowercase())
+}
+
 fn sanitize_widget(w: Widget) -> Widget {
     Widget {
+        font_scale: w.font_scale.clamp(85, 130),
+        text_color: hex_color(w.text_color),
+        background: hex_color(w.background),
         opacity: w.opacity.clamp(10, 100),
         hover_opacity: w.hover_opacity.map(|v| v.clamp(10, 100)),
         scale: w.scale.clamp(75, 150),
@@ -429,6 +446,27 @@ mod tests {
             .is_err());
         assert!(!s.current().widgets.calendar.visible);
         assert_eq!(std::fs::read_to_string(s.path()).unwrap(), "{ hỏng");
+    }
+
+    #[test]
+    fn font_and_colors_are_validated_and_default_to_the_theme() {
+        let d = Config::default().widgets.calendar;
+        assert_eq!(
+            (d.font_scale, d.text_color, d.background),
+            (100, None, None)
+        );
+        let c = parse(
+            r##"{"widgets":{"calendar":{"fontScale":300,"textColor":"#AABBCC","background":"red"},
+                           "tearoff":{"fontScale":10,"background":"#112233"}}}"##,
+        )
+        .unwrap();
+        let calendar = c.widgets.calendar;
+        assert_eq!(calendar.font_scale, 130);
+        assert_eq!(calendar.text_color.as_deref(), Some("#aabbcc"));
+        assert_eq!(calendar.background, None);
+        let tearoff = c.widgets.tearoff;
+        assert_eq!(tearoff.font_scale, 85);
+        assert_eq!(tearoff.background.as_deref(), Some("#112233"));
     }
 
     #[test]
