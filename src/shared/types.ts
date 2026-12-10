@@ -1,4 +1,5 @@
 import type { Theme } from "./theme";
+import type { SkinId } from "./themes";
 
 /** Kiểu dữ liệu trả về từ backend Rust. */
 export type WidgetKey = "calendar" | "tearoff" | "reminder";
@@ -20,7 +21,7 @@ export type WidgetConfig = {
 
 export type Config = {
   general: { snap: boolean; snapDistance: number; blockingAlarm: boolean };
-  appearance: { theme: Theme; accent: string };
+  appearance: { theme: Theme; accent: string; skin: SkinId };
   widgets: Record<WidgetKey, WidgetConfig>;
 };
 

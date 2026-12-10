@@ -1,46 +1,9 @@
-/** Bảng màu theo theme và màu nhấn, đặt đè lên token trong styles.css. */
-export type Theme = "light" | "dark" | "glass";
+/** Theme Engine: biến định nghĩa theme và màu riêng của widget thành biến CSS. */
+import { THEMES, getTheme, type Mode, type Palette, type SkinId, type ThemeDefinition } from "./themes";
+
+export type Theme = Mode;
 
 type Rgba = [number, number, number, number];
-
-const LIGHT = {
-  paper: "#fffdf8",
-  surface: "#f5f1e8",
-  line: "#e5dfd2",
-  edge: "#857d6d",
-  field: "#ffffff",
-  ink: "#0f172a",
-  muted: "#475569",
-  gold: "#8a5406",
-  red: "#b91c1c",
-  green: "#166534",
-  /** Dải gáy tờ lịch (chỉ trang trí). */
-  band: "#b91c1c",
-};
-
-const PALETTES: Record<Theme, typeof LIGHT> = {
-  light: LIGHT,
-  dark: {
-    paper: "#16181d",
-    surface: "#1f232b",
-    line: "#333945",
-    edge: "#8b93a3",
-    field: "#101216",
-    ink: "#eef1f6",
-    muted: "#b4bccb",
-    gold: "#e0a94a",
-    red: "#ff8a80",
-    green: "#6fd08c",
-    band: "#8f2d2d",
-  },
-  // Trong mờ nhưng đủ đục để chữ vẫn đạt 4.5:1 trên mọi hình nền.
-  glass: {
-    ...LIGHT,
-    paper: "rgb(255 253 248 / 0.9)",
-    surface: "rgb(245 241 232 / 0.94)",
-    field: "rgb(255 255 255 / 0.94)",
-  },
-};
 
 function parse(color: string): Rgba {
   if (color.startsWith("#")) {
@@ -96,9 +59,18 @@ function readable(color: string, backgrounds: string[], pole: string, min = 4.5)
   return pole;
 }
 
+/** Màu giấy tại chỗ có hình chìm đè lên. */
+export const tint = (color: string, ink: string, amount: number): string => mix(color, ink, amount);
+
+function resolve(mode: Mode, skinId: string): { skin: ThemeDefinition; mode: Mode; palette: Palette } {
+  const skin = getTheme(skinId);
+  const active = skin.modes.includes(mode) ? mode : skin.modes[0];
+  return { skin, mode: active, palette: skin.palettes[active]! };
+}
+
 /** Nền tối khi chữ trắng nổi hơn chữ đen trên màu đó. */
-export function isDark(theme: Theme, background: string | null = null): boolean {
-  return background ? contrast(WHITE, background) > contrast(BLACK, background) : theme === "dark";
+export function isDark(theme: Theme, background: string | null = null, skin: string = "modern"): boolean {
+  return background ? contrast(WHITE, background) > contrast(BLACK, background) : resolve(theme, skin).mode === "dark";
 }
 
 const translucent = (color: string, alpha: number): string => {
@@ -106,10 +78,17 @@ const translucent = (color: string, alpha: number): string => {
   return `rgb(${r} ${g} ${b} / ${alpha})`;
 };
 
+/** Những nền mà chữ có thể nằm lên, kể cả phần giấy có hình chìm. */
+function panelsOf(skin: ThemeDefinition, paper: string, surface: string): string[] {
+  const mark = skin.overlay.watermark;
+  return mark ? [paper, surface, tint(paper, mark.ink, mark.opacity)] : [paper, surface];
+}
+
 /** Suy cả bảng màu từ màu nền người dùng chọn. */
-function fromBackground(theme: Theme, background: string) {
-  const dark = isDark(theme, background);
-  const base = dark ? PALETTES.dark : LIGHT;
+function fromBackground(skin: ThemeDefinition, mode: Mode, background: string): Palette {
+  const dark = isDark(mode, background);
+  const own = skin.palettes.light!;
+  const base = dark ? (skin.palettes.dark ?? THEMES.modern.palettes.dark!) : own;
   const pole = dark ? WHITE : BLACK;
   const away = dark ? BLACK : WHITE;
   // Vùng phụ ngả về phía chữ; nếu thế làm chữ khó đọc thì ngả ngược lại.
@@ -118,16 +97,20 @@ function fromBackground(theme: Theme, background: string) {
   const solid = { paper: background, surface, field: mix(background, away, 0.5) };
   const glass = { paper: translucent(solid.paper, 0.9), surface: translucent(solid.surface, 0.94), field: translucent(solid.field, 0.94) };
   // Nền lưng chừng không chịu được độ trong mờ thì để đục.
-  const panels = theme === "glass" && passes(pole, [glass.paper, glass.surface], 4.5) ? glass : solid;
-  return { ...base, ...panels, line: mix(background, pole, 0.14), edge: readable(mix(background, pole, 0.5), [panels.paper, panels.surface], pole, 3) };
+  const panels = mode === "glass" && passes(pole, [glass.paper, glass.surface], 4.5) ? glass : solid;
+  // Dải màu là nét riêng của theme nên giữ nguyên trên mọi nền.
+  const identity = skin.header === "band" ? { header: own.header, "on-header": own["on-header"], band: own.band, "on-band": own["on-band"] } : {};
+  const edge = readable(mix(background, pole, 0.5), [panels.paper, panels.surface], pole, 3);
+  return { ...base, ...panels, ...identity, line: mix(background, pole, 0.14), edge };
 }
 
-export function tokens(theme: Theme, accent: string, custom: Custom = NO_CUSTOM): Record<string, string> {
+export function tokens(theme: Theme, accent: string, custom: Custom = NO_CUSTOM, skinId: string = "modern"): Record<string, string> {
   const { background, textColor } = custom;
-  const dark = isDark(theme, background);
+  const { skin, mode, palette } = resolve(theme, skinId);
+  const dark = isDark(mode, background, skin.id);
   const pole = dark ? WHITE : BLACK;
-  const base = background ? fromBackground(theme, background) : PALETTES[theme];
-  const panels = [base.paper, base.surface];
+  const base = background ? fromBackground(skin, mode, background) : palette;
+  const panels = panelsOf(skin, base.paper, base.surface);
   const fit = (color: string) => readable(color, panels, pole);
   const ink = textColor ? fit(textColor) : background ? fit(base.ink) : base.ink;
   const adjusted = background
@@ -135,11 +118,13 @@ export function tokens(theme: Theme, accent: string, custom: Custom = NO_CUSTOM)
     : {};
   // Chữ phụ đi theo màu chữ đã chọn, nhạt hơn một bậc.
   const muted = textColor ? { muted: fit(mix(ink, base.paper, 0.25)) } : {};
-  const fitted = fit(accent);
+  const wanted = skin.accent === "user" ? accent : skin.accent;
+  const fitted = fit(wanted);
   const onAccent = background
     ? contrast(WHITE, fitted) >= contrast(BLACK, fitted) ? WHITE : BLACK
-    : dark ? PALETTES.dark.paper : WHITE;
-  const colors = { ...base, ...adjusted, ...muted, ink, accent: fitted, "on-accent": onAccent };
+    : dark ? base.paper : WHITE;
+  const header = skin.header === "band" ? {} : { header: base.surface, "on-header": ink };
+  const colors = { ...base, ...adjusted, ...muted, ...header, ink, accent: fitted, "on-accent": onAccent, solar: fit(base.solar ?? wanted) };
   return {
     ...Object.fromEntries(Object.entries(colors).map(([name, value]) => [`--color-${name}`, value])),
     // Viền widget phải tách được khỏi hình nền cùng tông.
@@ -147,10 +132,46 @@ export function tokens(theme: Theme, accent: string, custom: Custom = NO_CUSTOM)
   };
 }
 
-export function applyTheme(theme: Theme, accent: string, custom: Custom = NO_CUSTOM): void {
+const loadedFaces = new Set<string>();
+
+function loadFaces(skin: ThemeDefinition): void {
+  for (const face of skin.fonts.faces ?? []) {
+    if (loadedFaces.has(face.url)) continue;
+    loadedFaces.add(face.url);
+    new FontFace(face.family, `url("${face.url}")`, { weight: face.weight ?? "normal" }).load().then(
+      (loaded) => document.fonts.add(loaded),
+      () => loadedFaces.delete(face.url),
+    );
+  }
+}
+
+/** Mọi thứ không phải màu: phông, bo góc, bóng, lớp nền. */
+function shape(skin: ThemeDefinition): Record<string, string> {
+  const { fonts, radius, overlay } = skin;
+  const image = (url?: string) => (url ? `url("${url}")` : "none");
+  return {
+    "--font-sans": fonts.sans,
+    "--font-serif": fonts.serif,
+    "--font-display": fonts.display,
+    "--font-condensed": fonts.condensed,
+    "--radius-sm": radius.sm,
+    "--radius-md": radius.md,
+    "--radius-lg": radius.lg,
+    "--widget-shadow": skin.shadow,
+    "--paper-texture": image(overlay.texture),
+    "--watermark": image(overlay.watermark?.image),
+    "--watermark-opacity": String(overlay.watermark?.opacity ?? 0),
+  };
+}
+
+export function applyTheme(theme: Theme, accent: string, custom: Custom = NO_CUSTOM, skinId: SkinId | string = "modern"): void {
   const root = document.documentElement;
-  for (const [name, value] of Object.entries(tokens(theme, accent, custom))) {
+  const skin = getTheme(skinId);
+  for (const [name, value] of Object.entries({ ...shape(skin), ...tokens(theme, accent, custom, skin.id) })) {
     root.style.setProperty(name, value);
   }
-  root.style.colorScheme = isDark(theme, custom.background) ? "dark" : "light";
+  root.dataset.skin = skin.id;
+  root.dataset.header = skin.header;
+  root.style.colorScheme = isDark(theme, custom.background, skin.id) ? "dark" : "light";
+  loadFaces(skin);
 }

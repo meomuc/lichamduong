@@ -1,0 +1,68 @@
+/** Chế độ màu (độc lập với theme). */
+export type Mode = "light" | "dark" | "glass";
+
+export type SkinId = "modern" | "bloc" | "inkwash" | "taoist";
+
+/** Màu của một theme ở một chế độ; mỗi khóa thành biến `--color-<khóa>`. */
+export type Palette = {
+  paper: string;
+  surface: string;
+  line: string;
+  edge: string;
+  field: string;
+  ink: string;
+  muted: string;
+  gold: string;
+  red: string;
+  green: string;
+  /** Dải trang trí và chữ trên dải. */
+  band: string;
+  "on-band": string;
+  /** Thanh tiêu đề widget và chữ trên đó. */
+  header: string;
+  "on-header": string;
+  /** Số ngày dương lớn của ngày thường; bỏ trống thì dùng màu nhấn. */
+  solar?: string;
+};
+
+/** Lớp nền họa tiết nằm dưới nội dung widget. */
+export type Overlay = {
+  /** Ảnh lặp làm vân giấy (URL hoặc data URI). */
+  texture?: string;
+  /** Hình chìm phủ cả thẻ; `ink` là màu nét đậm nhất, dùng để kiểm tương phản. */
+  watermark?: { image: string; ink: string; opacity: number };
+};
+
+/** Phông riêng đi kèm theme (cho Giai đoạn 2). */
+export type FontFaceSource = { family: string; url: string; weight?: string };
+
+export type Fonts = {
+  sans: string;
+  serif: string;
+  /** Số ngày lớn. */
+  display: string;
+  /** Chữ trên dải tiêu đề. */
+  condensed: string;
+  faces?: FontFaceSource[];
+};
+
+export type ThemeDefinition = {
+  id: SkinId;
+  name: string;
+  description: string;
+  /** `false`: đã chừa chỗ, chưa chọn được. */
+  available: boolean;
+  /** Chế độ màu hỗ trợ, cái đầu là mặc định. */
+  modes: Mode[];
+  palettes: Partial<Record<Mode, Palette>>;
+  /** `"user"`: theo màu nhấn người dùng chọn; ngược lại là màu cố định. */
+  accent: string;
+  fonts: Fonts;
+  radius: { sm: string; md: string; lg: string };
+  shadow: string;
+  /** `band`: thanh tiêu đề là dải màu, điều khiển trên đó đổi theo. */
+  header: "plain" | "band";
+  overlay: Overlay;
+  /** Bố cục tờ lịch ngày. */
+  sheet: "classic" | "bloc";
+};

@@ -6,6 +6,9 @@ use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
+/// Theme chọn được, cái đầu là mặc định; theme mới phải thêm vào đây.
+pub const SKINS: [&str; 2] = ["modern", "bloc"];
+
 pub const WIDGET_KEYS: [&str; 3] = ["calendar", "tearoff", "reminder"];
 
 // File sửa tay có thể ghi số âm hay số lẻ: làm tròn rồi để `sanitize` kẹp,
@@ -52,6 +55,8 @@ pub struct General {
 pub struct Appearance {
     pub theme: Theme,
     pub accent: String,
+    /// Bộ theme (xem `src/shared/themes`).
+    pub skin: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -142,6 +147,7 @@ impl Default for Config {
             appearance: Appearance {
                 theme: Theme::Light,
                 accent: "#1e3a8a".into(),
+                skin: SKINS[0].into(),
             },
             widgets: Widgets {
                 calendar: widget(40, 436, 536),
@@ -220,7 +226,12 @@ fn sanitize(config: Config) -> Config {
         },
         appearance: Appearance {
             accent,
-            ..config.appearance
+            skin: if SKINS.contains(&config.appearance.skin.as_str()) {
+                config.appearance.skin
+            } else {
+                SKINS[0].into()
+            },
+            theme: config.appearance.theme,
         },
         widgets: Widgets {
             calendar: sanitize_widget(config.widgets.calendar),
@@ -488,6 +499,20 @@ mod tests {
         assert!(Config::default().general.blocking_alarm);
         let c = parse(r#"{"general":{"blockingAlarm":false}}"#).unwrap();
         assert!(!c.general.blocking_alarm);
+    }
+
+    #[test]
+    fn only_finished_themes_can_be_chosen() {
+        assert_eq!(Config::default().appearance.skin, "modern");
+        let skin = |name: &str| {
+            parse(&format!(r#"{{"appearance":{{"skin":"{name}"}}}}"#))
+                .unwrap()
+                .appearance
+                .skin
+        };
+        assert_eq!(skin("bloc"), "bloc");
+        assert_eq!(skin("taoist"), "modern");
+        assert_eq!(skin("../x"), "modern");
     }
 
     #[test]

@@ -44,9 +44,9 @@ export function WidgetFrame({ title, children }: Props) {
       <div
         ref={card}
         data-auto-height={isAuto || undefined}
-        className={`flex flex-col overflow-hidden rounded-lg bg-paper shadow-widget ${isAuto ? "max-h-full" : "h-full"}`}
+        className={`widget-card flex flex-col overflow-hidden rounded-lg bg-paper shadow-widget ${isAuto ? "max-h-full" : "h-full"}`}
       >
-        <header data-tauri-drag-region={drag} className={`flex h-10 shrink-0 items-center gap-1 border-b border-line bg-surface pr-2 pl-3 ${drag ? "cursor-move" : ""}`}>
+        <header data-tauri-drag-region={drag} className={`widget-header flex h-10 shrink-0 items-center gap-1 border-b border-line bg-header pr-2 pl-3 ${drag ? "cursor-move" : ""}`}>
           {typeof title === "string" ? (
             <h1 data-tauri-drag-region={drag} className="m-0 min-w-0 flex-1 truncate font-serif text-title font-bold">
               {title}

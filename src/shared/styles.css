@@ -21,8 +21,14 @@
   --color-red: #b91c1c;
   --color-green: #166534;
   --color-band: #b91c1c;
+  --color-on-band: #ffffff;
+  --color-header: #f5f1e8;
+  --color-on-header: #0f172a;
+  --color-solar: #1e3a8a;
   --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-serif: Cambria, "Times New Roman", serif;
+  --font-display: Cambria, "Times New Roman", serif;
+  --font-condensed: "Segoe UI", sans-serif;
 
   --text-*: initial;
   --text-meta: calc(11px * var(--font-scale, 1));
@@ -43,7 +49,7 @@
 
   /* Tách widget khỏi mọi hình nền: viền tối mảnh + bóng nằm gọn trong lề 8px. */
   --shadow-*: initial;
-  --shadow-widget: 0 0 0 1px var(--widget-ring, rgb(15 23 42 / 0.32)), 0 2px 6px rgb(15 23 42 / 0.32);
+  --shadow-widget: var(--widget-shadow, 0 0 0 1px rgb(15 23 42 / 0.32), 0 2px 6px rgb(15 23 42 / 0.32));
 }
 
 html,
@@ -95,6 +101,34 @@ summary {
     outline: 2px solid transparent;
     outline-offset: 16px;
   }
+}
+
+/* Lớp nền họa tiết của theme: vân giấy lặp và hình chìm, nằm dưới nội dung. */
+.widget-card {
+  position: relative;
+  isolation: isolate;
+  background-image: var(--paper-texture, none);
+}
+
+.widget-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--watermark, none) center / cover no-repeat;
+  opacity: var(--watermark-opacity, 0);
+}
+
+/* Theme có dải tiêu đề: điều khiển trên dải lấy màu chữ của dải. */
+[data-header="band"] .widget-header {
+  --color-ink: var(--color-on-header);
+  --color-muted: var(--color-on-header);
+  --color-accent: var(--color-on-header);
+  --color-on-accent: var(--color-header);
+  --color-line: rgb(0 0 0 / 0.18);
+  --color-edge: var(--color-on-header);
+  color: var(--color-on-header);
 }
 
 /* Thanh cuộn mảnh, hợp với widget nhỏ. */

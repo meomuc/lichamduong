@@ -22,7 +22,7 @@ function useAlarm() {
     invoke<AlarmItem[]>("get_alarm").then(setItems, () => {});
     invoke<ConfigView>("get_config").then(
       // Cửa sổ báo cần đọc rõ nên không dùng chế độ trong mờ.
-      ({ config }) => applyTheme(config.appearance.theme === "glass" ? "light" : config.appearance.theme, config.appearance.accent),
+      ({ config: { appearance } }) => applyTheme(appearance.theme === "glass" ? "light" : appearance.theme, appearance.accent, undefined, appearance.skin),
       () => {},
     );
   }, []);

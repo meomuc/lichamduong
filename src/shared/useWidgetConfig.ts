@@ -26,12 +26,12 @@ export function useWidgetConfig(): { key: WidgetKey; widget: WidgetConfig | null
     };
   }, []);
 
-  const { theme, accent } = config?.appearance ?? {};
+  const { theme, accent, skin } = config?.appearance ?? {};
   const widget = config?.widgets[key] ?? null;
   const { background = null, textColor = null, fontScale = 100 } = widget ?? {};
   useEffect(() => {
-    if (theme && accent) applyTheme(theme, accent, { background, textColor });
-  }, [theme, accent, background, textColor]);
+    if (theme && accent) applyTheme(theme, accent, { background, textColor }, skin);
+  }, [theme, accent, skin, background, textColor]);
 
   useEffect(() => {
     document.documentElement.style.setProperty("--font-scale", String(fontScale / 100));

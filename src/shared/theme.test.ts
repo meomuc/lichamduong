@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { contrast, tokens, type Theme } from "./theme";
+import { contrast, tokens, type Theme, tint } from "./theme";
+import { THEMES } from "./themes";
 
 const themes: Theme[] = ["light", "dark", "glass"];
 const accents = ["#1e3a8a", "#ffff00", "#000000", "#ffffff", "#808080", "#ff0000", "#00ffcc"];
@@ -65,5 +66,41 @@ describe("custom background and text color", () => {
 
   it("keeps a light background translucent in glass mode", () => {
     expect(tokens("glass", "#1e3a8a", { background: "#fce7f3", textColor: null })["--color-paper"]).toBe("rgb(252 231 243 / 0.9)");
+  });
+});
+
+describe("themes", () => {
+  const backgrounds = [null, "#fce7f3", "#172554", "#808080"];
+  const text = ["ink", "muted", "gold", "red", "green", "accent", "solar"];
+
+  it.each(Object.values(THEMES).filter((t) => t.available))("$id stays readable in every mode", (skin) => {
+    for (const mode of skin.modes) {
+      for (const background of backgrounds) {
+        const t = tokens(mode, "#1e3a8a", { background, textColor: null }, skin.id);
+        const paper = t["--color-paper"];
+        for (const wallpaper of wallpapers) {
+          // Chữ nằm trên cả vùng có hình chìm.
+          const printed = skin.overlay.watermark ? tint(paper, skin.overlay.watermark.ink, skin.overlay.watermark.opacity) : paper;
+          for (const surface of [paper, t["--color-surface"], printed]) {
+            for (const name of text) {
+              expect(contrast(t[`--color-${name}`], surface, wallpaper), `${skin.id}/${mode}/${background} ${name}`).toBeGreaterThanOrEqual(4.5);
+            }
+          }
+          expect(contrast(t["--color-on-header"], t["--color-header"], wallpaper), `${skin.id}/${mode} header`).toBeGreaterThanOrEqual(4.5);
+        }
+        expect(contrast(t["--color-on-band"], t["--color-band"]), `${skin.id} band`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(t["--color-on-accent"], t["--color-accent"])).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it("keeps the colors of the old calendar block", () => {
+    const t = tokens("light", "#1e3a8a", undefined, "bloc");
+    expect([t["--color-paper"], t["--color-band"], t["--color-on-band"], t["--color-red"], t["--color-solar"], t["--color-ink"]]).toEqual(["#eae0c8", "#b54434", "#f7f0df", "#a62c21", "#2a4b6c", "#4a3525"]);
+  });
+
+  it("falls back to a mode the theme supports and to modern for unknown themes", () => {
+    expect(tokens("dark", "#1e3a8a", undefined, "bloc")).toEqual(tokens("light", "#1e3a8a", undefined, "bloc"));
+    expect(tokens("dark", "#1e3a8a", undefined, "inkwash")).toEqual(tokens("dark", "#1e3a8a"));
   });
 });
