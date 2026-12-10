@@ -2,6 +2,7 @@ import { CopyCheck, FileText, RotateCw } from "lucide-react";
 import type { Config, ConfigView, Layer, WidgetConfig, WidgetKey } from "../shared/types";
 import { tokens, type Theme } from "../shared/theme";
 import { getTheme } from "../shared/themes";
+import { BirthDateRow } from "./BirthDateRow";
 import { ThemePicker } from "./ThemePicker";
 import { ColorSetting, HexInput, Swatches } from "./colors";
 import { Group, Row, Segmented, Slider, Toggle } from "./controls";
@@ -72,6 +73,9 @@ export function GeneralPanel({ view, change, onAutostart, onOpenFile, onReload }
     <>
       <Group title="Hệ thống">
         <Toggle label="Khởi động cùng Windows" checked={view.autostart} onChange={onAutostart} />
+      </Group>
+      <Group title="Xem ngày theo tuổi">
+        <BirthDateRow value={general.birthDate} onChange={(birthDate) => change({ general: { birthDate } })} />
       </Group>
       <Group title="Lịch hẹn">
         <Toggle

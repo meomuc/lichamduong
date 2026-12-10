@@ -20,7 +20,7 @@ export type WidgetConfig = {
 };
 
 export type Config = {
-  general: { snap: boolean; snapDistance: number; blockingAlarm: boolean };
+  general: { snap: boolean; snapDistance: number; blockingAlarm: boolean; birthDate: string | null };
   appearance: { theme: Theme; accent: string; skin: SkinId };
   widgets: Record<WidgetKey, WidgetConfig>;
 };

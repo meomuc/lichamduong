@@ -2,6 +2,7 @@
 //! trên đĩa nên phần người dùng sửa tay không bị ghi đè.
 
 use crate::storage::write_atomic;
+use chrono::NaiveDate;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -49,6 +50,8 @@ pub struct General {
     pub snap_distance: u32,
     /// Đến hẹn thì phủ màn hình cho tới khi người dùng tắt.
     pub blocking_alarm: bool,
+    /// `YYYY-MM-DD`, dùng cho "Xem ngày theo tuổi"; `None` là chưa nhập.
+    pub birth_date: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -143,6 +146,7 @@ impl Default for Config {
                 snap: true,
                 snap_distance: 12,
                 blocking_alarm: true,
+                birth_date: None,
             },
             appearance: Appearance {
                 theme: Theme::Light,
@@ -198,6 +202,15 @@ fn hex_color(text: Option<String>) -> Option<String> {
         .map(|t| t.to_ascii_lowercase())
 }
 
+/// Ngày sinh hợp lệ: có thật, từ 1900 đến hôm nay.
+pub fn birth_date(text: &str) -> Option<NaiveDate> {
+    let date = NaiveDate::parse_from_str(text, "%Y-%m-%d").ok()?;
+    let earliest = NaiveDate::from_ymd_opt(1900, 1, 1)?;
+    (earliest..=chrono::Local::now().date_naive())
+        .contains(&date)
+        .then_some(date)
+}
+
 fn sanitize_widget(w: Widget) -> Widget {
     Widget {
         font_scale: w.font_scale.clamp(85, 130),
@@ -222,6 +235,10 @@ fn sanitize(config: Config) -> Config {
         version: 1,
         general: General {
             snap_distance: config.general.snap_distance.min(48),
+            birth_date: config
+                .general
+                .birth_date
+                .filter(|text| birth_date(text).is_some()),
             ..config.general
         },
         appearance: Appearance {
@@ -413,6 +430,31 @@ mod tests {
             (w.opacity, w.scale, w.hover_opacity, w.width),
             (10, 150, Some(100), 200)
         );
+    }
+
+    #[test]
+    fn only_a_plausible_birth_date_is_kept() {
+        let birth = |value: &str| {
+            parse(&json!({"general":{"birthDate": value}}).to_string())
+                .unwrap()
+                .general
+                .birth_date
+        };
+        assert_eq!(birth("1985-06-15").as_deref(), Some("1985-06-15"));
+        for bad in ["", "15/06/1985", "1985-02-30", "1899-12-31", "2999-01-01"] {
+            assert_eq!(birth(bad), None, "{bad}");
+        }
+        assert_eq!(Config::default().general.birth_date, None);
+    }
+
+    #[test]
+    fn the_birth_date_can_be_removed_again() {
+        let (_dir, mut s) = store(None);
+        s.update(json!({"general":{"birthDate":"1985-06-15"}}))
+            .unwrap();
+        let c = s.update(json!({"general":{"birthDate":null}})).unwrap();
+        assert_eq!(c.general.birth_date, None);
+        assert_eq!(on_disk(&s), c);
     }
 
     #[test]
