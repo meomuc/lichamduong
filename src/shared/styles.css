@@ -8,6 +8,7 @@
   --color-paper: #fffdf8;
   --color-surface: #f5f1e8;
   --color-line: #e5dfd2;
+  --color-edge: #857d6d;
   --color-ink: #0f172a;
   --color-muted: #475569;
   --color-navy: #1e3a8a;
@@ -16,6 +17,27 @@
   --color-green: #166534;
   --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-serif: Cambria, "Times New Roman", serif;
+
+  --text-*: initial;
+  --text-meta: 11px;
+  --text-meta--line-height: 16px;
+  --text-body: 13px;
+  --text-body--line-height: 20px;
+  --text-title: 15px;
+  --text-title--line-height: 20px;
+  --text-day: 17px;
+  --text-day--line-height: 20px;
+  --text-display: 96px;
+  --text-display--line-height: 100px;
+
+  --radius-*: initial;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  /* Tách widget khỏi mọi hình nền: viền tối mảnh + bóng nằm gọn trong lề 8px. */
+  --shadow-*: initial;
+  --shadow-widget: 0 0 0 1px rgb(15 23 42 / 0.32), 0 2px 6px rgb(15 23 42 / 0.32);
 }
 
 html,
@@ -29,7 +51,8 @@ body,
 
 body {
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
   color: var(--color-ink);
   user-select: none;
 }
@@ -40,7 +63,8 @@ textarea {
 }
 
 button:not(:disabled),
-select {
+select,
+summary {
   cursor: pointer;
 }
 
@@ -49,20 +73,29 @@ select {
   outline-offset: 1px;
 }
 
+/* Thanh cuộn mảnh, hợp với widget nhỏ. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-edge) transparent;
+}
+
 @layer components {
   .icon-btn {
-    @apply inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface hover:text-ink active:bg-line disabled:opacity-40;
+    @apply inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted hover:bg-line hover:text-ink active:bg-edge active:text-white disabled:opacity-40;
   }
   .btn {
-    @apply inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-line bg-paper px-3 font-medium transition-colors duration-150 hover:bg-surface active:bg-line disabled:opacity-50;
+    @apply inline-flex h-8 items-center justify-center gap-1 rounded-md border border-edge bg-paper px-3 font-semibold hover:bg-surface active:bg-line disabled:opacity-50;
+  }
+  .btn-sm {
+    @apply h-6 px-2 text-meta;
   }
   .btn-primary {
     @apply border-navy bg-navy text-white hover:bg-ink active:bg-ink;
   }
   .field {
-    @apply w-full rounded-lg border border-line bg-white px-2 py-1 text-ink;
+    @apply h-8 w-full rounded-md border border-edge bg-white px-2 text-ink;
   }
   .skeleton {
-    @apply animate-pulse rounded-lg bg-surface motion-reduce:animate-none;
+    @apply rounded-md bg-surface;
   }
 }

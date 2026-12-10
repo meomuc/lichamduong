@@ -28,48 +28,43 @@ export function App() {
   const { lunar } = info;
 
   return (
-    <WidgetFrame title="Tờ lịch">
+    <WidgetFrame title={`Tháng ${month} · ${year}`}>
       {/* Mép gáy lịch bloc */}
-      <div className="flex shrink-0 justify-around border-b border-dashed border-line bg-red py-1" aria-hidden>
+      <div className="flex h-3 shrink-0 items-center justify-around bg-red" aria-hidden>
         {Array.from({ length: 8 }, (_, i) => (
-          <span key={i} className="size-2 rounded-full bg-paper" />
+          <span key={i} className="size-1 rounded-full bg-paper" />
         ))}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-        <div className="flex items-baseline justify-between pt-2 font-serif font-bold">
-          <span>Tháng {month}</span>
-          <span className={dayColor}>{weekdayName(date)}</span>
-          <span>{year}</span>
-        </div>
-
+        <p className={`m-0 pt-2 text-center font-serif text-title font-bold ${dayColor}`}>{weekdayName(date)}</p>
         <div className="flex items-center justify-between">
-          <button type="button" className="icon-btn" aria-label="Ngày trước" title="Ngày trước" disabled={date <= MIN_DATE} onClick={() => select(addDays(date, -1))}>
-            <ChevronLeft size={22} />
+          <button type="button" className="icon-btn size-8" aria-label="Ngày trước" title="Ngày trước" disabled={date <= MIN_DATE} onClick={() => select(addDays(date, -1))}>
+            <ChevronLeft size={20} />
           </button>
-          <time dateTime={date} className={`font-serif text-[112px] leading-[1.05] font-bold ${dayColor}`}>
+          <time dateTime={date} className={`font-serif text-display font-bold ${dayColor}`}>
             {day}
           </time>
-          <button type="button" className="icon-btn" aria-label="Ngày sau" title="Ngày sau" disabled={date >= MAX_DATE} onClick={() => select(addDays(date, 1))}>
-            <ChevronRight size={22} />
+          <button type="button" className="icon-btn size-8" aria-label="Ngày sau" title="Ngày sau" disabled={date >= MAX_DATE} onClick={() => select(addDays(date, 1))}>
+            <ChevronRight size={20} />
           </button>
         </div>
         {info.holiday && <p className="m-0 text-center font-bold text-red">{info.holiday}</p>}
-        <p className="mx-2 my-1 text-center font-serif text-muted italic">“{quoteFor(date)}”</p>
 
-        <section aria-label="Âm lịch" className="my-2 rounded-lg border border-line bg-surface p-2 text-center">
-          <p className="m-0 font-serif text-[15px] font-bold">
+        <section aria-label="Âm lịch" className="border-y border-line py-2 text-center">
+          <p className="m-0 font-serif text-title font-bold">
             Ngày {lunar.day} tháng {lunar.month}
-            {lunar.leap ? " nhuận" : ""} (âm lịch)
+            {lunar.leap ? " nhuận" : ""} âm lịch
           </p>
-          <p className="m-0">
+          <p className="m-0 text-meta text-muted">
             Ngày {info.dayCanChi} · Tháng {info.monthCanChi} · Năm {info.yearCanChi}
           </p>
         </section>
+        <p className="m-0 px-2 py-2 text-center font-serif text-muted italic">“{quoteFor(date)}”</p>
 
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="m-0 font-serif text-[15px] font-bold">Phong thủy trong ngày</h2>
+        <div className="flex items-center justify-between pb-1">
+          <h2 className="m-0 font-serif text-title font-bold">Phong thủy</h2>
           <button type="button" className="icon-btn" aria-label="Tải lại dữ liệu từ xemngay.com" title="Làm mới dữ liệu" disabled={isRefreshing} onClick={refresh}>
-            <RotateCw size={16} className={isRefreshing ? "animate-spin motion-reduce:animate-none" : undefined} />
+            <RotateCw size={14} className={isRefreshing ? "animate-spin motion-reduce:animate-none" : undefined} />
           </button>
         </div>
 
@@ -84,12 +79,12 @@ export function App() {
         ) : isLoading ? (
           <div className="flex flex-col gap-2" aria-label="Đang tải dữ liệu phong thủy">
             <div className="skeleton h-6" />
-            <div className="skeleton h-24" />
             <div className="skeleton h-12" />
+            <div className="skeleton h-24" />
           </div>
         ) : (
           // Mất mạng: vẫn hiện phần tính được offline.
-          <p className="m-0 rounded-lg bg-surface p-2">
+          <p className="m-0 rounded-md bg-surface p-2">
             Tiết khí: {info.solarTerm}
             <br />
             Giờ hoàng đạo: {info.luckyHours.join(", ")}

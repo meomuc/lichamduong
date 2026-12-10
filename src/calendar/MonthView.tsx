@@ -12,7 +12,7 @@ export type GridProps = {
 
 export function WeekdayHeader() {
   return (
-    <div className="grid shrink-0 grid-cols-7 text-center text-[11px] font-semibold text-muted">
+    <div className="grid shrink-0 grid-cols-7 text-center text-meta font-semibold text-muted">
       {WEEKDAY_SHORT.map((name) => (
         <span key={name} className={name === "CN" ? "text-red" : undefined}>
           {name}
@@ -27,7 +27,7 @@ export function MonthView({ anchor, selected, today, days, onSelect }: GridProps
   return (
     <>
       <WeekdayHeader />
-      <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-6 gap-0.5 pt-1">
+      <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-6 gap-1 pt-1">
         {monthGrid(anchor).map((date) => {
           const day = days.get(date);
           return day ? (

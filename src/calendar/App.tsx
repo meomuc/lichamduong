@@ -61,8 +61,8 @@ function useCalendarDays(start: string, end: string) {
 function DaySummary({ info }: { info: DayInfo }) {
   const { lunar } = info;
   return (
-    <footer className="shrink-0 border-t border-line bg-surface px-3 py-2 text-[11px] leading-4">
-      <p className="m-0 text-[13px] font-semibold">
+    <footer className="shrink-0 border-t border-line bg-surface px-3 py-2 text-meta">
+      <p className="m-0 text-body font-semibold">
         {formatDate(info.date)} · Âm {lunar.day}/{lunar.month}
         {lunar.leap ? " (nhuận)" : ""} {info.yearCanChi}
         {info.holiday && <span className="text-red"> · {info.holiday}</span>}
@@ -100,35 +100,36 @@ export function App() {
   };
 
   return (
-    <WidgetFrame title="Lịch Âm Dương">
-      <div className="flex shrink-0 items-center gap-2 px-3 pt-2">
-        <div role="tablist" aria-label="Chế độ xem" className="flex rounded-lg border border-line bg-surface p-0.5">
+    <WidgetFrame
+      title={
+        <div role="tablist" aria-label="Chế độ xem" className="flex gap-1">
           {MODES.map((m) => (
             <button
               key={m.id}
               type="button"
               role="tab"
               aria-selected={mode === m.id}
-              className={`rounded-md px-3 py-1 font-medium transition-colors duration-150 ${mode === m.id ? "bg-navy text-white" : "text-muted hover:text-ink"}`}
+              className={`h-6 rounded-md px-3 font-semibold ${mode === m.id ? "bg-navy text-white" : "text-muted hover:bg-line hover:text-ink"}`}
               onClick={() => setMode(m.id)}
             >
               {m.label}
             </button>
           ))}
         </div>
-        <button type="button" className="btn ml-auto h-7" onClick={goToday} disabled={!selection}>
-          Hôm nay
-        </button>
-      </div>
-      <div className="flex shrink-0 items-center justify-between px-2 py-1">
+      }
+    >
+      <div className="flex h-10 shrink-0 items-center gap-1 px-2">
         <button type="button" className="icon-btn" aria-label="Lùi" title="Lùi" disabled={!anchor || start <= MIN_DATE} onClick={() => setAnchor(shiftView(mode, anchor, -1))}>
-          <ChevronLeft size={18} />
+          <ChevronLeft size={16} />
         </button>
-        <h2 className="m-0 font-serif text-[15px] font-bold" aria-live="polite">
+        <button type="button" className="icon-btn" aria-label="Tiến" title="Tiến" disabled={!anchor || end >= MAX_DATE} onClick={() => setAnchor(shiftView(mode, anchor, 1))}>
+          <ChevronRight size={16} />
+        </button>
+        <h2 className="m-0 min-w-0 flex-1 truncate pl-1 font-serif text-title font-bold" aria-live="polite">
           {anchor && titleFor(mode, anchor)}
         </h2>
-        <button type="button" className="icon-btn" aria-label="Tiến" title="Tiến" disabled={!anchor || end >= MAX_DATE} onClick={() => setAnchor(shiftView(mode, anchor, 1))}>
-          <ChevronRight size={18} />
+        <button type="button" className="btn btn-sm" onClick={goToday} disabled={!selection}>
+          Hôm nay
         </button>
       </div>
       <div className="flex min-h-0 flex-1 flex-col px-2 pb-2">

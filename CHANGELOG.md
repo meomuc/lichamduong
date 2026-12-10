@@ -1,6 +1,11 @@
 # Changelog
 
 ## [Unreleased]
+### Changed
+- Widget có viền và bóng đổ, rõ trên mọi hình nền.
+- Tab, tháng và ngày nằm trên thanh tiêu đề; chế độ Tuần hiển thị 7 hàng.
+- Tờ lịch đưa "Nên làm / Nên tránh" lên trên; form nhắc nhở gọn hơn.
+
 ### Added
 - Ba widget: lịch Tuần/Tháng/Năm, tờ lịch xé, nhắc nhở; đổi ngày ở một widget thì cả ba đổi theo.
 - Lịch âm chạy không cần mạng.

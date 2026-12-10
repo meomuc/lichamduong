@@ -1,9 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
-import { Minus, Pin, PinOff } from "lucide-react";
+import { Minus, Pin } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
 type Props = {
-  title: string;
+  /** Nội dung đầu widget; chuỗi sẽ thành tiêu đề kéo được. */
+  title: ReactNode;
   children: ReactNode;
 };
 
@@ -29,24 +30,41 @@ export function WidgetFrame({ title, children }: Props) {
   const pinLabel = isPinned ? "Bỏ ghim" : "Ghim trên cùng";
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-[14px] border border-line bg-paper">
-      <header data-tauri-drag-region className="flex h-9 shrink-0 cursor-move items-center gap-1 border-b border-line bg-surface pr-1 pl-3">
-        <span data-tauri-drag-region className="flex-1 truncate font-serif text-[15px] font-bold">
-          {title}
-        </span>
-        <button type="button" className="icon-btn" aria-label={pinLabel} title={pinLabel} aria-pressed={isPinned} onClick={togglePin}>
-          {isPinned ? <PinOff size={16} /> : <Pin size={16} />}
-        </button>
-        <button type="button" className="icon-btn" aria-label="Ẩn widget" title="Ẩn xuống khay hệ thống" onClick={() => invoke("hide_widget").catch((e) => setError(String(e)))}>
-          <Minus size={16} />
-        </button>
-      </header>
-      {error && (
-        <p role="alert" className="m-0 bg-surface px-3 py-1 text-[11px] text-red">
-          {error}
-        </p>
-      )}
-      <main className="flex min-h-0 flex-1 flex-col">{children}</main>
+    // Lề 8px trong suốt để bóng đổ không bị cắt.
+    <div className="h-full p-2">
+      <div className="flex h-full flex-col overflow-hidden rounded-lg bg-paper shadow-widget">
+        <header data-tauri-drag-region className="flex h-10 shrink-0 cursor-move items-center gap-1 border-b border-line bg-surface pr-2 pl-3">
+          {typeof title === "string" ? (
+            <h1 data-tauri-drag-region className="m-0 min-w-0 flex-1 truncate font-serif text-title font-bold">
+              {title}
+            </h1>
+          ) : (
+            <>
+              {title}
+              <span data-tauri-drag-region className="h-full flex-1" />
+            </>
+          )}
+          <button
+            type="button"
+            className={`icon-btn ${isPinned ? "bg-navy text-white" : ""}`}
+            aria-label={pinLabel}
+            title={pinLabel}
+            aria-pressed={isPinned}
+            onClick={togglePin}
+          >
+            <Pin size={14} />
+          </button>
+          <button type="button" className="icon-btn" aria-label="Ẩn widget" title="Ẩn xuống khay hệ thống" onClick={() => invoke("hide_widget").catch((e) => setError(String(e)))}>
+            <Minus size={16} />
+          </button>
+        </header>
+        {error && (
+          <p role="alert" className="m-0 bg-surface px-3 py-1 text-meta text-red">
+            {error}
+          </p>
+        )}
+        <main className="flex min-h-0 flex-1 flex-col">{children}</main>
+      </div>
     </div>
   );
 }

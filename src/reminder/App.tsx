@@ -52,7 +52,7 @@ function ReminderRow({ item, date, onEdit, onError }: ItemProps) {
   };
 
   return (
-    <li className="flex items-start gap-2 rounded-lg border border-line p-2">
+    <li className="flex items-start gap-2 border-b border-line py-2">
       <input
         type="checkbox"
         className="mt-0.5 size-4 shrink-0 cursor-pointer accent-navy"
@@ -65,19 +65,19 @@ function ReminderRow({ item, date, onEdit, onError }: ItemProps) {
           <b className="mr-1 text-navy tabular-nums">{item.time}</b>
           {item.title}
         </p>
-        {item.note && <p className="m-0 text-[11px] break-words whitespace-pre-wrap text-muted">{item.note}</p>}
+        {item.note && <p className="m-0 text-meta break-words whitespace-pre-wrap text-muted">{item.note}</p>}
         {item.repeat !== "none" && (
-          <p className="m-0 flex items-center gap-1 text-[11px] text-gold">
+          <p className="m-0 flex items-center gap-1 text-meta text-gold">
             <RepeatIcon size={12} aria-hidden /> {REPEAT_LABELS[item.repeat]}
           </p>
         )}
         {isConfirming && (
           <div className="mt-1 flex items-center gap-2">
-            <span className="text-[11px] text-red">{item.repeat === "none" ? "Xóa nhắc nhở này?" : "Xóa cả chuỗi lặp?"}</span>
-            <button type="button" className="btn h-6 border-red text-red" onClick={() => call("delete_reminder", { id: item.id })}>
+            <span className="text-meta text-red">{item.repeat === "none" ? "Xóa nhắc nhở này?" : "Xóa cả chuỗi lặp?"}</span>
+            <button type="button" className="btn btn-sm border-red text-red" onClick={() => call("delete_reminder", { id: item.id })}>
               Xóa
             </button>
-            <button type="button" className="btn h-6" onClick={() => setConfirming(false)}>
+            <button type="button" className="btn btn-sm" onClick={() => setConfirming(false)}>
               Giữ lại
             </button>
           </div>
@@ -132,30 +132,23 @@ export function App() {
   };
 
   const info = selection?.info;
+  // Ghi chú chỉ mở ra khi đã bắt đầu nhập, để danh sách có thêm chỗ.
+  const showNote = draft.editing !== null || draft.title !== "" || draft.note !== "";
 
   return (
-    <WidgetFrame title="Nhắc nhở">
-      <div className="shrink-0 border-b border-line px-3 py-2">
-        {info ? (
-          <>
-            <h2 className="m-0 font-serif text-[15px] font-bold">
-              {weekdayName(info.date)}, {formatDate(info.date)}
-            </h2>
-            <p className="m-0 text-muted">
-              Âm lịch {info.lunar.day}/{info.lunar.month}
-              {info.lunar.leap ? " nhuận" : ""} năm {info.yearCanChi}
-            </p>
-          </>
-        ) : (
-          <div className="skeleton h-9" aria-label="Đang tải" />
-        )}
-      </div>
+    <WidgetFrame title={info ? `${weekdayName(info.date)}, ${formatDate(info.date)}` : "Nhắc nhở"}>
+      {info && (
+        <p className="m-0 shrink-0 px-3 pt-2 text-meta text-muted">
+          Âm lịch {info.lunar.day}/{info.lunar.month}
+          {info.lunar.leap ? " nhuận" : ""} năm {info.yearCanChi}
+        </p>
+      )}
 
-      <form className="flex shrink-0 flex-col gap-2 border-b border-line bg-surface p-3" onSubmit={submit} noValidate>
-        <input className="field" aria-label="Tiêu đề sự kiện" placeholder="Tiêu đề sự kiện" maxLength={120} value={draft.title} onChange={(e) => change({ title: e.target.value })} />
+      <form className="flex shrink-0 flex-col gap-2 border-b border-line px-3 pt-1 pb-3" onSubmit={submit} noValidate>
+        <input className="field" aria-label="Tiêu đề sự kiện" placeholder="Thêm nhắc nhở cho ngày này…" maxLength={120} value={draft.title} onChange={(e) => change({ title: e.target.value })} />
         <div className="flex gap-2">
           <input
-            className="field w-20 shrink-0 tabular-nums"
+            className="field w-16 shrink-0 tabular-nums"
             aria-label="Giờ nhắc (HH:MM)"
             placeholder="HH:MM"
             maxLength={5}
@@ -163,40 +156,38 @@ export function App() {
             onChange={(e) => change({ time: e.target.value })}
             onBlur={() => change({ time: normalizeTime(draft.time) ?? draft.time })}
           />
-          <select className="field" aria-label="Lặp lại" value={draft.repeat} onChange={(e) => change({ repeat: e.target.value as Repeat })}>
+          <select className="field min-w-0 flex-1" aria-label="Lặp lại" value={draft.repeat} onChange={(e) => change({ repeat: e.target.value as Repeat })}>
             {Object.entries(REPEAT_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
             ))}
           </select>
+          <button type="submit" className="btn btn-primary shrink-0" disabled={!date || isSaving}>
+            <CalendarPlus size={14} aria-hidden /> {draft.editing ? "Lưu" : "Thêm"}
+          </button>
         </div>
-        <textarea className="field resize-none" aria-label="Ghi chú" placeholder="Ghi chú" rows={2} maxLength={1000} value={draft.note} onChange={(e) => change({ note: e.target.value })} />
+        {showNote && <textarea className="field h-14 resize-none py-1" aria-label="Ghi chú" placeholder="Ghi chú" maxLength={1000} value={draft.note} onChange={(e) => change({ note: e.target.value })} />}
+        {draft.editing && (
+          <button type="button" className="btn btn-sm self-start" onClick={() => setDraft(emptyDraft)}>
+            Hủy sửa
+          </button>
+        )}
         {formError && (
           <p role="alert" className="m-0 text-red">
             {formError}
           </p>
         )}
-        <div className="flex gap-2">
-          <button type="submit" className="btn btn-primary flex-1" disabled={!date || isSaving}>
-            <CalendarPlus size={14} aria-hidden /> {draft.editing ? "Lưu thay đổi" : "Thêm nhắc nhở"}
-          </button>
-          {draft.editing && (
-            <button type="button" className="btn" onClick={() => setDraft(emptyDraft)}>
-              Hủy
-            </button>
-          )}
-        </div>
       </form>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
         {(error || selectionError) && <ErrorNote message={error || selectionError} onRetry={retry} />}
         {!items ? (
           !error && <div className="skeleton h-12" aria-label="Đang tải danh sách" />
         ) : items.length === 0 ? (
-          <p className="m-0 py-4 text-center text-muted">Chưa có nhắc nhở cho ngày này.</p>
+          <p className="m-0 py-3 text-center text-muted">Chưa có nhắc nhở cho ngày này.</p>
         ) : (
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          <ul className="m-0 list-none p-0">
             {items.map((item) => (
               <ReminderRow key={item.id} item={item} date={date} onEdit={() => setDraft(draftFor(item))} onError={setFormError} />
             ))}
