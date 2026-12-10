@@ -30,10 +30,12 @@ export type Overlay = {
   /** Ảnh lặp làm vân giấy (URL hoặc data URI). */
   texture?: string;
   /** Hình chìm phủ cả thẻ; `ink` là màu nét đậm nhất, dùng để kiểm tương phản. */
-  watermark?: { image: string; ink: string; opacity: number };
+  watermark?: { image: string; ink: string; opacity: number; position?: string; size?: string };
+  /** Khung trang trí chia 9 ô, mỗi ô góc 16px, vẽ đè lên mép thẻ. */
+  frame?: string;
 };
 
-/** Phông riêng đi kèm theme (cho Giai đoạn 2). */
+/** Phông riêng đi kèm theme. */
 export type FontFaceSource = { family: string; url: string; weight?: string };
 
 export type Fonts = {
@@ -63,6 +65,10 @@ export type ThemeDefinition = {
   /** `band`: thanh tiêu đề là dải màu, điều khiển trên đó đổi theo. */
   header: "plain" | "band";
   overlay: Overlay;
+  /** Đường chia mục riêng: màu và nét vẽ lặp (cao 9px, ba hàng). */
+  rule?: { color: string; image?: string };
+  /** Đóng ấn cho ngày Rằm, Mùng 1 và ngày bắt đầu tiết khí. */
+  seal?: boolean;
   /** Bố cục tờ lịch ngày. */
   sheet: "classic" | "bloc";
 };

@@ -99,8 +99,13 @@ describe("themes", () => {
     expect([t["--color-paper"], t["--color-band"], t["--color-on-band"], t["--color-red"], t["--color-solar"], t["--color-ink"]]).toEqual(["#eae0c8", "#b54434", "#f7f0df", "#a62c21", "#2a4b6c", "#4a3525"]);
   });
 
+  it("keeps the ink wash colors, with cinnabar as the only accent", () => {
+    const t = tokens("dark", "#1e3a8a", undefined, "inkwash");
+    expect([t["--color-paper"], t["--color-ink"], t["--color-muted"], t["--color-accent"], t["--color-red"], t["--color-solar"]]).toEqual(["#f4f0e6", "#1c1c1c", "#595959", "#b83b2a", "#b83b2a", "#1c1c1c"]);
+  });
+
   it("falls back to a mode the theme supports and to modern for unknown themes", () => {
     expect(tokens("dark", "#1e3a8a", undefined, "bloc")).toEqual(tokens("light", "#1e3a8a", undefined, "bloc"));
-    expect(tokens("dark", "#1e3a8a", undefined, "inkwash")).toEqual(tokens("dark", "#1e3a8a"));
+    expect(tokens("dark", "#1e3a8a", undefined, "khong-co")).toEqual(tokens("dark", "#1e3a8a"));
   });
 });

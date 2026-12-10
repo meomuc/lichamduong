@@ -126,8 +126,19 @@ summary {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: var(--watermark, none) center / cover no-repeat;
+  background: var(--watermark, none) var(--watermark-position, center) / var(--watermark-size, cover) no-repeat;
   opacity: var(--watermark-opacity, 0);
+}
+
+/* Khung trang trí của theme, vẽ đè lên mép và không chặn chuột. */
+.widget-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border: 16px solid transparent;
+  border-image: var(--frame-image, none) 16 stretch;
 }
 
 /* Theme có dải tiêu đề: điều khiển trên dải lấy màu chữ của dải. */
@@ -141,13 +152,35 @@ summary {
   color: var(--color-on-header);
 }
 
-/* Theme có dải tiêu đề kẻ các đường chia mục bằng màu dải. */
-[data-header="band"] .ruled {
-  border-color: var(--color-band);
+/* Đường chia mục theo theme: màu riêng, hoặc nét vẽ lặp dày hơn mà không đổi bố cục. */
+.ruled,
+.ruled-below {
+  border-image-source: var(--rule-image, none);
+  border-image-slice: 3;
+  border-image-width: 3;
 }
 
-[data-header="band"] .ruled-below {
-  border-bottom: 1px solid var(--color-band);
+.ruled {
+  border-color: var(--rule-color, var(--color-line));
+}
+
+.ruled-below {
+  border-bottom: 1px solid var(--rule-color, transparent);
+}
+
+/* Hình chìm nằm đáy thẻ không bị chân lịch che mất. */
+[data-skin="inkwash"] footer {
+  background-color: transparent;
+}
+
+/* Ô lịch có ấn: ngày âm được đóng khung son. */
+[data-seal] .occasion {
+  padding-inline: 2px;
+  box-shadow: 0 0 0 1px currentColor;
+}
+
+[data-seal] [aria-pressed="false"] .occasion {
+  color: var(--color-red);
 }
 
 /* Gáy tờ lịch xé: dải kẹp đổ bóng nhẹ xuống tờ giấy. */

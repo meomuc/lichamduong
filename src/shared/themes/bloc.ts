@@ -39,5 +39,6 @@ export const bloc: ThemeDefinition = {
   shadow: "0 0 0 1px var(--widget-ring), 0 3px 6px rgb(60 35 15 / 0.45)",
   header: "band",
   overlay: { texture: grain, watermark: { image: folk, ink: "#2a4b6c", opacity: 0.07 } },
+  rule: { color: "var(--color-band)" },
   sheet: "bloc",
 };

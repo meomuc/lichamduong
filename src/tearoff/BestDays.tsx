@@ -18,7 +18,7 @@ type Props = {
 export function BestDays({ date, today, days, state, error, onRetry, onSelect }: Props) {
   const { year, month } = parts(date);
   return (
-    <section aria-label={`Ngày tốt nhất tháng ${month}/${year}`} className="mt-2 border-t border-line pt-2">
+    <section aria-label={`Ngày tốt nhất tháng ${month}/${year}`} className="ruled mt-2 border-t border-line pt-2">
       <h3 className="m-0 pb-1 text-body font-bold">
         Ngày tốt nhất tháng {month}/{year}
       </h3>

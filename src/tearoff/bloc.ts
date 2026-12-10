@@ -1,5 +1,6 @@
 /** Chữ in trên tờ lịch bloc: tiếng Việt, tiếng Anh và cột chữ Hán. */
 import { parts, weekdayIndex, weekdayName } from "../shared/dates";
+import { TERMS_HAN } from "../shared/occasion";
 import type { DayInfo } from "../shared/types";
 
 const CAN = ["Giáp", "Ất", "Bính", "Đinh", "Mậu", "Kỷ", "Canh", "Tân", "Nhâm", "Quý"];
@@ -16,13 +17,6 @@ const ENGLISH_MONTHS = ["January", "February", "March", "April", "May", "June", 
 const ENGLISH_WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const DIGITS_HAN = "一二三四五六七八九十";
 const WEEKDAYS_HAN = "日一二三四五六";
-
-const TERMS_HAN: Record<string, string> = {
-  "Xuân Phân": "春分", "Thanh Minh": "清明", "Cốc Vũ": "穀雨", "Lập Hạ": "立夏", "Tiểu Mãn": "小滿", "Mang Chủng": "芒種",
-  "Hạ Chí": "夏至", "Tiểu Thử": "小暑", "Đại Thử": "大暑", "Lập Thu": "立秋", "Xử Thử": "處暑", "Bạch Lộ": "白露",
-  "Thu Phân": "秋分", "Hàn Lộ": "寒露", "Sương Giáng": "霜降", "Lập Đông": "立冬", "Tiểu Tuyết": "小雪", "Đại Tuyết": "大雪",
-  "Đông Chí": "冬至", "Tiểu Hàn": "小寒", "Đại Hàn": "大寒", "Lập Xuân": "立春", "Vũ Thủy": "雨水", "Kinh Trập": "驚蟄",
-};
 
 /** Ngày âm viết kiểu lịch cũ: 初一, 十五, 廿三. */
 export function hanDay(day: number): string {

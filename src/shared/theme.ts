@@ -161,6 +161,12 @@ function shape(skin: ThemeDefinition): Record<string, string> {
     "--paper-texture": image(overlay.texture),
     "--watermark": image(overlay.watermark?.image),
     "--watermark-opacity": String(overlay.watermark?.opacity ?? 0),
+    "--watermark-position": overlay.watermark?.position ?? "center",
+    "--watermark-size": overlay.watermark?.size ?? "cover",
+    "--frame-image": image(overlay.frame),
+    // `initial` để CSS dùng giá trị dự phòng khi theme không có đường chia riêng.
+    "--rule-color": skin.rule?.color ?? "initial",
+    "--rule-image": image(skin.rule?.image),
   };
 }
 
@@ -172,6 +178,7 @@ export function applyTheme(theme: Theme, accent: string, custom: Custom = NO_CUS
   }
   root.dataset.skin = skin.id;
   root.dataset.header = skin.header;
+  root.toggleAttribute("data-seal", skin.seal ?? false);
   root.style.colorScheme = isDark(theme, custom.background, skin.id) ? "dark" : "light";
   loadFaces(skin);
 }

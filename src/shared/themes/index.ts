@@ -1,4 +1,5 @@
 import { bloc } from "./bloc";
+import { inkwash } from "./inkwash";
 import { modern } from "./modern";
 import type { SkinId, ThemeDefinition } from "./types";
 
@@ -19,7 +20,7 @@ const upcoming = (id: SkinId, name: string, description: string): ThemeDefinitio
 export const THEMES: Record<SkinId, ThemeDefinition> = {
   modern,
   bloc,
-  inkwash: upcoming("inkwash", "Thủy Mặc", "Tranh mực tàu."),
+  inkwash,
   taoist: upcoming("taoist", "Đạo Giáo", "Bát quái, phù lục."),
 };
 

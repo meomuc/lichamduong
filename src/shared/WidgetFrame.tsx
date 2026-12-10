@@ -50,7 +50,7 @@ export function WidgetFrame({ title, children, binding = false }: Props) {
       >
         <header
           data-tauri-drag-region={drag}
-          className={`${binding ? "widget-binding bg-surface" : "widget-header border-b border-line bg-header"} flex h-10 shrink-0 items-center gap-1 pr-2 pl-3 ${drag ? "cursor-move" : ""}`}
+          className={`${binding ? "widget-binding bg-surface" : "widget-header ruled border-b border-line bg-header"} flex h-10 shrink-0 items-center gap-1 pr-2 pl-3 ${drag ? "cursor-move" : ""}`}
         >
           {binding ? (
             <>
