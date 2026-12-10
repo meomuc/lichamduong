@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Cá nhân hóa widget và ngày tốt trong tháng",
+    "output": ".scratch/specs/personalize-architecture.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "calendar", "type": "frontend", "label": "Lịch tổng quan", "sublabel": "đánh dấu ngày tốt", "pos": [40, 60], "size": [170, 60] },
+    { "id": "tearoff", "type": "frontend", "label": "Tờ lịch", "sublabel": "thống kê khi gập", "pos": [40, 200], "size": [170, 60] },
+    { "id": "month", "type": "backend", "label": "xemngay/month", "sublabel": "tải, phân tích, cache", "pos": [370, 60], "size": [170, 200] },
+    { "id": "site", "type": "external", "label": "xemngay.com", "sublabel": "trang bestDa", "pos": [700, 60], "size": [160, 60] },
+    { "id": "cache", "type": "database", "label": "cache/month", "sublabel": "mỗi tháng một file", "pos": [700, 200], "size": [160, 60] },
+    { "id": "settings", "type": "frontend", "label": "Cửa sổ Cài đặt", "sublabel": "chữ, nền, chiều cao", "pos": [40, 390], "size": [170, 60] },
+    { "id": "config", "type": "backend", "label": "config + behavior", "sublabel": "kẹp giá trị, đổi cỡ", "pos": [370, 390], "size": [170, 60] },
+    { "id": "file", "type": "database", "label": "settings.json", "sublabel": "mỗi widget một bộ", "pos": [700, 390], "size": [160, 60] },
+    { "id": "frame", "type": "frontend", "label": "WidgetFrame", "sublabel": "theme, đo nội dung", "pos": [370, 530], "size": [170, 60] }
+  ],
+  "connections": [
+    { "id": "calendar-month", "from": "calendar", "to": "month", "label": "get_good_days", "variant": "emphasis" },
+    { "id": "tearoff-month", "from": "tearoff", "to": "month", "label": "get_good_days" },
+    { "id": "month-site", "from": "month", "to": "site", "label": "chưa có cache" },
+    { "id": "month-cache", "from": "month", "to": "cache", "label": "đọc, ghi" },
+    { "id": "settings-config", "from": "settings", "to": "config", "label": "update_config", "variant": "emphasis" },
+    { "id": "config-file", "from": "config", "to": "file", "label": "vá, ghi" },
+    { "id": "config-frame", "from": "config", "to": "frame", "label": "config-changed" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Dữ liệu ngày tốt", "items": ["Một lần tải cho cả tháng", "Mất mạng thì lịch vẫn chạy, chỉ thiếu đánh dấu"] },
+    { "dot": "rose", "title": "Rủi ro", "items": ["HTML của xemngay.com có thể đổi", "Chiều cao tự động không được tạo vòng lặp đổi cỡ"] }
+  ]
+}
