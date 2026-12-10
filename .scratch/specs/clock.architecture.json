@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Widget Đồng hồ phong thủy",
+    "output": ".scratch/specs/clock-architecture.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "faces", "type": "frontend", "label": "4 mặt đồng hồ", "sublabel": "SVG, token theme", "pos": [40, 60], "size": [170, 60] },
+    { "id": "app", "type": "frontend", "label": "Widget Đồng hồ", "sublabel": "kim trôi, bảng tin", "pos": [40, 240], "size": [170, 60] },
+    { "id": "drawer", "type": "frontend", "label": "Cài đặt nhanh", "sublabel": "mặt, kim, độ đục", "pos": [40, 420], "size": [170, 60] },
+    { "id": "command", "type": "backend", "label": "get_clock_info", "sublabel": "lệnh IPC", "pos": [370, 240], "size": [170, 60] },
+    { "id": "fengshui", "type": "backend", "label": "fengshui", "sublabel": "quẻ, hành, giờ, trăng", "pos": [700, 240], "size": [170, 60] },
+    { "id": "lunar", "type": "backend", "label": "lunar", "sublabel": "âm lịch, tiết khí", "pos": [700, 420], "size": [170, 60] },
+    { "id": "behavior", "type": "backend", "label": "behavior::change", "sublabel": "kiểm tra, áp dụng", "pos": [370, 420], "size": [170, 60] },
+    { "id": "file", "type": "database", "label": "settings.json", "sublabel": "widgets.clock, clock", "pos": [370, 590], "size": [170, 60] }
+  ],
+  "connections": [
+    { "id": "app-faces", "from": "app", "to": "faces", "label": "vẽ mặt đang chọn" },
+    { "id": "app-command", "from": "app", "to": "command", "label": "hỏi theo mốc đổi", "variant": "emphasis" },
+    { "id": "command-fengshui", "from": "command", "to": "fengshui", "label": "giờ máy", "variant": "emphasis" },
+    { "id": "fengshui-lunar", "from": "fengshui", "to": "lunar", "label": "dùng lại" },
+    { "id": "drawer-behavior", "from": "drawer", "to": "behavior", "label": "đổi cài đặt" },
+    { "id": "behavior-file", "from": "behavior", "to": "file", "label": "ghi" },
+    { "id": "behavior-app", "from": "behavior", "to": "app", "label": "config-changed" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Phân vai", "items": ["Rust tính toàn bộ dữ liệu", "Giao diện chỉ vẽ và quay kim"] },
+    { "dot": "emerald", "title": "Dùng lại", "items": ["Kéo, ghim, tỷ lệ, độ đục của widget hiện có", "Không thêm thư viện, không dùng mạng"] }
+  ]
+}

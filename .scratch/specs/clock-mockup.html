@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Mẫu widget Đồng hồ phong thủy (bản duyệt, không phải mã ứng dụng)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 13px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; padding: 16px 8px;
+         background: linear-gradient(135deg, #5d7186, #2c3a35 55%, #6b5a49); min-height: 100vh; }
+  body.light { background: linear-gradient(135deg, #f4f1ea, #cfe0ea 55%, #efe3d3); }
+  .row { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; }
+  figure { width: 336px; padding: 8px; }
+  .row { gap: 8px 4px; }
+  .seg.grid { display: grid; grid-template-columns: 1fr 1fr; text-align: center; white-space: nowrap; }
+  figcaption { color: #fff; text-align: center; padding-bottom: 8px; font-size: 15px; text-shadow: 0 1px 3px #000a; }
+  svg.dial { display: block; width: 320px; height: 320px; filter: drop-shadow(0 6px 14px #0006); }
+  .plate { margin-top: 8px; border-radius: 12px; padding: 12px 16px; background: var(--plate); color: var(--ink);
+           box-shadow: 0 0 0 1px #0003, 0 6px 14px #0004; min-height: 112px; }
+  .l1 { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; font-weight: 600; }
+  .tag { font-size: 11px; font-weight: 600; color: var(--accent); }
+  .hex { display: flex; gap: 12px; align-items: center; padding: 8px 0; margin: 8px 0; border-block: 1px solid var(--line); }
+  .hex b { display: block; font: 600 17px/1.2 Cambria, "Times New Roman", serif; }
+  .muted { color: var(--muted); }
+  .l3 { font-size: 11px; color: var(--muted); }
+  text { font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+  text.serif { font-family: Cambria, "Times New Roman", serif; }
+  text.num { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+  [data-face="elements"] { --dial: #2b1512; --dial2: #40201a; --ink: #f7ece4; --muted: #d9bfb2; --accent: #f08a62; --line: #5c342a; --plate: #2b1512f2; --second: #f08a62; --rim: #8a4a37; }
+  [data-face="bagua"]    { --dial: #16110d; --dial2: #221a13; --ink: #f1e6cf; --muted: #c4b18c; --accent: #d1ab62; --line: #4a3b25; --plate: #16110df2; --second: #d1ab62; --rim: #8c7142; }
+  [data-face="luopan"]   { --dial: #101417; --dial2: #1a2126; --ink: #eef0ea; --muted: #aab4b2; --accent: #e5be6b; --line: #39454a; --plate: #101417f2; --second: #ef6a55; --rim: #7d6a43; }
+  [data-face="ink"]      { --dial: #f6f4ee; --dial2: #ebe9e2; --ink: #1d1e1f; --muted: #55585a; --accent: #a93223; --line: #d3d0c6; --plate: #f6f4eef2; --second: #a93223; --rim: #bcb8ac; }
+
+  .drawer { margin-top: 8px; border-radius: 12px; padding: 12px 16px; background: var(--plate); color: var(--ink);
+            box-shadow: 0 0 0 1px #0003, 0 6px 14px #0004; display: grid; gap: 8px; }
+  .opt { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .seg { display: flex; border: 1px solid var(--rim); border-radius: 8px; overflow: hidden; }
+  .seg span { padding: 4px 8px; font-size: 11px; }
+  .seg span.on { background: var(--accent); color: var(--dial); font-weight: 600; }
+  input[type=range] { accent-color: var(--accent); width: 150px; }
+  .note { color: #fff; text-align: center; padding-top: 16px; text-shadow: 0 1px 3px #000a; }
+</style>
+</head>
+<body>
+<div class="row" id="row"></div>
+<p class="note">Bản mẫu để duyệt: đồng hồ mẫu chạy từ 10:10 ngày 11/12/2026; thông tin phong thủy là ví dụ cố định của thời điểm đó.</p>
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const C = 160;
+const el = (parent, name, attrs = {}, textContent) => {
+  const node = document.createElementNS(NS, name);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (textContent !== undefined) node.textContent = textContent;
+  parent.appendChild(node);
+  return node;
+};
+const at = (deg, r) => [C + r * Math.sin(deg * Math.PI / 180), C - r * Math.cos(deg * Math.PI / 180)];
+const arc = (a, b, r) => {
+  const [x1, y1] = at(a, r), [x2, y2] = at(b, r);
+  return `M${x1} ${y1}A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${x2} ${y2}`;
+};
+const label = (svg, x, y, content, size, fill, extra = {}) =>
+  el(svg, 'text', { x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': size, fill, ...extra }, content);
+
+/* Hào: 1 = dương (liền), 0 = âm (đứt); thứ tự từ dưới lên */
+const TRIGRAMS = { 'Càn': [1,1,1], 'Đoài': [1,1,0], 'Ly': [1,0,1], 'Chấn': [1,0,0], 'Tốn': [0,1,1], 'Khảm': [0,1,0], 'Cấn': [0,0,1], 'Khôn': [0,0,0] };
+const EARLY = ['Càn', 'Tốn', 'Khảm', 'Cấn', 'Khôn', 'Chấn', 'Ly', 'Đoài'];
+const BRANCHES = ['Tý','Sửu','Dần','Mão','Thìn','Tỵ','Ngọ','Mùi','Thân','Dậu','Tuất','Hợi'];
+const TERMS = ['Xuân Phân','Thanh Minh','Cốc Vũ','Lập Hạ','Tiểu Mãn','Mang Chủng','Hạ Chí','Tiểu Thử','Đại Thử','Lập Thu','Xử Thử','Bạch Lộ','Thu Phân','Hàn Lộ','Sương Giáng','Lập Đông','Tiểu Tuyết','Đại Tuyết','Đông Chí','Tiểu Hàn','Đại Hàn','Lập Xuân','Vũ Thủy','Kinh Trập'];
+const HEX = [1,0,1,0,1,1]; // Phong Hỏa Gia Nhân
+
+function yao(svg, cx, cy, w, h, gap, lines, color) {
+  lines.forEach((yang, i) => {
+    const y = cy + ((lines.length - 1) / 2 - i) * (h + gap) - h / 2;
+    if (yang) el(svg, 'rect', { x: cx - w / 2, y, width: w, height: h, fill: color });
+    else for (const x of [cx - w / 2, cx + w * 0.1]) el(svg, 'rect', { x, y, width: w * 0.4, height: h, fill: color });
+  });
+}
+
+function moon(svg, x, y, r, color) {
+  el(svg, 'circle', { cx: x, cy: y, r, fill: 'none', stroke: color, 'stroke-width': 1, opacity: .6 });
+  // trăng non ngày 3 âm: lưỡi liềm sáng bên phải
+  el(svg, 'path', { d: `M${x} ${y - r}A${r} ${r} 0 0 1 ${x} ${y + r}A${r * .72} ${r} 0 0 0 ${x} ${y - r}Z`, fill: color });
+}
+
+const faces = {
+  elements(svg) {
+    const names = ['Mộc','Hỏa','Thổ','Kim','Thủy'];
+    const hues = ['#5fa886', '#f08a62', '#d9a548', '#e6d9b8', '#6f93c4'];
+    const glow = el(el(svg, 'defs'), 'radialGradient', { id: 'glow' });
+    el(glow, 'stop', { offset: '45%', 'stop-color': '#f08a62', 'stop-opacity': 0 });
+    el(glow, 'stop', { offset: '82%', 'stop-color': '#f08a62', 'stop-opacity': .22 });
+    el(glow, 'stop', { offset: '100%', 'stop-color': '#f08a62', 'stop-opacity': 0 });
+    el(svg, 'circle', { cx: C, cy: C, r: 156, fill: 'url(#glow)' });
+    names.forEach((name, i) => {
+      const mid = i * 72 - 72, on = name === 'Hỏa';
+      el(svg, 'path', { d: arc(mid - 33, mid + 33, 148), fill: 'none', stroke: hues[i], 'stroke-width': on ? 6 : 3, opacity: on ? 1 : .38, 'stroke-linecap': 'round' });
+      const [x, y] = at(mid, 133);
+      label(svg, x, y, name, on ? 13 : 11, on ? 'var(--accent)' : 'var(--muted)', { 'font-weight': on ? 700 : 400 });
+    });
+    label(svg, C, 108, 'Hỏa vượng', 15, 'var(--ink)', { class: 'serif' });
+  },
+  bagua(svg) {
+    for (let r = 20; r < 156; r += 11) el(svg, 'ellipse', { cx: C - 6, cy: C + 4, rx: r, ry: r * .93, fill: 'none', stroke: '#fff', 'stroke-width': .6, opacity: .025 });
+    el(svg, 'circle', { cx: C, cy: C, r: 151, fill: 'none', stroke: 'var(--rim)', 'stroke-width': .75 });
+    el(svg, 'circle', { cx: C, cy: C, r: 119, fill: 'none', stroke: 'var(--rim)', 'stroke-width': .75, opacity: .7 });
+    const pointed = Math.round((((sample().getHours() % 12) + sample().getMinutes() / 60) * 30) / 45) % 8;
+    el(svg, 'path', { d: `M${C} ${C}L${at(pointed * 45 - 22.5, 119)}A119 119 0 0 1 ${at(pointed * 45 + 22.5, 119)}Z`, fill: 'var(--accent)', opacity: .09 });
+    EARLY.forEach((name, i) => {
+      const g = el(svg, 'g', { transform: `rotate(${i * 45} ${C} ${C})`, opacity: i === pointed ? 1 : .46 });
+      yao(g, C, 25, 28, 3.2, 3, TRIGRAMS[name], 'var(--accent)');
+    });
+    yao(svg, C, 100, 30, 2.6, 2.2, HEX, 'var(--ink)');
+    label(svg, C, 126, 'Gia Nhân', 15, 'var(--ink)', { class: 'serif' });
+  },
+  luopan(svg) {
+    const now = sample();
+    const dayTurn = -((now.getHours() + now.getMinutes() / 60) * 15);
+    const sun = 259.2; // hoàng kinh Mặt Trời ví dụ (giữa Đại Tuyết)
+    const termRing = el(svg, 'g', { transform: `rotate(${-sun} ${C} ${C})` });
+    TERMS.forEach((name, i) => {
+      const mid = i * 15 + 7.5, on = name === 'Đại Tuyết';
+      const g = el(termRing, 'g', { transform: `rotate(${mid} ${C} ${C})`, opacity: on ? 1 : .42 });
+      name.split(' ').forEach((word, k) => label(g, C, 12 + k * 10, word, 8.5, on ? 'var(--accent)' : 'var(--ink)', { 'font-weight': on ? 700 : 400 }));
+      el(termRing, 'path', { d: `M${at(i * 15, 130)}L${at(i * 15, 155)}`, stroke: 'var(--rim)', 'stroke-width': .6, opacity: .6 });
+    });
+    el(svg, 'circle', { cx: C, cy: C, r: 130, fill: 'none', stroke: 'var(--rim)', 'stroke-width': .75 });
+    const branchRing = el(svg, 'g', { transform: `rotate(${dayTurn} ${C} ${C})` });
+    const current = Math.floor((now.getHours() + 1) % 24 / 2);
+    BRANCHES.forEach((name, i) => {
+      const on = i === current;
+      if (on) el(branchRing, 'path', { d: arc(i * 30 - 14, i * 30 + 14, 119), fill: 'none', stroke: 'var(--accent)', 'stroke-width': 20, opacity: .2 });
+      const g = el(branchRing, 'g', { transform: `rotate(${i * 30} ${C} ${C})`, opacity: on ? 1 : .5 });
+      label(g, C, C - 119, name, on ? 13 : 11, on ? 'var(--accent)' : 'var(--ink)', { class: 'serif', 'font-weight': on ? 700 : 400 });
+    });
+    el(svg, 'circle', { cx: C, cy: C, r: 108, fill: 'none', stroke: 'var(--rim)', 'stroke-width': .75, opacity: .8 });
+    el(svg, 'path', { d: `M${C - 6} 0H${C + 6}L${C} 10Z`, fill: 'var(--second)' });
+    el(svg, 'path', { d: `M${C} 32V40`, stroke: 'var(--second)', 'stroke-width': 1.5 });
+    label(svg, C, 108, 'Hoàng Đạo', 13, 'var(--accent)', { class: 'serif' });
+  },
+  ink(svg) {
+    el(svg, 'path', { d: arc(24, 330, 134), fill: 'none', stroke: 'var(--ink)', 'stroke-width': 7, opacity: .13, 'stroke-linecap': 'round' });
+    el(svg, 'path', { d: arc(40, 262, 136.5), fill: 'none', stroke: 'var(--ink)', 'stroke-width': 2.5, opacity: .22, 'stroke-linecap': 'round' });
+    el(svg, 'rect', { x: 214, y: 148, width: 26, height: 26, rx: 2, fill: 'var(--accent)' });
+    label(svg, 227, 161, 'Tỵ', 13, '#fbf6ee', { class: 'serif', 'font-weight': 700 });
+    moon(svg, C, 100, 11, 'var(--ink)');
+  },
+};
+
+const hands = [];
+/* Đồng hồ mẫu: bắt đầu từ 10:10:00 ngày 11/12/2026 rồi chạy tiếp, để khớp thông tin ví dụ */
+const START = new Date(2026, 11, 11, 10, 10, 0).getTime();
+const sample = () => new Date(START + performance.now());
+function dial(face) {
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 320 320');
+  svg.setAttribute('class', 'dial');
+  el(svg, 'circle', { cx: C, cy: C, r: 157, fill: 'var(--dial)', stroke: 'var(--rim)', 'stroke-width': 2 });
+  faces[face](svg);
+  const quiet = face === 'ink';
+  for (let i = 0; i < 60; i++) {
+    const major = i % 5 === 0;
+    if (quiet && !major) continue;
+    el(svg, 'path', { d: `M${at(i * 6, major ? 96 : 101)}L${at(i * 6, 105)}`, stroke: 'var(--ink)', 'stroke-width': major ? 1.8 : .7, opacity: major ? .75 : .35 });
+  }
+  const digits = label(svg, C, 216, '', 26, 'var(--ink)', { class: 'num' });
+  const hand = (d, fill) => el(svg, 'path', { d, fill });
+  const hour = hand('M156.5 172L158 94L160 90L162 94L163.5 172Z', 'var(--ink)');
+  const minute = hand('M157.6 176L158.8 62L160 59L161.2 62L162.4 176Z', 'var(--ink)');
+  const second = el(svg, 'g');
+  el(second, 'path', { d: 'M160 190V54', stroke: 'var(--second)', 'stroke-width': 1.2 });
+  el(second, 'circle', { cx: C, cy: 183, r: 3.5, fill: 'var(--second)' });
+  el(svg, 'circle', { cx: C, cy: C, r: 5, fill: 'var(--second)' });
+  el(svg, 'circle', { cx: C, cy: C, r: 1.8, fill: 'var(--dial)' });
+  hands.push({ hour, minute, second, digits });
+  return svg;
+}
+
+const plate = () => `
+  <div class="l1"><span>Giờ Kỷ Tỵ · Hoàng Đạo</span><span class="tag">Hỏa</span></div>
+  <div class="hex">
+    <svg width="26" height="28" viewBox="0 0 26 28" aria-hidden="true">${HEX.map((yang, i) => {
+      const y = 24 - i * 4.8;
+      return yang ? `<rect x="0" y="${y}" width="26" height="3" fill="var(--accent)"/>`
+        : `<rect x="0" y="${y}" width="11" height="3" fill="var(--accent)"/><rect x="15" y="${y}" width="11" height="3" fill="var(--accent)"/>`;
+    }).join('')}</svg>
+    <div><b>Phong Hỏa Gia Nhân</b><span class="muted">Trong ấm ngoài êm</span></div>
+  </div>
+  <div class="l3">Thứ Sáu 11/12 · Âm 3/11 Bính Ngọ · Ngày Kỷ Mùi · Đại Tuyết · Trăng non</div>`;
+
+const row = document.getElementById('row');
+const NAMES = { elements: '1. Ngũ Hành', bagua: '2. Bát Quái', luopan: '3. La Kinh', ink: '4. Thủy Mặc' };
+for (const face of Object.keys(NAMES)) {
+  const figure = document.createElement('figure');
+  figure.dataset.face = face;
+  figure.innerHTML = `<figcaption>${NAMES[face]}</figcaption>`;
+  figure.appendChild(dial(face));
+  const box = document.createElement('div');
+  box.className = 'plate';
+  box.innerHTML = plate();
+  figure.appendChild(box);
+  row.appendChild(figure);
+}
+const extra = document.createElement('figure');
+extra.dataset.face = 'bagua';
+extra.innerHTML = `<figcaption>Ngăn cài đặt nhanh (thay chỗ bảng thông tin)</figcaption>
+  <div class="drawer">
+    <div class="opt"><span>Mặt đồng hồ</span><span class="seg grid"><span>Ngũ Hành</span><span class="on">Bát Quái</span><span>La Kinh</span><span>Thủy Mặc</span></span></div>
+    <div class="opt"><span>Kim giây</span><span class="seg"><span class="on">Bật</span><span>Tắt</span></span></div>
+    <div class="opt"><span>Bát Quái</span><span class="seg"><span class="on">Tiên Thiên</span><span>Hậu Thiên</span></span></div>
+    <div class="opt"><span>Độ đục 100%</span><input type="range" min="10" max="100" value="100" aria-label="Độ đục"></div>
+  </div>`;
+row.appendChild(extra);
+
+if (location.hash === '#light') document.body.classList.add('light');
+
+const turn = (node, deg) => node.setAttribute('transform', `rotate(${deg} ${C} ${C})`);
+const pad = (n) => String(n).padStart(2, '0');
+function tick() {
+  const now = sample();
+  const s = now.getSeconds() + now.getMilliseconds() / 1000;
+  const m = now.getMinutes() + s / 60;
+  const h = (now.getHours() % 12) + m / 60;
+  const text = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  for (const set of hands) {
+    turn(set.hour, h * 30);
+    turn(set.minute, m * 6);
+    turn(set.second, s * 6);
+    if (set.digits.textContent !== text) set.digits.textContent = text;
+  }
+  requestAnimationFrame(tick);
+}
+tick();
+</script>
+</body>
+</html>

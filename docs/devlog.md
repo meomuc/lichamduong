@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 02:04] - Task: Đặc tả widget Đồng hồ phong thủy (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `.scratch/specs`
+  - File tạo/sửa: `clock-spec.md` — đặc tả và 8 ticket; `clock-mockup.html` — mẫu 4 mặt; `clock-architecture.html` — sơ đồ; `MASTER_PLAN.md` — trọng tâm hiện tại
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** (đề xuất, chờ duyệt) widget khóa `clock` dùng lại hạ tầng sẵn có; Rust tính phong thủy; quẻ theo Mai Hoa Dịch Số
+* **3. Kiểm chứng:** archify finalize: 4/4 cổng đạt; chụp mẫu ở 1440px trên nền sáng và tối
+* **4. Rủi ro / cần review:** CPU khi kim giây trôi trên cửa sổ trong suốt; 64 câu luận cần người dùng rà
+
 ### [11/12/2026 - 01:46] - Task: Sửa kết quả rà soát bảo mật (Cấp: M)
 * **1. Thay đổi:**
   - Module/thư mục: `src-tauri`

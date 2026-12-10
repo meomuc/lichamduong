@@ -28,7 +28,7 @@
 - [ ] Test giao diện tự động trong repo, ký số bộ cài
 
 ## 4. Current Active Focus
-Phase 2: Xem ngày theo tuổi xong, chờ người dùng nghiệm thu. Sơ đồ: `.scratch/specs/age-days-architecture.html`. Sơ đồ theme: `.scratch/specs/themes-architecture.html`.
+Phase 2: widget Đồng hồ phong thủy (cấp L), chờ duyệt đặc tả (STOP GATE 1). Đặc tả và ticket: `.scratch/specs/clock-spec.md`; mẫu: `.scratch/specs/clock-mockup.html`; sơ đồ: `.scratch/specs/clock-architecture.html`. Xem ngày theo tuổi chờ nghiệm thu.
 
 ## 5. Progress Log
 * [11/12/2026 - 00:46] | Phase: Expansion | Status: hoàn thành Xem ngày theo tuổi
