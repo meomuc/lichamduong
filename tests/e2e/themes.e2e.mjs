@@ -57,9 +57,45 @@ export default async function (widgets) {
   await sleep(1500);
   await widgets.tearoff.shot("yinyang-tearoff-75.png");
   await zoom(100);
+  await zen(widgets, set, scaled);
   await calendar.invoke("update_config", { patch: { clock: { face } } });
   for (const skin of SKINS.toReversed()) {
     await set({ skin });
     await set({ theme: skin === "taoist" ? "dark" : "light" });
   }
+}
+
+/** Thiền: vành Pháp luân nhích theo giây; tờ lịch, lịch và nhắc nhở ở bề ngang 316. */
+async function zen(widgets, set, scaled) {
+  const { calendar, clock, tearoff } = widgets;
+  const before = (await calendar.invoke("get_config")).config;
+  const names = ["calendar", "tearoff", "reminder"];
+  const widths = (width) => calendar.invoke("update_config", { patch: { widgets: Object.fromEntries(names.map((n) => [n, { width: width ?? before.widgets[n].width }])) } });
+  const second = (secondHand) => calendar.invoke("update_config", { patch: { clock: { face: "theme", secondHand }, widgets: { clock: { layer: secondHand ? "top" : before.widgets.clock.layer } } } });
+  const angle = () => clock.evaluate(`document.querySelector('[data-wheel]')?.style.transform ?? ""`);
+
+  await set({ skin: "zen" });
+  await set({ theme: "light" });
+  await second(true);
+  await sleep(1500);
+  const turned = [await angle()];
+  await sleep(1300);
+  turned.push(await angle());
+  check("Thiền: vành Pháp luân nhích theo giây", turned[0] !== "" && turned[0] !== turned[1], turned.join(" -> "));
+  await second(false);
+  await sleep(1500);
+  check("Thiền: tắt kim giây thì vành đứng yên", (await angle()) === "rotate(0deg)", await angle());
+  await second(true);
+
+  await widths(316);
+  await scaled(100);
+  for (const theme of ["light", "dark"]) {
+    await set({ theme });
+    await sleep(1500);
+    for (const name of [...names, "clock"]) await widgets[name].shot(`zen-${theme}-${name}.png`);
+    const cut = await tearoff.evaluate(`(() => { const q = document.querySelector('blockquote'); const r = q.getBoundingClientRect(); return [q.scrollWidth - q.clientWidth, Math.ceil(r.right - innerWidth)]; })()`);
+    check(`Thiền/${theme} 316: câu trích dẫn không bị cắt`, cut[0] <= 0 && cut[1] < 0, cut.join("/"));
+  }
+  await second(before.clock.secondHand);
+  await widths(null);
 }
