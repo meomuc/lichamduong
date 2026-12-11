@@ -18,7 +18,7 @@ Bản xem trước: `themes-v2-mockup.html` (252 cặp màu đã đạt WCAG). S
 
 | Theme | Sáng | Tối | Màu nhấn (đầu tiên là mặc định) |
 |---|---|---|---|
-| Mặc định | Sáng | Tối | Chàm, Đỏ, Lục, Tím |
+| Mặc định | Sáng | Tối | Chàm và 5 màu soạn sẵn có từ 1.0.0 |
 | Lịch Bloc | Giấy ngà | **Giấy đêm** (mới) | Đỏ gạch, Xanh mực, Lục cổ, Nâu đồng |
 | Thủy Mặc | **Giấy trắng** (làm lại) | **Mực đêm** (mới) | Mực, Son, Chàm, Trúc |
 | Đạo Giáo | **Hoàng chỉ** (mới) | Gỗ mun | Vàng kim, Chu sa, Ngọc bích, Chàm |

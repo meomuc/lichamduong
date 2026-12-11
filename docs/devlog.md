@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 13:32] - Task: Giao diện 1.1.0, ticket 7: sửa theo review, tài liệu, số phiên bản (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src/clock`, `src/shared`, `src/tearoff`, `src/settings`, tài liệu
+  - File tạo/sửa: kim giờ mặt Con giáp quay 24 giờ; ô tiết khí Âm Dương (Âm) đủ tương phản; dải tiêu đề giữ đúng chế độ khi tự đặt màu nền; dấu hôm nay Thủy Mặc dùng mực; Thái Cực giữ âm tối; số ngày Mật Tông co theo mandala; `MASTER.md`, `GLOSSARY.md`, `README.md`, phiên bản 1.1.0
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** đặc tả ghi "kim giờ chỉ canh giờ" nên mặt Con giáp đọc theo vòng 24 giờ.
+* **3. Kiểm chứng:** `npm run check` đạt (vitest 179, cargo 132); `npm run e2e` 0 FAIL, 0 lỗi console. Vitest lỗi toàn bộ file nếu chạy từ đường dẫn `e:\` chữ thường (đã tái hiện), phải chạy từ `E:\`.
+* **4. Rủi ro / cần review:** tên chi trong vòng con giáp rất nhỏ ở tỷ lệ tờ lịch 75%. Chưa đóng gói bộ cài 1.1.0.
+
 ### [11/12/2026 - 12:02] - Task: Giao diện 1.1.0, ticket 6: theme Âm Dương (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src/shared`, `src/tearoff`, `src/clock`, `src-tauri/src`

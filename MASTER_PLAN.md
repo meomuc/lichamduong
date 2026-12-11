@@ -28,11 +28,16 @@
 - [ ] Test giao diện tự động trong repo, ký số bộ cài
 
 ## 4. Current Active Focus
-Đang chờ duyệt (STOP GATE 1): đợt 1.1.0, chế độ màu và hai theme mới. Đặc tả: `.scratch/specs/themes-v2-spec.md`; xem trước: `.scratch/specs/themes-v2-mockup.html`.
+Đợt 1.1.0 (chế độ màu, Thủy Mặc đen trắng, theme Mật Tông và Âm Dương) đã xong mã, còn đóng gói bộ cài và nghiệm thu. Đặc tả: `.scratch/specs/themes-v2-spec.md`.
+
+Đang chờ duyệt: kế hoạch kiểm toán hiệu năng (Giai đoạn 1, chỉ đọc).
 
 Phase 2: bản 1.0.0 đã đóng gói, chờ người dùng nghiệm thu (STOP GATE 2). Trước khi công bố: quét thử mã QR; xác nhận quyền dùng nội dung xemngay.com và thuật toán âm lịch Hồ Ngọc Đức. Đặc tả: `.scratch/specs/release-spec.md`.
 
 ## 5. Progress Log
+* [11/12/2026 - 13:32] | Phase: Expansion | Status: hoàn thành 7 ticket giao diện 1.1.0
+  - Hoàn thành: 6 theme, mỗi theme hai chế độ và màu nhấn riêng; sửa các lỗi review.
+  - Tiếp theo: kiểm toán hiệu năng, đóng gói 1.1.0.
 * [11/12/2026 - 10:55] | Phase: Expansion | Status: hoàn thành 8 ticket phát hành 1.0.0
   - Hoàn thành: nhiều mức báo hẹn, đồng hồ và ký hiệu theo theme, icon mới, trang Giới thiệu, menu khay, hồ sơ phát hành và bộ cài.
   - Tiếp theo: người dùng nghiệm thu; ký số bộ cài nếu công bố rộng.

@@ -30,9 +30,10 @@
 - **Màu nhấn** (mã: `appearance.accent`): màu của ngày đang chọn, nút chính, công tắc. Theme khai vài màu gợi ý; mỗi theme nhớ lựa chọn riêng (mã: `appearance.looks`).
 - **Lớp họa tiết** (`overlay`): vân giấy lặp và hình chìm nằm dưới nội dung.
 - **Ấn chương** (`seal`): ấn son chữ Hán đánh dấu mùng 1, rằm, ngày bắt đầu tiết khí.
-- **Thủy Mặc** (`inkwash`), **Đạo Giáo** (`taoist`): hai theme Giai đoạn 2; Đạo Giáo chỉ có chế độ tối.
+- **Các theme:** `modern` Mặc định, `bloc` Lịch Bloc, `inkwash` Thủy Mặc, `taoist` Đạo Giáo, `vajrayana` Mật Tông, `yinyang` Âm Dương.
+- **Chi xung:** địa chi cách chi của ngày nửa vòng (Tý–Ngọ, Sửu–Mùi…).
 - **Tờ lịch bloc:** bố cục tờ lịch xé gồm gáy, hai dải đỏ và ba cột đáy.
-- **Mặt đồng hồ** (`clock.face`): `theme` Theo theme (mặc định), `ink` Thủy Mặc, `elements` Ngũ Hành, `bagua` Bát Quái, `luopan` La Kinh. Bốn mặt chọn tay không đổi theo theme.
+- **Mặt đồng hồ** (`clock.face`): `theme` Theo theme (mặc định), `ink` Thủy Mặc, `elements` Ngũ Hành, `bagua` Bát Quái, `luopan` La Kinh, `mandala` Mandala, `zodiac` Con giáp. Sáu mặt chọn tay không đổi theo theme.
 - **Canh giờ:** khoảng 2 giờ ứng với một địa chi; giờ Tý từ 23:00.
 - **Quẻ của giờ:** quẻ lập theo Mai Hoa Dịch Số (xem ADR 0003); **hào động** là hào được đánh chấm.
 - **Nạp âm:** hành của ngày theo vòng 60 hoa giáp.

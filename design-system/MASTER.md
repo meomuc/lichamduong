@@ -40,16 +40,16 @@ Widget nhỏ đặt trên desktop, người dùng liếc nhanh: súc tích, yên
 
 Theme khai tên hình trong `ThemeDefinition.marks`; hình vẽ ở `src/shared/marks.tsx`. Thành phần không rẽ nhánh theo tên theme. Các theme khác nhau bằng hình, không chỉ bằng màu (`marks.test.ts`).
 
-| Ký hiệu | Mặc định | Lịch Bloc | Thủy Mặc | Đạo Giáo |
-|---|---|---|---|---|
-| Đang chọn | vòng tròn `accent` | bút chì đỏ lệch tay | vòng mực hở | bát giác `gold` |
-| Hôm nay | vòng đứt | gạch chân đỏ đôi | chấm son | bát giác đứt |
-| Ngày tốt | sao | hoa 4 cánh | hoa mai 5 cánh | hình thoi |
-| Ngày xấu | ✕ | gạch chéo bút | nét mực | hào âm |
-| Lịch hẹn | chấm | cờ | giọt mực | hạt vàng |
-| Ô tích | vuông bo | ô in, tích bút đỏ | khoanh mực hở | hình thoi vàng |
-| Nút thêm | viền `accent` | con dấu đỏ đặc | ấn son viền trong | viền đôi vàng |
-| Dấu mục / thu gọn | mũi tên | thẻ đánh dấu đỏ | ấn son nhỏ | quẻ ba hào |
+| Ký hiệu | Mặc định | Lịch Bloc | Thủy Mặc | Đạo Giáo | Mật Tông | Âm Dương |
+|---|---|---|---|---|---|---|
+| Đang chọn | vòng tròn `accent` | bút chì đỏ lệch tay | vòng mực hở | bát giác `gold` | vòng sen | vòng nửa đậm nửa mảnh |
+| Hôm nay | vòng đứt | gạch chân đỏ đôi | chấm son | bát giác đứt | chuỗi hạt | bốn góc vuông |
+| Ngày tốt | sao | hoa 4 cánh | hoa mai 5 cánh | hình thoi | bảo châu | hào dương |
+| Ngày xấu | ✕ | gạch chéo bút | nét mực | hào âm | chùy phurba | hai tam giác đối đỉnh |
+| Lịch hẹn | chấm | cờ | giọt mực | hạt vàng | Tam Bảo (ba chấm) | Thái Cực nhỏ |
+| Ô tích | vuông bo | ô in, tích bút đỏ | khoanh mực hở | hình thoi vàng | vòng kép vàng | tròn nửa đen nửa trắng |
+| Nút thêm | viền `accent` | con dấu đỏ đặc | ấn son viền trong | viền đôi vàng | tròn boóc đô viền vàng | tròn viền trong |
+| Dấu mục / thu gọn | mũi tên | thẻ đánh dấu đỏ | ấn son nhỏ | quẻ ba hào | chày kim cương | Thái Cực nhỏ |
 
 Ngoại lệ: chế độ Năm dùng chung một kiểu (vòng tròn hôm nay, gạch chân ngày có hẹn) cho mọi theme, vì ô ngày rộng khoảng 14px không đủ chỗ cho nét riêng.
 
@@ -101,9 +101,12 @@ Ngoại lệ: chế độ Năm dùng chung một kiểu (vòng tròn hôm nay, g
 - Định nghĩa ở `src/shared/themes/<id>.ts`; thành phần chỉ dùng token, không viết màu riêng theo theme.
 - Thêm theme: tạo file định nghĩa, đăng ký trong `themes/index.ts`, thêm id vào `SKINS` (`config.rs`) và tên vào `menu.rs`.
 - Mọi cặp chữ/nền đạt 4.5:1, kể cả trên hình chìm (`theme.test.ts` kiểm tự động). Hình chìm tối đa 8%.
-- **Lịch Bloc:** giấy `#EAE0C8`/`#DFD3B6`, dải `#B54434` chữ `#F7F0DF`, ngày thường `#2A4B6C`, Chủ Nhật và lễ `#A62C21`, mực `#4A3525`; chỉ có chế độ sáng. Đường chia mục dùng lớp `ruled`/`ruled-below`.
-- **Thủy Mặc:** giấy tuyên, núi mực và nét cọ SVG, ấn son; chỉ có chế độ sáng.
-- **Đạo Giáo:** gỗ mun, khung hồi văn 9-slice, thái cực bát quái (thứ tự Tiên Thiên), tờ lịch riêng; chỉ có chế độ tối.
-- Slot của theme: `seal`, `rule.image`, `overlay.frame`, `sheet`. Nền tối tự đặt thì bỏ nét cọ.
+- Mỗi theme có ít nhất hai chế độ và bốn màu nhấn trở lên; mỗi theme nhớ lựa chọn riêng. Họa tiết khác nhau theo chế độ khai ở `variants`, đổi màu một file SVG bằng `recolor`.
+- **Lịch Bloc:** Giấy ngà (`#EAE0C8`, dải `#B54434`, ngày thường `#2A4B6C`) và Giấy đêm (`#2A2119`, dải `#8F3327`). Đường chia mục dùng lớp `ruled`/`ruled-below`.
+- **Thủy Mặc:** đen trắng tương phản mạnh, Giấy trắng và Mực đêm; núi mực và nét cọ; son chỉ cho ấn, nút thêm, Chủ nhật, ngày lễ, ngày xấu.
+- **Đạo Giáo:** Gỗ mun (mặc định) và Hoàng chỉ; khung hồi văn 9-slice, thái cực bát quái (thứ tự Tiên Thiên), tờ lịch riêng.
+- **Mật Tông** (`vajrayana`): màu khoáng thangka, Vải Thangka và Lưu ly; thanh tiêu đề boóc đô với dải ngũ sắc (`strip`); tờ lịch có số ngày giữa mandala. Chỉ dùng hình học và biểu tượng cát tường, không vẽ thần Phật hay chân ngôn.
+- **Âm Dương** (`yinyang`): Dương và Âm đảo nhau; đối xứng; tờ lịch có Thái Cực, Bát Quái Hậu Thiên (Ly trên, Khảm dưới), vòng 12 chi (Tý dưới, Ngọ trên), tô chi ngày và viền đứt chi xung.
+- Slot của theme: `seal`, `rule.image`, `overlay.frame`, `strip`, `variants`, `sheet`. Nền tối tự đặt thì bỏ nét cọ.
 - Cửa sổ Cài đặt giữ kiểu Mặc định, theo sáng/tối của theme đang chọn.
 - Vùng bấm tối thiểu 24px.
