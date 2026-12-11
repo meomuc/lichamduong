@@ -1,6 +1,6 @@
 // Điều khiển cửa sổ của bản preview qua DevTools Protocol.
 import { execSync, spawn } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 export const PORT = 9333;
@@ -75,6 +75,46 @@ export function calendarNow() {
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 export const WIDGETS = ["calendar", "tearoff", "reminder", "clock"];
 
+/** Cửa sổ `<name>.html` có đang tồn tại không. */
+export const isOpen = async (name) =>
+  // Không còn trang nào thì cổng gỡ lỗi cũng tắt.
+  (await targets().catch(() => [])).some((t) => t.type === "page" && t.url.includes(`/${name}.html`));
+
+/** Đợi cửa sổ `name` mở (hoặc đóng); trả `false` nếu quá 15 giây. */
+export async function waitOpen(name, open = true) {
+  for (let i = 0; i < 60; i += 1) {
+    if ((await isOpen(name)) === open) return true;
+    await sleep(250);
+  }
+  return false;
+}
+
+/** Widget tắt thì cửa sổ bị hủy; bật lại phải nối vào trang mới. */
+export async function reconnect(widgets, name) {
+  await waitOpen(name);
+  await sleep(1500);
+  const page = await connect(name);
+  page.errors.push(...widgets[name].errors);
+  widgets[name] = page;
+  return page;
+}
+
+let launched = null;
+/** Tiến trình preview mở ở `launch` còn chạy không. */
+export const stillRunning = () => launched?.exitCode === null;
+
+/** Mở app lần nữa: bản đang chạy hiện lại mọi widget, tiến trình mới tự thoát. */
+export const openAgain = () => spawn(`${ROOT}src-tauri/target/debug/lunar-widget.exe`, [], { stdio: "ignore" });
+
+// Lần chạy trước có thể để widget tắt; widget tắt thì không có cửa sổ để nối.
+function switchEverythingOn() {
+  const file = `${process.env.APPDATA}/vn.lunarwidget.preview/settings.json`;
+  if (!existsSync(file)) return;
+  const settings = JSON.parse(readFileSync(file, "utf8"));
+  for (const key of WIDGETS) if (settings.widgets?.[key]) settings.widgets[key].visible = true;
+  writeFileSync(file, JSON.stringify(settings, null, 2));
+}
+
 /** Dựng (trừ khi `--no-build`) và mở bản preview, chờ đủ bốn widget. Người gọi tự `kill()`. */
 export async function launch() {
   const busy = await targets().then(() => true, () => false);
@@ -82,6 +122,7 @@ export async function launch() {
   if (!process.argv.includes("--no-build")) {
     execSync("npm run tauri build -- --debug --no-bundle --config tests/e2e/preview.conf.json", { cwd: ROOT, stdio: "inherit" });
   }
+  switchEverythingOn();
   const app = spawn(`${ROOT}src-tauri/target/debug/lunar-widget.exe`, [], {
     env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` },
     stdio: "ignore",
@@ -90,6 +131,7 @@ export async function launch() {
     const list = await targets().catch(() => []);
     if (WIDGETS.every((name) => list.some((t) => t.url.includes(`/${name}.html`)))) {
       await sleep(3000);
+      launched = app;
       return app;
     }
     await sleep(500);

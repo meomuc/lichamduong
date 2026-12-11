@@ -1,5 +1,5 @@
 // Các widget đồng bộ ngày, ngày tốt, nhắc nhở, chế độ xem.
-import { calendarNow, check, sleep } from "./lib.mjs";
+import { calendarNow, check, isOpen, openAgain, reconnect, sleep, stillRunning, WIDGETS, waitOpen } from "./lib.mjs";
 
 const SOURCE = "Nguồn: xemngay.com";
 
@@ -140,7 +140,8 @@ async function views(w, now) {
   await click(tearoff, 'button[aria-label="Tải lại dữ liệu từ xemngay.com"]');
   await sleep(3000);
   check("làm mới dữ liệu thủ công", await tearoff.evaluate(`!document.querySelector('[role="alert"]') && document.body.innerText.includes(${JSON.stringify(SOURCE)})`));
-  await clockFace(w.clock);
+  await clockFace(w);
+  await windows(w);
   for (const [name, page] of Object.entries(w)) {
     const [scroll, width] = await page.evaluate(`[document.querySelector('main').scrollWidth, innerWidth]`);
     check(`${name} không tràn ngang`, scroll <= width, `${scroll}/${width}`);
@@ -216,7 +217,8 @@ async function nearBottom(clock) {
   await sleep(600);
 }
 
-async function clockFace(clock) {
+async function clockFace(w) {
+  let clock = w.clock;
   await hiddenInfo(clock);
   await nearBottom(clock);
   await clock.invoke("update_config", { patch: { clock: { showInfo: true } } });
@@ -235,13 +237,13 @@ async function clockFace(clock) {
   const moving = await clock.evaluate(`document.getAnimations().map((a) => a.effect.target.dataset.hand).filter(Boolean)`);
   check("chỉ kim giây chạy hoạt ảnh; kim giờ, phút đặt góc trực tiếp", moving.join() === "second", moving.join());
   const running = () => clock.evaluate(`document.getAnimations().filter((a) => a.effect.target.dataset.hand).length`);
-  const show = (visible) => clock.invoke("update_config", { patch: { widgets: { clock: { visible } } } });
+  const show = (visible) => w.calendar.invoke("update_config", { patch: { widgets: { clock: { visible } } } });
   await show(false);
-  await sleep(1500);
-  const hidden = await running();
+  check("tắt đồng hồ thì không còn trang web nào chạy", await waitOpen("clock", false));
   await show(true);
-  await sleep(1500);
-  check("đồng hồ bị ẩn thì dừng kim giây, hiện lại thì chạy tiếp", hidden === 0 && (await running()) === 1, String(hidden));
+  clock = await reconnect(w, "clock");
+  check("bật lại đồng hồ thì kim giây chạy", (await running()) === 1, String(await running()));
+  await pin("top");
   await pin("normal");
   const fits = await clock.evaluate(`(() => { const s = document.querySelector('section'); return [s.scrollHeight, s.clientHeight]; })()`);
   check("bảng thông tin không bị cắt", fits[0] <= fits[1], fits.join("/"));
@@ -362,4 +364,34 @@ export default async function (w) {
   await faces(w.clock);
   await sizes(w.clock);
   await themedSections(w, now);
+}
+
+/** Bật tắt liên tục và ẩn từ chính widget: app không treo, mỗi widget đúng một cửa sổ. */
+async function windows(w) {
+  const show = (visible) => w.calendar.invoke("update_config", { patch: { widgets: { reminder: { visible } } } });
+  for (let i = 0; i < 5; i += 1) {
+    await show(false);
+    await show(true);
+  }
+  let reminder = await reconnect(w, "reminder");
+  const count = async () => (await (await fetch("http://127.0.0.1:9333/json")).json()).filter((t) => t.url.includes("/reminder.html")).length;
+  check("bật tắt liên tục: đúng một cửa sổ Nhắc nhở", (await count()) === 1, String(await count()));
+  check("app vẫn trả lời", (await reminder.invoke("get_config")).config.widgets.reminder.visible === true);
+  check("khay không để lại lời nhắn thừa", (await reminder.invoke("take_new_reminder")) === false);
+  // Không đợi trả lời: cửa sổ gọi lệnh bị hủy ngay.
+  void reminder.invoke("hide_widget");
+  check("nút ẩn trên widget hủy cửa sổ", (await waitOpen("reminder", false)) && !(await isOpen("reminder")));
+  await show(true);
+  reminder = await reconnect(w, "reminder");
+  check("bật lại thì danh sách hiện đủ", await reminder.evaluate(`!!document.querySelector('main form')`));
+
+  // Không còn cửa sổ nào thì app vẫn phải ở lại khay (còn chuông báo).
+  void w.calendar.invoke("update_config", { patch: { widgets: Object.fromEntries(WIDGETS.map((key) => [key, { visible: false }])) } });
+  await sleep(4000);
+  check("tắt hết widget thì app vẫn chạy ở khay", stillRunning());
+  openAgain();
+  const back = [];
+  for (const name of WIDGETS) back.push(await waitOpen(name));
+  check("tắt hết widget, mở app lần nữa thì hiện lại đủ", back.every(Boolean), back.join());
+  for (const name of WIDGETS) await reconnect(w, name);
 }

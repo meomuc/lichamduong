@@ -21,8 +21,9 @@ try {
   await report("Đồng hồ đang hiện");
 
   await set({ widgets: { clock: { layer: "normal" } } });
-  await widgets({ visible: false });
-  await report("Ẩn cả bốn widget");
+  // Lịch tổng quan ở lại: kịch bản cần một trang để ra lệnh, và widget tắt thì không còn trang.
+  await set({ widgets: Object.fromEntries(WIDGETS.map((key) => [key, { visible: key === "calendar" }])) });
+  await report("Chỉ còn Lịch tổng quan");
 
   await set({
     appearance: { skin: before.appearance.skin },

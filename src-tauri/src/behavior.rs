@@ -7,9 +7,10 @@ use crate::commands::{lock, DetailService};
 use crate::config::{Config, ConfigStore, Layer, Widget, WIDGET_KEYS};
 use crate::snap::{self, Rect};
 use crate::xemngay::age;
-use crate::{tray, win32};
+use crate::{tray, win32, windows};
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewWindow};
@@ -352,26 +353,131 @@ fn apply_widget(window: &WebviewWindow, old: Option<&Widget>, new: &Widget, cont
         let resizable = !new.locked && has_resizable_frame(window);
         report("khóa vị trí", window.set_resizable(resizable));
     }
-    if changed(|a, b| a.visible != b.visible) {
-        let result = if new.visible {
-            window.unminimize().and_then(|()| window.show())
-        } else {
-            window.hide()
-        };
-        report("ẩn hiện", result);
+    // Cửa sổ chỉ tồn tại khi widget đang bật: mới tạo thì cho hiện.
+    if old.is_none() {
+        report("hiện", window.unminimize().and_then(|()| window.show()));
     }
     if changed(|a, b| a.layer != b.layer) {
         report("đổi lớp cửa sổ", apply_layer(window, new.layer));
     }
 }
 
+/// Việc cần làm với cửa sổ của một widget.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Step {
+    Create,
+    Apply,
+    Destroy,
+    Nothing,
+}
+
+/// Widget tắt không giữ trang web nào, để không tốn bộ nhớ.
+pub fn step(visible: bool, exists: bool) -> Step {
+    match (visible, exists) {
+        (true, false) => Step::Create,
+        (true, true) => Step::Apply,
+        (false, true) => Step::Destroy,
+        (false, false) => Step::Nothing,
+    }
+}
+
+/// Chỉ một luồng được tạo cửa sổ tại một thời điểm.
+#[derive(Default)]
+pub struct Creating(Mutex<()>);
+
+/// Việc chờ widget Nhắc nhở vừa được tạo.
+#[derive(Default)]
+pub struct Pending {
+    /// Mở form thêm nhắc nhở khi trang tải xong.
+    pub new_reminder: AtomicBool,
+    /// Đưa cửa sổ lên trước.
+    pub focus_reminder: AtomicBool,
+}
+
+/// Đang thoát thì cửa sổ bị hủy là chuyện bình thường, không tạo lại.
+static EXITING: AtomicBool = AtomicBool::new(false);
+
+pub fn exiting() {
+    EXITING.store(true, Ordering::SeqCst);
+}
+
+/// Quên trạng thái đã áp lên một cửa sổ không còn nữa.
+fn forget(app: &AppHandle, key: &str) {
+    lock(&app.state::<Applied>().0).remove(key);
+    lock(&app.state::<Fitted>().0).remove(key);
+    lock(&app.state::<Lifted>().0).remove(key);
+    lock(&app.state::<Tracker>().0).remove(key);
+}
+
 pub fn apply(app: &AppHandle, config: &Config) {
+    let mut missing = false;
     for key in WIDGET_KEYS {
-        let (Some(window), Some(new)) = (window(app, key), config.widget(key)) else {
+        let Some(new) = config.widget(key) else {
             continue;
         };
-        let old = lock(&app.state::<Applied>().0).insert(key, new.clone());
-        apply_widget(&window, old.as_ref(), new, content_height(app, key));
+        let window = window(app, key);
+        match (step(new.visible, window.is_some()), window) {
+            (Step::Apply, Some(window)) => {
+                let old = lock(&app.state::<Applied>().0).insert(key, new.clone());
+                apply_widget(&window, old.as_ref(), new, content_height(app, key));
+            }
+            (Step::Destroy, Some(window)) => {
+                forget(app, key);
+                report("đóng widget", window.destroy());
+            }
+            (Step::Create, _) => missing = true,
+            _ => {}
+        }
+    }
+    if missing {
+        create_missing(app);
+    }
+}
+
+/// Tạo cửa sổ ngay trong lệnh hoặc sự kiện làm treo vòng lặp sự kiện trên Windows,
+/// nên tạo ở luồng riêng.
+fn create_missing(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let creating = app.state::<Creating>();
+        let _one_at_a_time = lock(&creating.0);
+        let mut created = false;
+        for key in WIDGET_KEYS {
+            let wanted = current(&app).widget(key).is_some_and(|w| w.visible);
+            if !wanted || window(&app, key).is_some() {
+                continue;
+            }
+            forget(&app, key);
+            match windows::create(&app, &label(key)) {
+                Ok(()) => created = true,
+                Err(e) => eprintln!("không tạo được widget {key}: {e}"),
+            }
+        }
+        // Chỉ áp khi vừa tạo được, để lỗi tạo cửa sổ không lặp mãi.
+        if !created {
+            return;
+        }
+        apply(&app, &current(&app));
+        if app
+            .state::<Pending>()
+            .focus_reminder
+            .swap(false, Ordering::SeqCst)
+        {
+            if let Some(window) = window(&app, "reminder") {
+                report("đưa Nhắc nhở lên trước", window.set_focus());
+            }
+        }
+    });
+}
+
+/// Cửa sổ vừa bị hủy. Bật lại thật nhanh có thể gặp cửa sổ đang chết: tạo lại.
+pub fn destroyed(app: &AppHandle, key: &str) {
+    if EXITING.load(Ordering::SeqCst) {
+        return;
+    }
+    forget(app, key);
+    if current(app).widget(key).is_some_and(|w| w.visible) {
+        create_missing(app);
     }
 }
 
@@ -599,6 +705,14 @@ fn save_geometry(app: &AppHandle, key: &'static str, dragged: bool) -> Result<()
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_widget_has_a_window_only_while_it_is_switched_on() {
+        assert_eq!(step(true, false), Step::Create);
+        assert_eq!(step(true, true), Step::Apply);
+        assert_eq!(step(false, true), Step::Destroy);
+        assert_eq!(step(false, false), Step::Nothing);
+    }
 
     #[test]
     fn only_the_desktop_layer_is_owned_by_the_desktop() {

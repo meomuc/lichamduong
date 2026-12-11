@@ -61,6 +61,7 @@ fn watch_sleep(app: &AppHandle, tick: u32, sleeping: &mut bool) {
     let config = behavior::current(app);
     let (Some(window), Some(widget)) = (behavior::window(app, "clock"), config.widget("clock"))
     else {
+        *sleeping = false;
         return;
     };
     let rect = match rect_of(&window) {
@@ -101,6 +102,8 @@ fn update(app: &AppHandle, seen: &mut HashMap<&'static str, Pointer>) {
     let config = behavior::current(app);
     for key in WIDGET_KEYS {
         let (Some(window), Some(widget)) = (behavior::window(app, key), config.widget(key)) else {
+            // Cửa sổ tạo lại bắt đầu từ trạng thái bình thường.
+            seen.remove(key);
             continue;
         };
         let previous = seen.get(key).copied().unwrap_or_default();

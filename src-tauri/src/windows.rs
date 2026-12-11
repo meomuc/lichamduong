@@ -36,12 +36,14 @@ pub fn block_alt_menu(window: &WebviewWindow) -> tauri::Result<()> {
     })
 }
 
-pub fn create_all(app: &AppHandle) -> tauri::Result<()> {
-    for config in &app.config().app.windows {
-        let window = WebviewWindowBuilder::from_config(app, config)?.build()?;
-        block_alt_menu(&window)?;
-    }
-    Ok(())
+/// Tạo cửa sổ `label` đã khai trong `tauri.conf.json`; chưa hiện.
+pub fn create(app: &AppHandle, label: &str) -> tauri::Result<()> {
+    let config = app.config().app.windows.iter().find(|w| w.label == label);
+    let Some(config) = config else {
+        return Err(tauri::Error::WindowNotFound);
+    };
+    let window = WebviewWindowBuilder::from_config(app, config)?.build()?;
+    block_alt_menu(&window)
 }
 
 #[cfg(test)]

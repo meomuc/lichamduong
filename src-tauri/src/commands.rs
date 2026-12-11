@@ -12,6 +12,7 @@ use crate::{behavior, config};
 use chrono::NaiveDate;
 use serde::Serialize;
 use std::path::PathBuf;
+use std::sync::atomic::Ordering;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use tauri::{AppHandle, Emitter, Manager, State};
 
@@ -216,6 +217,12 @@ pub fn get_calendar(
 #[tauri::command]
 pub fn get_observances() -> Vec<observances::Upcoming> {
     observances::upcoming(now().date())
+}
+
+/// Widget Nhắc nhở vừa mở hỏi xem có được gọi ra để thêm nhắc nhở không.
+#[tauri::command]
+pub fn take_new_reminder(pending: State<'_, behavior::Pending>) -> bool {
+    pending.new_reminder.swap(false, Ordering::SeqCst)
 }
 
 #[tauri::command]

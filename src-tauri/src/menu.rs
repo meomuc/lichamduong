@@ -1,8 +1,10 @@
 //! Menu khay và menu chuột phải của widget.
 
+use crate::behavior::Pending;
 use crate::config::{SKINS, WIDGET_KEYS};
 use crate::{behavior, commands, settings, tray};
 use serde_json::{json, Map, Value};
+use std::sync::atomic::Ordering;
 use tauri::menu::{CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow, Wry};
 use tauri_plugin_autostart::ManagerExt;
@@ -99,12 +101,19 @@ pub fn handle(app: &AppHandle, id: &str) {
         }
         Action::OpenAgenda => open_agenda(app),
         Action::NewAppointment => {
+            // Widget đang tắt thì trang chưa nghe được sự kiện: để lại lời nhắn.
+            let is_open = behavior::window(app, "reminder").is_some();
+            app.state::<Pending>()
+                .new_reminder
+                .store(!is_open, Ordering::SeqCst);
             open_agenda(app);
             if let Err(e) = commands::apply_selection(app, chrono::Local::now().date_naive()) {
                 eprintln!("không chọn được hôm nay: {e}");
             }
-            if let Err(e) = app.emit_to(behavior::label("reminder"), "new-appointment", ()) {
-                eprintln!("new-appointment: {e}");
+            if is_open {
+                if let Err(e) = app.emit_to(behavior::label("reminder"), "new-appointment", ()) {
+                    eprintln!("new-appointment: {e}");
+                }
             }
         }
         Action::ToggleAutostart => {
@@ -152,8 +161,12 @@ pub fn theme_menu(app: &AppHandle, current: &str) -> tauri::Result<Submenu<Wry>>
 
 /// Hiện widget Nhắc nhở và đưa lên trước.
 fn open_agenda(app: &AppHandle) {
+    let existing = behavior::window(app, "reminder");
+    app.state::<Pending>()
+        .focus_reminder
+        .store(existing.is_none(), Ordering::SeqCst);
     behavior::change_widget(app, "reminder", json!({ "visible": true }));
-    if let Some(window) = behavior::window(app, "reminder") {
+    if let Some(window) = existing {
         let shown = window.unminimize().and_then(|()| window.set_focus());
         if let Err(e) = shown {
             eprintln!("không mở được widget Nhắc nhở: {e}");

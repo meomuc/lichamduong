@@ -211,11 +211,21 @@ export function App() {
   // "Thêm nhắc nhở…" từ menu khay.
   const titleInput = useRef<HTMLInputElement>(null);
   const [wantsNew, setWantsNew] = useState(false);
-  useTauriEvent("new-appointment", () => {
+  const startNew = () => {
     setDraft(emptyDraft);
     openTab("personal");
     setWantsNew(true);
-  });
+  };
+  useTauriEvent("new-appointment", startNew);
+  // Khay gọi "Thêm nhắc nhở…" lúc widget đang tắt: cửa sổ vừa tạo phải tự hỏi.
+  useEffect(() => {
+    invoke<boolean>("take_new_reminder").then(
+      (wanted) => wanted && startNew(),
+      () => {},
+    );
+    // Chỉ hỏi một lần khi mở.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Ô nhập chỉ có ở tab Cá nhân nên đợi tab mở xong mới đặt con trỏ.
   useEffect(() => {
     if (!wantsNew) return;

@@ -18,14 +18,14 @@ mod windows;
 mod worker;
 pub mod xemngay;
 
-use behavior::{Applied, Fitted, Lifted, Tracker};
+use behavior::{Applied, Creating, Fitted, Lifted, Pending, Tracker};
 use commands::DetailService;
 use config::ConfigStore;
 use reminders::ReminderStore;
 use state::AppState;
 use std::path::Path;
 use std::sync::Mutex;
-use tauri::{AppHandle, Manager, WindowEvent};
+use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
 
 /// Đọc `settings.json`; lần đầu thì chuyển vị trí và ghim từ bản cũ sang.
 fn load_config(app: &AppHandle, data_dir: &Path) -> ConfigStore {
@@ -74,12 +74,18 @@ pub fn run() {
             app.manage(Tracker::default());
             app.manage(Fitted::default());
             app.manage(Lifted::default());
+            app.manage(Creating::default());
+            app.manage(Pending::default());
             app.manage(alarm::Alarm::default());
             // Cửa sổ chỉ được tạo sau khi state đã đăng ký, nếu không giao diện
             // có thể gọi lệnh quá sớm (`create: false` trong tauri.conf.json).
-            windows::create_all(app.handle())?;
-            tray::create(app)?;
             let config = behavior::current(app.handle());
+            for key in config::WIDGET_KEYS {
+                if config.widget(key).is_some_and(|w| w.visible) {
+                    windows::create(app.handle(), &behavior::label(key))?;
+                }
+            }
+            tray::create(app)?;
             behavior::apply(app.handle(), &config);
             input::start(app.handle().clone());
             worker::start(app.handle().clone());
@@ -108,6 +114,7 @@ pub fn run() {
                 WindowEvent::Moved(_) => behavior::moved(app, window.label(), true),
                 WindowEvent::Resized(_) => behavior::moved(app, window.label(), false),
                 WindowEvent::Focused(false) => behavior::lost_focus(app, key),
+                WindowEvent::Destroyed => behavior::destroyed(app, key),
                 _ => {}
             }
         })
@@ -134,11 +141,21 @@ pub fn run() {
             commands::get_clock_info,
             commands::get_agenda,
             commands::get_observances,
+            commands::take_new_reminder,
             commands::add_reminder,
             commands::update_reminder,
             commands::delete_reminder,
             commands::set_reminder_done,
         ])
-        .run(tauri::generate_context!())
-        .expect("không khởi động được ứng dụng");
+        .build(tauri::generate_context!())
+        .expect("không khởi động được ứng dụng")
+        .run(|_app, event| {
+            if let RunEvent::ExitRequested { code, api, .. } = event {
+                // Tắt hết widget vẫn còn khay và chuông báo; chỉ "Thoát" mới dừng app.
+                match code {
+                    Some(_) => behavior::exiting(),
+                    None => api.prevent_exit(),
+                }
+            }
+        });
 }
