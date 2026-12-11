@@ -15,6 +15,7 @@ const SKIN_NAMES: [&str; SKINS.len()] = [
     "Đạo Giáo Trung Hoa",
     "Mật Tông Tây Tạng",
     "Âm Dương Bát Quái",
+    "Thiền",
 ];
 
 #[derive(Debug, PartialEq, Eq)]

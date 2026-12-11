@@ -210,3 +210,23 @@ describe("themes", () => {
     expect(tokens("dark", "#1e3a8a", undefined, "khong-co")).toEqual(tokens("dark", "#1e3a8a"));
   });
 });
+
+describe("zen theme", () => {
+  it("comes in paper, ebony and a translucent paper", () => {
+    const zen = THEMES.zen;
+    expect(zen.modes).toEqual(["light", "dark", "glass"]);
+    const colors = (mode: "light" | "dark") => [zen.palettes[mode]!.paper, zen.palettes[mode]!.ink, zen.palettes[mode]!.muted];
+    expect(colors("light")).toEqual(["#f8f6f0", "#2c2c2a", "#6e6d68"]);
+    expect(colors("dark")).toEqual(["#1c1917", "#efece6", "#9c958b"]);
+    expect(zen.accents[0]).toMatchObject({ light: "#4a5d4e", dark: "#d4af37" });
+    expect(zen.palettes.glass!.paper).toBe("rgb(248 246 240 / 0.9)");
+  });
+
+  it("keeps its lotus watermark faint", () => {
+    for (const mode of THEMES.zen.modes) {
+      const mark = overlayOf(THEMES.zen, mode).watermark!;
+      expect(mark.opacity).toBeGreaterThanOrEqual(0.06);
+      expect(mark.opacity).toBeLessThanOrEqual(0.1);
+    }
+  });
+});

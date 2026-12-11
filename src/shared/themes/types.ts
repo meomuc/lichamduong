@@ -1,7 +1,7 @@
 /** Chế độ màu (độc lập với theme). */
 export type Mode = "light" | "dark" | "glass";
 
-export type SkinId = "modern" | "bloc" | "inkwash" | "taoist" | "vajrayana" | "yinyang";
+export type SkinId = "modern" | "bloc" | "inkwash" | "taoist" | "vajrayana" | "yinyang" | "zen";
 
 /** Màu của một theme ở một chế độ; mỗi khóa thành biến `--color-<khóa>`. */
 export type Palette = {
@@ -55,18 +55,18 @@ export type Fonts = {
 
 /** Tên hình của các dấu trên lịch; hình vẽ ở `src/shared/marks.tsx`. */
 export type MarkSet = {
-  selected: "circle" | "pencil" | "brush" | "octagon" | "lotus" | "halves";
-  today: "dashed" | "underline" | "dot" | "dashed-octagon" | "beads" | "corners";
+  selected: "circle" | "pencil" | "brush" | "octagon" | "lotus" | "halves" | "enso";
+  today: "dashed" | "underline" | "dot" | "dashed-octagon" | "beads" | "corners" | "bud";
   /** Ngày tốt; hạng cao nhất vẽ đặc. */
-  good: "star" | "flower" | "plum" | "diamond" | "norbu" | "yang";
-  bad: "cross" | "slash" | "stroke" | "yao" | "dagger" | "opposed";
-  reminder: "dot" | "flag" | "drop" | "bead" | "triad" | "taiji";
+  good: "star" | "flower" | "plum" | "diamond" | "norbu" | "yang" | "lotus";
+  bad: "cross" | "slash" | "stroke" | "yao" | "dagger" | "opposed" | "ripple";
+  reminder: "dot" | "flag" | "drop" | "bead" | "triad" | "taiji" | "bell";
   /** Ô tích hoàn thành nhắc nhở. */
-  check: "square" | "tick" | "brush" | "diamond" | "lotus" | "halves";
+  check: "square" | "tick" | "brush" | "diamond" | "lotus" | "halves" | "enso";
   /** Nút thêm nhắc nhở. */
-  add: "outline" | "stamp" | "seal" | "double" | "jewel" | "disc";
+  add: "outline" | "stamp" | "seal" | "double" | "jewel" | "disc" | "ring";
   /** Dấu trước tiêu đề mục, kiêm dấu thu gọn. */
-  section: "chevron" | "tab" | "seal" | "trigram" | "vajra" | "taiji";
+  section: "chevron" | "tab" | "seal" | "trigram" | "vajra" | "taiji" | "wheel";
 };
 
 export type ThemeDefinition = {

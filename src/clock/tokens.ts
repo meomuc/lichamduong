@@ -4,7 +4,7 @@ import type { ClockFace, Element } from "../shared/types";
 /** Mặt thực sự được vẽ: hai mặt cuối chỉ có khi chọn "Theo theme". */
 export type RenderedFace = Exclude<ClockFace, "theme"> | "minimal" | "bloc";
 
-const THEME_FACES: Record<string, RenderedFace> = { modern: "minimal", bloc: "bloc", inkwash: "ink", taoist: "bagua", vajrayana: "mandala", yinyang: "zodiac" };
+const THEME_FACES: Record<string, RenderedFace> = { modern: "minimal", bloc: "bloc", inkwash: "ink", taoist: "bagua", vajrayana: "mandala", yinyang: "zodiac", zen: "minimal" };
 
 export function resolveFace(face: ClockFace, skin: string): RenderedFace {
   return face === "theme" ? (THEME_FACES[skin] ?? "minimal") : face;

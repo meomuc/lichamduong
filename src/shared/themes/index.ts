@@ -4,6 +4,7 @@ import { modern } from "./modern";
 import { taoist } from "./taoist";
 import { vajrayana } from "./vajrayana";
 import { yinyang } from "./yinyang";
+import { zen } from "./zen";
 import type { Mode, Overlay, SkinId, ThemeDefinition } from "./types";
 
 export type * from "./types";
@@ -16,6 +17,7 @@ export const THEMES: Record<SkinId, ThemeDefinition> = {
   taoist,
   vajrayana,
   yinyang,
+  zen,
 };
 
 export const overlayOf = (theme: ThemeDefinition, mode: Mode): Overlay => theme.variants?.[mode]?.overlay ?? theme.overlay;

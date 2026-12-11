@@ -9,13 +9,14 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// Theme chọn được, cái đầu là mặc định; theme mới phải thêm vào đây.
-pub const SKINS: [&str; 6] = [
+pub const SKINS: [&str; 7] = [
     "modern",
     "bloc",
     "inkwash",
     "taoist",
     "vajrayana",
     "yinyang",
+    "zen",
 ];
 
 pub const WIDGET_KEYS: [&str; 4] = ["calendar", "tearoff", "reminder", "clock"];
@@ -93,6 +94,7 @@ fn default_look(skin: &str) -> Look {
         "taoist" => (Theme::Dark, "#644806"),
         "vajrayana" => (Theme::Light, "#6d4b06"),
         "yinyang" => (Theme::Light, "#a82119"),
+        "zen" => (Theme::Light, "#4a5d4e"),
         _ => (Theme::Light, "#1e3a8a"),
     };
     Look {
@@ -817,6 +819,7 @@ mod tests {
         assert_eq!(skin("taoist"), "taoist");
         assert_eq!(skin("vajrayana"), "vajrayana");
         assert_eq!(skin("yinyang"), "yinyang");
+        assert_eq!(skin("zen"), "zen");
         assert_eq!(skin("neon"), "modern");
         assert_eq!(skin("../x"), "modern");
     }

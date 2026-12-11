@@ -5,6 +5,7 @@
  */
 import { ChevronRight, Diamond, Droplet, Flag, Star, X } from "lucide-react";
 import { Taiji } from "./taiji";
+import { DharmaWheel, Lotus, TempleBell } from "./zen/icons";
 import type { MarkSet } from "./themes";
 
 type Mark = { size?: number; className?: string };
@@ -16,6 +17,7 @@ const RINGS: Record<MarkSet["selected"], string> = {
   octagon: "text-gold",
   lotus: "text-accent",
   halves: "text-accent",
+  enso: "text-accent",
 };
 const TODAY: Record<MarkSet["today"], string> = {
   dashed: "text-gold",
@@ -24,6 +26,7 @@ const TODAY: Record<MarkSet["today"], string> = {
   "dashed-octagon": "text-gold",
   beads: "text-gold",
   corners: "text-red",
+  bud: "text-gold",
 };
 const REMINDER: Record<MarkSet["reminder"], string> = {
   dot: "text-gold",
@@ -32,6 +35,7 @@ const REMINDER: Record<MarkSet["reminder"], string> = {
   bead: "text-gold",
   triad: "text-gold",
   taiji: "text-ink",
+  bell: "text-gold",
 };
 
 const OCTAGON = "13,1.5 27,1.5 38.5,13 38.5,27 27,38.5 13,38.5 1.5,27 1.5,13";
@@ -61,12 +65,14 @@ export function RingShape({ shape }: { shape: MarkSet["selected"] }) {
       </>
     );
   }
+  if (shape === "enso") return <path {...LINE} strokeWidth={1.5} strokeLinecap="round" d="M28 4C35 8 39 14 38.2 23C37 32 29.500 38.8 20 38.5C10 38.200 2 30.500 1.800 21C1.600 11 9 2.500 19 1.600C21.500 1.400 23.500 1.700 25.500 2.400" />;
   if (shape === "lotus") return <path {...LINE} strokeWidth={1.6} strokeLinejoin="round" d={LOTUS} />;
   return <circle {...LINE} strokeWidth={2} cx="20" cy="20" r="19" />;
 }
 
 /** Dấu hôm nay, vẽ trong khung 40×40. */
 export function TodayShape({ shape }: { shape: MarkSet["today"] }) {
+  if (shape === "bud") return <path fill="currentColor" d="M20 34.5C23 37 23.200 39.500 20 41C16.800 39.500 17 37 20 34.5Z" />;
   if (shape === "underline") return <path {...LINE} strokeWidth={1.4} strokeLinecap="round" d="M9 37.2H31M11 40H29" />;
   if (shape === "dot") return <circle fill="currentColor" cx="20" cy="38" r="2.4" />;
   if (shape === "dashed-octagon") return <polygon {...LINE} strokeWidth={1.6} strokeDasharray="4 3" points={OCTAGON} />;
@@ -120,6 +126,7 @@ export function GoodShape({ shape, isTop, size = 10, className }: Mark & { shape
   const look = { size, className, fill: isTop ? "currentColor" : "none", strokeWidth: 2.5, "aria-hidden": true };
   if (shape === "star") return <Star {...look} />;
   if (shape === "diamond") return <Diamond {...look} />;
+  if (shape === "lotus") return <Lotus size={size + 2} filled={isTop} className={className} />;
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" className={className} fill={look.fill} stroke="currentColor" strokeWidth={2.2} strokeLinejoin="round" aria-hidden>
       <path d={BLOOMS[shape]} />
@@ -131,6 +138,7 @@ export function BadShape({ shape, size = 9, className }: Mark & { shape: MarkSet
   if (shape === "cross") return <X size={size} strokeWidth={3.5} className={className} aria-hidden />;
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" className={className} aria-hidden>
+      {shape === "ripple" && <path d="M2 8C6 4 9 12 12 8S18 4 22 8M2 17C6 13 9 21 12 17S18 13 22 17" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" />}
       {shape === "slash" && <path d="M3 21C8 17 13 10 21 3" fill="none" stroke="currentColor" strokeWidth={4.5} strokeLinecap="round" />}
       {shape === "stroke" && <path d="M2 4C10 6 18 13 22 22C14 18 6 12 2 4Z" fill="currentColor" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round" />}
       {shape === "yao" && <path d="M2 9H10V15H2ZM14 9H22V15H14Z" fill="currentColor" />}
@@ -146,6 +154,7 @@ export function BadShape({ shape, size = 9, className }: Mark & { shape: MarkSet
  */
 export function SectionShape({ shape, isFold }: { shape: MarkSet["section"]; isFold: boolean }) {
   if (shape === "chevron") return isFold ? <ChevronRight size={14} className="fold shrink-0 text-muted" aria-hidden /> : null;
+  if (shape === "wheel") return <DharmaWheel size={13} strokeWidth={1.25} className="fold fold-wheel shrink-0 text-gold" />;
   return (
     <svg width={12} height={12} viewBox="0 0 12 12" className={`fold fold-${shape} shrink-0 ${shape === "trigram" || shape === "vajra" ? "text-gold" : shape === "taiji" ? "text-ink" : "text-red"}`} aria-hidden>
       {shape === "tab" && <path d="M2 1H10V11L6 8L2 11Z" fill="currentColor" />}
@@ -166,6 +175,7 @@ export function ReminderShape({ shape, size = 8, className }: Mark & { shape: Ma
   const look = `${REMINDER[shape]} ${className ?? ""}`;
   if (shape === "flag") return <Flag size={size} fill="currentColor" strokeWidth={2.5} className={look} aria-hidden />;
   if (shape === "drop") return <Droplet size={size} fill="currentColor" className={look} aria-hidden />;
+  if (shape === "bell") return <TempleBell size={size + 2} filled className={look} />;
   return (
     <svg width={size} height={size} viewBox="0 0 8 8" className={look} aria-hidden>
       {shape === "dot" && <circle cx="4" cy="4" r="2" fill="currentColor" />}
