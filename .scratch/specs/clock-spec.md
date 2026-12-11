@@ -9,7 +9,7 @@ Widget thứ 4 trên desktop: đồng hồ cơ kim trôi mượt, xem giờ tron
 ## Cửa sổ và hạ tầng
 
 - Khóa widget mới `clock` (cửa sổ `widget-clock`, tên "Đồng hồ"). Dùng lại toàn bộ hạ tầng của 3 widget hiện có: kéo thả, ghim, lớp (desktop / thường / trên cùng), tỷ lệ 75–150%, độ đục, mờ khi rê chuột, bấm xuyên, hít mép, menu chuột phải, khay hệ thống, Cài đặt.
-- Kích thước ở 100%: 336×448. Mặt tròn 320px, bảng thông tin 112px bên dưới, nền cửa sổ trong suốt hoàn toàn.
+- Kích thước ở 100%: 336×480. Mặt tròn 320px, bảng thông tin 136px bên dưới, nền cửa sổ trong suốt hoàn toàn.
 - Mặc định hiện. `settings.json` cũ tự nhận giá trị mặc định, không mất cài đặt.
 - Vùng kéo là mặt đồng hồ (không có thanh tiêu đề).
 

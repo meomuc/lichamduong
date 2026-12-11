@@ -1,0 +1,19 @@
+/* Màu của mặt đồng hồ khai báo bằng @property để đổi mượt (xem design-system/pages/clock.md). */
+@property --clock-dial { syntax: "<color>"; inherits: true; initial-value: #f6f4ee; }
+@property --clock-rim { syntax: "<color>"; inherits: true; initial-value: #bcb8ac; }
+@property --clock-ink { syntax: "<color>"; inherits: true; initial-value: #1d1e1f; }
+@property --clock-muted { syntax: "<color>"; inherits: true; initial-value: #55585a; }
+@property --clock-accent { syntax: "<color>"; inherits: true; initial-value: #a93223; }
+@property --clock-second { syntax: "<color>"; inherits: true; initial-value: #a93223; }
+@property --clock-line { syntax: "<color>"; inherits: true; initial-value: #d3d0c6; }
+@property --clock-seal-ink { syntax: "<color>"; inherits: true; initial-value: #fbf6ee; }
+
+.clock-root {
+  transition-property: --clock-dial, --clock-rim, --clock-ink, --clock-muted, --clock-accent, --clock-second, --clock-line, --clock-seal-ink;
+  transition-duration: 600ms;
+  transition-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clock-root { transition: none; }
+}

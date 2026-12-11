@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 08:13] - Task: Đồng hồ phong thủy, T3 mặt Thủy Mặc và kim trôi (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src/clock`, `design-system/pages`
+  - File tạo/sửa: `Dial/Hands/InfoPlate/Glyphs.tsx`, `faces/Ink.tsx` — giao diện; `geometry.ts`, `tokens.ts` — hình học, màu; `useClockInfo.ts` — làm mới theo mốc; cửa sổ đổi thành 336×480
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** mỗi kim một lớp SVG xoay bằng Web Animations API, đặt lại pha mỗi phút
+* **3. Kiểm chứng:** npm test: 97 passed; npm run e2e: 0 FAIL, 0 lỗi console; CPU: đồng hồ hiện/ẩn chênh ~1% một lõi (bản debug, 32 lõi)
+* **4. Rủi ro / cần review:** chưa đo GPU và chưa thử trên máy yếu
+
 ### [11/12/2026 - 08:04] - Task: Đồng hồ phong thủy, T2 cửa sổ widget (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src-tauri`, `src/clock`, `src/settings`

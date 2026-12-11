@@ -2,11 +2,11 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect, useState } from "react";
 import { applyTheme } from "./theme";
-import type { Config, ConfigView, WidgetConfig, WidgetKey } from "./types";
+import type { ClockSettings, Config, ConfigView, WidgetConfig, WidgetKey } from "./types";
 import { useTauriEvent } from "./useSelection";
 
 /** Cấu hình của widget đang hiển thị; áp theme và theo dõi hover. */
-export function useWidgetConfig(): { key: WidgetKey; widget: WidgetConfig | null; hovered: boolean } {
+export function useWidgetConfig(): { key: WidgetKey; widget: WidgetConfig | null; hovered: boolean; clock: ClockSettings | null } {
   const key = getCurrentWindow().label.replace("widget-", "") as WidgetKey;
   const [config, setConfig] = useState<Config | null>(null);
   const [hovered, setHovered] = useState(false);
@@ -37,5 +37,5 @@ export function useWidgetConfig(): { key: WidgetKey; widget: WidgetConfig | null
     document.documentElement.style.setProperty("--font-scale", String(fontScale / 100));
   }, [fontScale]);
 
-  return { key, widget, hovered };
+  return { key, widget, hovered, clock: config?.clock ?? null };
 }

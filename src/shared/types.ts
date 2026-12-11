@@ -95,3 +95,23 @@ export type ReminderInput = { title: string; date: string; time: string; repeat:
 export type ReminderItem = ReminderInput & { id: string; done: boolean; occurs: string };
 
 export type Agenda = { today: ReminderItem[]; upcoming: ReminderItem[] };
+
+export type Element = "wood" | "fire" | "earth" | "metal" | "water";
+
+export type ClockInfo = {
+  lunar: LunarDate;
+  yearCanChi: string;
+  dayCanChi: string;
+  dayNapAm: string;
+  dayElement: Element;
+  /** `branch`: 0 = Tý … 11 = Hợi. */
+  hour: { canChi: string; branch: number; lucky: boolean; element: Element };
+  solarTerm: string;
+  /** 0 = Xuân Phân, mỗi tiết 15° hoàng kinh. */
+  termIndex: number;
+  sunDegrees: number;
+  moon: { age: number; name: string };
+  /** `lines` từ hào 1 (dưới cùng) tới hào 6, `true` là hào dương. */
+  hexagram: { number: number; name: string; meaning: string; lines: boolean[]; movingLine: number };
+  refreshInSeconds: number;
+};

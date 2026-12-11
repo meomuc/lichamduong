@@ -108,12 +108,24 @@ async function views(w, now) {
   await click(tearoff, 'button[aria-label="Tải lại dữ liệu từ xemngay.com"]');
   await sleep(3000);
   check("làm mới dữ liệu thủ công", await tearoff.evaluate(`!document.querySelector('[role="alert"]') && document.body.innerText.includes(${JSON.stringify(SOURCE)})`));
-  check("đồng hồ hiện giờ", await w.clock.evaluate(`/\\d{2}:\\d{2}/.test(document.querySelector('time')?.textContent ?? '')`));
+  await clockFace(w.clock);
   for (const [name, page] of Object.entries(w)) {
     const [scroll, width] = await page.evaluate(`[document.querySelector('main').scrollWidth, innerWidth]`);
     check(`${name} không tràn ngang`, scroll <= width, `${scroll}/${width}`);
     await page.shot(`${name}.png`);
   }
+}
+
+async function clockFace(clock) {
+  check("đồng hồ hiện giờ có giây", await clock.evaluate(`/^\\d{2}:\\d{2}:\\d{2}$/.test(document.querySelector('time')?.textContent ?? '')`));
+  check("đồng hồ hiện quẻ và canh giờ", await waitText(clock, "Giờ ") && (await clock.evaluate(`document.querySelectorAll('[data-yao]').length === 6`)));
+  const angle = `getComputedStyle(document.querySelector('[data-hand="second"]')).transform`;
+  const first = await clock.evaluate(angle);
+  await sleep(120);
+  const second = await clock.evaluate(angle);
+  check("kim giây trôi liên tục, không đợi đủ giây", first !== second, `${first} -> ${second}`);
+  const fits = await clock.evaluate(`(() => { const s = document.querySelector('section'); return [s.scrollHeight, s.clientHeight]; })()`);
+  check("bảng thông tin không bị cắt", fits[0] <= fits[1], fits.join("/"));
 }
 
 export default async function (w) {

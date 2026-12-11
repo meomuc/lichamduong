@@ -1,15 +1,16 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useState, type MouseEvent, type ReactNode } from "react";
+import type { ClockSettings } from "../shared/types";
 import { useWidgetConfig } from "../shared/useWidgetConfig";
 
 type Props = {
   /** `drag` là giá trị cho `data-tauri-drag-region`; khóa vị trí thì không có. */
-  children: (drag: true | undefined) => ReactNode;
+  children: (drag: true | undefined, settings: ClockSettings | null) => ReactNode;
 };
 
 /** Khung không viền của đồng hồ: nền trong suốt, độ đậm, menu chuột phải. */
 export function ClockFrame({ children }: Props) {
-  const { widget, hovered } = useWidgetConfig();
+  const { widget, hovered, clock } = useWidgetConfig();
   const [error, setError] = useState("");
   const opacity = widget ? ((hovered ? widget.hoverOpacity : null) ?? widget.opacity) / 100 : 1;
   const drag = widget?.locked ? undefined : true;
@@ -27,7 +28,7 @@ export function ClockFrame({ children }: Props) {
   return (
     // Lề 8px trong suốt để bóng đổ không bị cắt.
     <main className="flex h-full flex-col gap-2 p-2" style={{ opacity }} onContextMenu={openMenu}>
-      {children(drag)}
+      {children(drag, clock)}
       {error && (
         <p role="alert" className="m-0 rounded-md bg-paper px-2 py-1 text-meta text-red">
           {error}
