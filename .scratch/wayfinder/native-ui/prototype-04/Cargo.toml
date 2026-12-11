@@ -1,0 +1,15 @@
+# PROTOTYPE BỎ ĐI: ticket wayfinder 04 (gõ tiếng Việt, chữ Hán trong Slint).
+[package]
+name = "prototype-04"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+slint = { version = "=1.19.1", default-features = false, features = ["std", "backend-winit", "renderer-software", "accessibility", "compat-1-2"] }
+
+[profile.release]
+strip = true
+lto = true
+
+[workspace]

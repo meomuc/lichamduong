@@ -1,0 +1,15 @@
+# PROTOTYPE BỎ ĐI: ticket wayfinder 11 (phông khải thư đóng kèm).
+[package]
+name = "prototype-11"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+slint = { version = "=1.19.1", default-features = false, features = ["std", "backend-winit", "renderer-software", "accessibility", "compat-1-2"] }
+resvg = "0.51"
+
+[build-dependencies]
+slint-build = "=1.19.1"
+
+[workspace]

@@ -1,0 +1,538 @@
+// PROTOTYPE BỎ ĐI: ticket wayfinder 07.
+import { Button, VerticalBox } from "std-widgets.slint";
+import { Theme, Palette, Marks } from "theme.slint";
+import { Lucide, Label, Serif, Icon, IconButton, TextButton, Rule, Card, HeaderBar } from "parts.slint";
+export { Theme, Palette, Marks }
+
+export struct Cell {
+    index: int,
+    solar: string,
+    lunar: string,
+    outside: bool,
+    red: bool,
+    lunar-red: bool,
+    selected: bool,
+    today: bool,
+    good: int, // 0 không, 1 tốt, 2 rất đẹp
+    bad: bool,
+    reminder: bool,
+    label: string,
+}
+
+export struct Sheet {
+    title: string,
+    weekday: string,
+    day: string,
+    red: bool,
+    lunar: string,
+    can-chi: string,
+    quote: string,
+    summary: string,
+    summary-good: string,
+    summary-term: string,
+    summary-hours: string,
+}
+
+export struct Observance { name: string, off: bool }
+
+component DayCell inherits Rectangle {
+    in property <Cell> cell;
+    callback pick;
+    min-height: 44px * Theme.scale;
+    accessible-role: button;
+    accessible-label: cell.label;
+    accessible-action-default => { root.pick(); }
+
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.pick();
+                return accept;
+            }
+            reject
+        }
+    }
+    touch := TouchArea { clicked => { root.pick(); } }
+
+    // Vòng chọn, hôm nay, hover, focus: cùng một khung tròn, không bị kéo méo theo ô.
+    property <length> side: min(root.width, root.height);
+    if cell.selected || focus.has-focus || touch.has-hover: Path {
+        width: root.side;
+        height: root.side;
+        viewbox-width: 40;
+        viewbox-height: 40;
+        commands: Theme.marks.selected;
+        stroke: cell.selected || focus.has-focus ? Theme.colors.accent : Theme.colors.edge;
+        stroke-width: cell.selected || focus.has-focus ? 2px : 1px;
+        fill: transparent;
+    }
+    if cell.today && !cell.selected: Path {
+        width: root.side;
+        height: root.side;
+        viewbox-width: 40;
+        viewbox-height: 40;
+        commands: Theme.marks.today;
+        stroke: Theme.colors.gold;
+        stroke-width: 2px;
+        fill: transparent;
+    }
+    if cell.bad: Icon {
+        x: 3px;
+        y: 3px;
+        size: 9px;
+        commands: Theme.marks.bad;
+        tint: Theme.colors.red;
+        stroke-width: 1.5px;
+    }
+    if cell.good > 0: Icon {
+        x: root.width - self.width - 3px;
+        y: 3px;
+        size: 10px;
+        commands: Theme.marks.good;
+        tint: Theme.colors.gold;
+        stroke-width: 1px;
+        fill: cell.good == 2 ? Theme.colors.gold : transparent;
+    }
+    VerticalLayout {
+        alignment: center;
+        Text {
+            text: cell.solar;
+            horizontal-alignment: center;
+            font-family: Theme.serif;
+            font-size: Theme.day;
+            height: 20px * Theme.scale;
+            font-weight: cell.outside && !cell.selected ? 400 : 700;
+            color: cell.outside && !cell.selected ? Theme.colors.muted : cell.red ? Theme.colors.red : Theme.colors.ink;
+        }
+        Text {
+            text: cell.lunar;
+            horizontal-alignment: center;
+            font-family: Theme.sans;
+            font-size: Theme.meta;
+            height: 12px * Theme.scale;
+            vertical-alignment: center;
+            font-weight: cell.lunar-red ? 700 : 400;
+            color: cell.lunar-red ? Theme.colors.red : Theme.colors.muted;
+        }
+        Rectangle { height: 4px; }
+    }
+    if cell.reminder: Rectangle {
+        x: root.width - 10px;
+        y: root.height - 8px;
+        width: 5px;
+        height: 5px;
+        border-radius: 2.5px;
+        background: Theme.colors.gold;
+    }
+}
+
+component LegendItem inherits HorizontalLayout {
+    in property <string> commands;
+    in property <color> tint;
+    in property <bool> solid;
+    in property <string> text;
+    spacing: 4px;
+    VerticalLayout {
+        alignment: center;
+        Icon {
+            size: 10px;
+            commands: root.commands;
+            tint: root.tint;
+            stroke-width: 1.2px;
+            fill: root.solid ? root.tint : transparent;
+        }
+    }
+    Label {
+        text: root.text;
+        font-size: Theme.meta;
+        height: Theme.meta-line;
+        color: Theme.colors.muted;
+    }
+}
+
+component Frame inherits Window {
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    default-font-family: Theme.sans;
+    default-font-size: Theme.body;
+}
+
+export component CalendarWidget inherits Frame {
+    title: "Prototype07 Lich";
+    in property <float> fade: 1;
+    in property <string> tick;
+    in property <string> month-title;
+    in property <[[Cell]]> weeks;
+    in property <Sheet> info;
+    property <bool> pinned;
+    callback pick(int);
+    callback step-month(int);
+    callback today;
+
+    width: 436px;
+    // Chiều cao theo nội dung.
+    height: column.preferred-height + 18px;
+
+    Card {
+        fade: root.fade;
+        tick: root.tick;
+        column := VerticalLayout {
+            HeaderBar {
+                for name[i] in ["Tuần", "Tháng", "Năm"]: VerticalLayout {
+                    alignment: center;
+                    TextButton { text: name; family: Theme.serif; active: i == 1; }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        commands: Lucide.pin;
+                        icon-size: 14px;
+                        label: root.pinned ? "Bỏ ghim" : "Ghim trên cùng";
+                        active: root.pinned;
+                        clicked => { root.pinned = !root.pinned; }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton { commands: Lucide.minus; label: "Ẩn widget"; }
+                }
+            }
+            HorizontalLayout {
+                height: 40px;
+                padding-left: 8px;
+                padding-right: 8px;
+                spacing: 4px;
+                VerticalLayout {
+                    alignment: center;
+                    IconButton { commands: Lucide.left; label: "Lùi"; clicked => { root.step-month(-1); } }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton { commands: Lucide.right; label: "Tiến"; clicked => { root.step-month(1); } }
+                }
+                Serif {
+                    text: root.month-title;
+                    height: 40px;
+                    horizontal-stretch: 1;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    TextButton { text: "Hôm nay"; framed: true; size: Theme.meta; clicked => { root.today(); } }
+                }
+            }
+            VerticalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                padding-bottom: 8px;
+                spacing: 4px;
+                HorizontalLayout {
+                    for name[i] in ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]: Label {
+                        text: name;
+                        horizontal-stretch: 1;
+                        horizontal-alignment: center;
+                        font-size: Theme.meta;
+                        font-weight: 600;
+                        height: Theme.meta-line;
+                        color: i == 6 ? Theme.colors.red : Theme.colors.muted;
+                    }
+                }
+                for week in root.weeks: HorizontalLayout {
+                    spacing: 4px;
+                    for cell in week: DayCell {
+                        cell: cell;
+                        width: (root.width - 16px - 2px - 16px - 24px) / 7;
+                        pick => { root.pick(cell.index); }
+                    }
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 12px;
+                    LegendItem { commands: Theme.marks.good; tint: Theme.colors.gold; solid: true; text: "Ngày rất đẹp"; }
+                    LegendItem { commands: Theme.marks.good; tint: Theme.colors.gold; text: "Ngày tốt"; }
+                    LegendItem { commands: Theme.marks.bad; tint: Theme.colors.red; text: "Ngày xấu"; }
+                }
+            }
+            Rule {}
+            Rectangle {
+                background: Theme.colors.surface;
+                border-bottom-left-radius: Theme.radius-lg;
+                border-bottom-right-radius: Theme.radius-lg;
+                VerticalLayout {
+                    padding: 8px;
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    Label { text: root.info.summary; font-weight: 600; }
+                    Label { text: root.info.summary-good; color: Theme.colors.gold; font-weight: 600; font-size: Theme.meta; height: Theme.meta-line; }
+                    Label { text: root.info.summary-term; color: Theme.colors.muted; font-size: Theme.meta; height: Theme.meta-line; }
+                    Label { text: root.info.summary-hours; color: Theme.colors.gold; font-size: Theme.meta; height: Theme.meta-line; }
+                }
+            }
+        }
+    }
+}
+
+component DetailRow inherits VerticalLayout {
+    in property <string> name;
+    in property <string> value;
+    in property <color> tint: Theme.colors.ink;
+    spacing: 4px;
+    Rule {}
+    HorizontalLayout {
+        spacing: 8px;
+        Text {
+            width: 80px * Theme.scale;
+            text: root.name;
+            color: Theme.colors.muted;
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.value;
+            color: root.tint;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component TearoffWidget inherits Frame {
+    title: "Prototype07 To lich";
+    in property <float> fade: 1;
+    in property <string> tick;
+    in property <Sheet> info;
+    in property <[Observance]> observances;
+    in property <length> screen-limit: 900px;
+    in-out property <bool> open: true;
+    property <bool> pinned;
+    callback step-day(int);
+
+    width: 356px;
+    // 8px lề trên dưới, 1px viền trên dưới, 40px thanh tiêu đề.
+    height: min(body.preferred-height + 58px, root.screen-limit);
+
+    Card {
+        fade: root.fade;
+        tick: root.tick;
+        VerticalLayout {
+            HeaderBar {
+                Serif { text: root.info.title; height: 40px; horizontal-stretch: 1; }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        commands: Lucide.pin;
+                        icon-size: 14px;
+                        label: root.pinned ? "Bỏ ghim" : "Ghim trên cùng";
+                        active: root.pinned;
+                        clicked => { root.pinned = !root.pinned; }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton { commands: Lucide.minus; label: "Ẩn widget"; }
+                }
+            }
+            Flickable {
+                content-height: body.preferred-height;
+                body := VerticalLayout {
+                    Rectangle {
+                        height: 12px;
+                        background: Theme.colors.band;
+                        HorizontalLayout {
+                            alignment: space-around;
+                            for i in 8: VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 4px;
+                                    height: 4px;
+                                    border-radius: 2px;
+                                    background: Theme.colors.paper;
+                                }
+                            }
+                        }
+                    }
+                    VerticalLayout {
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        padding-bottom: 12px;
+                        Serif {
+                            text: root.info.weekday;
+                            height: 28px * Theme.scale;
+                            horizontal-alignment: center;
+                            color: root.info.red ? Theme.colors.red : Theme.colors.accent;
+                        }
+                        HorizontalLayout {
+                            height: 100px * Theme.scale;
+                            VerticalLayout {
+                                alignment: center;
+                                IconButton { width: 32px; height: 32px; icon-size: 20px; commands: Lucide.left; label: "Ngày trước"; clicked => { root.step-day(-1); } }
+                            }
+                            Text {
+                                horizontal-stretch: 1;
+                                text: root.info.day;
+                                font-family: Theme.serif;
+                                font-size: Theme.display;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                                color: root.info.red ? Theme.colors.red : Theme.colors.accent;
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                IconButton { width: 32px; height: 32px; icon-size: 20px; commands: Lucide.right; label: "Ngày sau"; clicked => { root.step-day(1); } }
+                            }
+                        }
+                        for item in root.observances: Label {
+                            text: (item.off ? "NGHỈ LỄ · " : "") + item.name;
+                            height: 24px * Theme.scale;
+                            horizontal-alignment: center;
+                            font-weight: 700;
+                            color: item.off ? Theme.colors.red : Theme.colors.ink;
+                        }
+                        Rule {}
+                        VerticalLayout {
+                            padding-top: 8px;
+                            padding-bottom: 8px;
+                            Serif { text: root.info.lunar; horizontal-alignment: center; }
+                            Label { text: root.info.can-chi; horizontal-alignment: center; color: Theme.colors.muted; font-size: Theme.meta; height: Theme.meta-line; }
+                        }
+                        Rule {}
+                        VerticalLayout {
+                            padding: 8px;
+                            Text {
+                                text: "“" + root.info.quote + "”";
+                                horizontal-alignment: center;
+                                wrap: word-wrap;
+                                font-family: Theme.serif;
+                                font-italic: true;
+                                color: Theme.colors.muted;
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            VerticalLayout {
+                                alignment: center;
+                                IconButton {
+                                    commands: root.open ? Lucide.down : Lucide.right;
+                                    label: root.open ? "Thu gọn Phong thủy" : "Mở Phong thủy";
+                                    clicked => { root.open = !root.open; }
+                                }
+                            }
+                            Serif {
+                                text: "Phong thủy";
+                                height: 24px;
+                                horizontal-stretch: 1;
+                                TouchArea { clicked => { root.open = !root.open; } }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                IconButton { commands: Lucide.refresh; icon-size: 14px; label: "Làm mới dữ liệu"; }
+                            }
+                        }
+                        if root.open: VerticalLayout {
+                            padding-top: 4px;
+                            spacing: 8px;
+                            VerticalLayout {
+                                Label { text: "Ngày Hoàng Đạo (Kim Quỹ) · mẫu"; color: Theme.colors.gold; font-weight: 700; }
+                                Label { text: "Ngày tốt cho việc cưới hỏi, khai trương."; color: Theme.colors.muted; font-size: Theme.meta; height: Theme.meta-line; }
+                            }
+                            VerticalLayout {
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    alignment: start;
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Icon { size: 12px; commands: Theme.marks.good; tint: Theme.colors.green; fill: Theme.colors.green; }
+                                    }
+                                    Serif { text: "Nên làm"; font-size: Theme.body; color: Theme.colors.green; }
+                                }
+                                Text { text: "Cúng tế · Cầu phúc · Cưới hỏi · Khai trương · Xuất hành · Động thổ"; wrap: word-wrap; font-size: Theme.meta; color: Theme.colors.ink; }
+                            }
+                            VerticalLayout {
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    alignment: start;
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Icon { size: 12px; commands: Theme.marks.bad; tint: Theme.colors.red; }
+                                    }
+                                    Serif { text: "Nên tránh"; font-size: Theme.body; color: Theme.colors.red; }
+                                }
+                                Text { text: "Kiện tụng · An táng · Phá dỡ nhà cửa"; wrap: word-wrap; font-size: Theme.meta; color: Theme.colors.ink; }
+                            }
+                            VerticalLayout {
+                                spacing: 4px;
+                                DetailRow { name: "Giờ tốt"; value: root.info.summary-hours; tint: Theme.colors.gold; }
+                                DetailRow { name: "Xuất hành"; value: "Tài lộc Đông Nam · Hỷ thần Tây Bắc · Tránh Bắc"; }
+                                DetailRow { name: "Xung ngày"; value: "Kỷ Mùi, Đinh Mùi (mẫu)"; }
+                                DetailRow { name: "Trực"; value: "Định"; }
+                                DetailRow { name: "Nạp âm"; value: "Tuyền Trung Thủy"; }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Cửa sổ nền để chụp và soi độ trong.
+export component Backdrop inherits Window {
+    title: "Prototype07 Nen";
+    no-frame: true;
+    always-on-top: true;
+    width: 840px;
+    height: 900px;
+    background: #ff00ff;
+    for i in 12: Rectangle {
+        x: i * 70px;
+        width: 35px;
+        height: 100%;
+        background: #00a0ff;
+    }
+}
+
+export component Controls inherits Window {
+    title: "Prototype 07: điều khiển (đóng để thoát)";
+    preferred-width: 340px;
+    in property <string> status;
+    callback mode(int);
+    callback font(int);
+    callback fade(int);
+    callback method(bool);
+    callback ticking;
+    callback fold;
+    callback through;
+    callback desktop;
+
+    VerticalBox {
+        alignment: start;
+        Text { text: "Chế độ"; font-weight: 700; }
+        HorizontalLayout {
+            spacing: 4px;
+            Button { text: "Sáng"; clicked => { root.mode(0); } }
+            Button { text: "Tối"; clicked => { root.mode(1); } }
+            Button { text: "Trong mờ"; clicked => { root.mode(2); } }
+        }
+        Text { text: "Cỡ chữ"; font-weight: 700; }
+        HorizontalLayout {
+            spacing: 4px;
+            for v in [85, 100, 115, 130]: Button { text: v + "%"; clicked => { root.font(v); } }
+        }
+        Text { text: "Độ đậm cả Widget"; font-weight: 700; }
+        HorizontalLayout {
+            spacing: 4px;
+            for v in [100, 80, 60, 40]: Button { text: v + "%"; clicked => { root.fade(v); } }
+        }
+        HorizontalLayout {
+            spacing: 4px;
+            Button { text: "A: của Slint"; clicked => { root.method(false); } }
+            Button { text: "B: của Windows"; clicked => { root.method(true); } }
+        }
+        Text { text: "Khác"; font-weight: 700; }
+        Button { text: "Thu gọn / mở Phong thủy"; clicked => { root.fold(); } }
+        Button { text: "Bật / tắt Bấm xuyên"; clicked => { root.through(); } }
+        Button { text: "Bật / tắt Gắn desktop (thử Win+D)"; clicked => { root.desktop(); } }
+        Button { text: "Bật / tắt vẽ lại liên tục"; clicked => { root.ticking(); } }
+        Text { text: root.status; wrap: word-wrap; }
+    }
+}

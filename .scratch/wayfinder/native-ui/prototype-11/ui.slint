@@ -1,0 +1,22 @@
+import "kai.ttf";
+
+export component Main inherits Window {
+    title: "Prototype11 Phong";
+    no-frame: true;
+    always-on-top: true;
+    background: #fffdf8;
+    width: 520px;
+    height: 360px;
+    in property <image> from-resvg;
+    VerticalLayout {
+        padding: 12px;
+        spacing: 6px;
+        alignment: start;
+        Text { text: "Slint, phông TW-Kai đã cắt:"; color: black; }
+        Text { text: "春分 清明 穀雨 立夏 小滿 芒種 夏至 小暑 大暑 立秋"; font-family: "TW-Kai"; font-size: 22px; color: #b91c1c; }
+        Text { text: "處暑 白露 秋分 寒露 霜降 立冬 小雪 大雪 冬至 驚蟄"; font-family: "TW-Kai"; font-size: 22px; color: #b91c1c; }
+        Text { text: "子丑寅卯辰巳午未申酉戌亥 望朔節 鼠牛虎貓龍"; font-family: "TW-Kai"; font-size: 28px; color: black; }
+        Text { text: "resvg (đường dùng cho mặt đồng hồ):"; color: black; }
+        Image { source: root.from-resvg; width: 480px; height: 100px; }
+    }
+}

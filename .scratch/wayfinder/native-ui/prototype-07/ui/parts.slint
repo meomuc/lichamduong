@@ -1,0 +1,170 @@
+import { Theme } from "theme.slint";
+
+// Đường vẽ Lucide.
+export global Lucide {
+    out property <string> pin: "M12 17v5 M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z";
+    out property <string> minus: "M5 12h14";
+    out property <string> left: "M15 18l-6-6 6-6";
+    out property <string> right: "M9 18l6-6-6-6";
+    out property <string> down: "M6 9l6 6 6-6";
+    out property <string> refresh: "M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8 M21 3v5h-5";
+}
+
+export component Label inherits Text {
+    color: Theme.colors.ink;
+    font-family: Theme.sans;
+    font-size: Theme.body;
+    height: Theme.body-line;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+export component Serif inherits Label {
+    font-family: Theme.serif;
+    font-weight: 700;
+    font-size: Theme.title;
+}
+
+export component Icon inherits Path {
+    in property <length> size: 16px;
+    in property <color> tint: Theme.colors.muted;
+    width: size;
+    height: size;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    stroke: tint;
+    stroke-width: size / 12;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    fill: transparent;
+}
+
+export component IconButton inherits Rectangle {
+    in property <string> commands;
+    in property <string> label;
+    in property <length> icon-size: 16px;
+    in property <bool> active;
+    callback clicked;
+
+    width: 24px;
+    height: 24px;
+    border-radius: Theme.radius-md;
+    background: active ? Theme.colors.accent : touch.pressed ? Theme.colors.edge : touch.has-hover ? Theme.colors.line : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
+    Icon {
+        commands: root.commands;
+        size: root.icon-size;
+        tint: root.active ? Theme.colors.on-accent : touch.pressed ? Theme.colors.paper : touch.has-hover ? Theme.colors.ink : Theme.colors.muted;
+    }
+    if focus.has-focus: Rectangle {
+        border-width: 2px;
+        border-color: Theme.colors.accent;
+        border-radius: Theme.radius-md;
+    }
+}
+
+export component TextButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    in property <bool> framed;
+    in property <length> size: Theme.body;
+    in property <string> family: Theme.sans;
+    callback clicked;
+
+    width: caption.preferred-width + 20px;
+    height: 24px;
+    border-radius: Theme.radius-md;
+    border-width: focus.has-focus ? 2px : framed ? 1px : 0px;
+    border-color: focus.has-focus ? Theme.colors.accent : Theme.colors.edge;
+    background: active ? Theme.colors.accent : touch.has-hover ? (framed ? Theme.colors.surface : Theme.colors.line) : transparent;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
+    caption := Text {
+        text: root.text;
+        color: root.active ? Theme.colors.on-accent : root.framed || touch.has-hover ? Theme.colors.ink : Theme.colors.muted;
+        font-family: root.family;
+        font-size: root.size;
+        font-weight: 700;
+    }
+}
+
+export component Rule inherits Rectangle {
+    height: 1px;
+    background: Theme.colors.line;
+}
+
+// Khung Widget: lề 8px trong suốt, thẻ giấy.
+export component Card inherits Rectangle {
+    in property <float> fade: 1;
+    in property <string> tick;
+
+    // Cách A (Slint): nhân alpha cho từng phần tử.
+    Rectangle {
+        x: 8px;
+        y: 8px;
+        width: root.width - 16px;
+        height: root.height - 16px;
+        opacity: root.fade;
+        border-radius: Theme.radius-lg;
+        background: Theme.colors.paper;
+        border-width: 1px;
+        border-color: Theme.colors.ring;
+        drop-shadow-blur: 6px;
+        drop-shadow-offset-y: 2px;
+        drop-shadow-color: #0f172a52;
+        VerticalLayout {
+            padding: 1px;
+            @children
+        }
+    }
+    // Chỉ để kiểm dồn độ đục: chữ đổi liên tục trên nền bán trong suốt.
+    if root.tick != "": Label {
+        x: root.width - 130px;
+        y: 62px;
+        width: 56px;
+        text: root.tick;
+        color: Theme.colors.muted;
+        horizontal-alignment: right;
+    }
+}
+
+export component HeaderBar inherits Rectangle {
+    height: 40px;
+    background: Theme.colors.surface;
+    border-top-left-radius: Theme.radius-lg;
+    border-top-right-radius: Theme.radius-lg;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 8px;
+        spacing: 4px;
+        @children
+    }
+    Rule {
+        y: parent.height - 1px;
+    }
+}

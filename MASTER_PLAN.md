@@ -27,7 +27,18 @@
 ### Phase 3 - Optimization
 - [ ] Test giao diện tự động trong repo, ký số bộ cài
 
+### Phase 4 - Giao diện native (thay Tauri bằng Slint)
+Quyết định đã chốt: `.scratch/wayfinder/native-ui/map.md`, ADR 0005.
+- [x] Chốt mọi quyết định kỹ thuật (13 ticket wayfinder)
+- [ ] Đặc tả, sơ đồ kiến trúc, chia ticket (STOP GATE 1)
+- [ ] Ghi bản chuẩn âm lịch 1900–2199, tách `lunar-core`, app Tauri dùng lõi
+- [ ] Vỏ Slint: 4 Widget, Cài đặt, Cửa sổ báo, khay, thông báo; theme Đơn giản, 3 mặt đồng hồ
+- [ ] Kiểm thử, bộ nhớ riêng dưới 30MB, bộ cài NSIS, nâng cấp đè từ 1.3.0
+- [ ] Xóa Tauri và React, phát hành
+
 ## 4. Current Active Focus
+Phase 4: bản đồ giao diện native đã đóng đủ 13 ticket; bước kế tiếp là viết đặc tả (`/to-spec`). Bản Tauri chỉ sửa lỗi, không thêm tính năng.
+
 Bản 1.3.0 (theme Thiền) đã đóng gói, chờ người dùng nghiệm thu. Yêu cầu hai nhóm ngày lễ, kỷ niệm (hiện ở Tờ lịch, đưa vào Nhắc nhở chia 3 tab) đang **tạm dừng** theo người dùng; dữ liệu nháp ở `docs/vietnam_holidays.json`.
 
 Đợt 1.1.0 (chế độ màu, Thủy Mặc đen trắng, theme Mật Tông và Âm Dương) đã xong mã, còn đóng gói bộ cài và nghiệm thu. Đặc tả: `.scratch/specs/themes-v2-spec.md`.
@@ -37,6 +48,9 @@ Bản 1.3.0 (theme Thiền) đã đóng gói, chờ người dùng nghiệm thu.
 Phase 2: bản 1.0.0 đã đóng gói, chờ người dùng nghiệm thu (STOP GATE 2). Trước khi công bố: quét thử mã QR; xác nhận quyền dùng nội dung xemngay.com và thuật toán âm lịch Hồ Ngọc Đức. Đặc tả: `.scratch/specs/release-spec.md`.
 
 ## 5. Progress Log
+* [11/12/2026 - 23:04] | Phase: Giao diện native | Status: chốt xong quyết định chuyển sang Slint
+  - Hoàn thành: 13 ticket wayfinder đã đóng, ADR 0005; mã nguồn app chưa đổi.
+  - Tiếp theo: `/to-spec`, sơ đồ kiến trúc, `/to-tickets`.
 * [11/12/2026 - 17:11] | Phase: Expansion | Status: bản 1.3.0
   - Hoàn thành: theme Thiền và mặt đồng hồ Pháp luân.
   - Tiếp theo: người dùng nghiệm thu; chờ lệnh mở lại yêu cầu ngày lễ.
@@ -83,3 +97,4 @@ Phase 2: bản 1.0.0 đã đóng gói, chờ người dùng nghiệm thu (STOP G
 ## 7. Global Acceptance Criteria
 - Phase 1: 3 cửa sổ hiển thị và đồng bộ; ngày âm hiện không cần mạng; nhắc nhở báo đúng giờ; `cargo test`, `npm test` xanh.
 - Phase 2: bật/tắt được khởi động cùng Windows; nhập lại bản sao lưu không mất dữ liệu.
+- Phase 4: đủ chức năng của 1.3.0 với theme Đơn giản; bộ nhớ riêng dưới 30MB khi bật 4 Widget, rảnh một phút; âm lịch khớp bản chuẩn 1900–2199; nâng cấp đè giữ nhắc nhở, cài đặt, tự khởi động; `cargo test` và e2e xanh.

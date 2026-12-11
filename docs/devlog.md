@@ -1,5 +1,68 @@
 # Devlog
 
+### [11/12/2026 - 23:06] - Task: Ghi Phase giao diện native vào MASTER_PLAN và commit (Cấp: S)
+* **1. Thay đổi:**
+  - Module/thư mục: gốc repo, `.scratch/wayfinder`
+  - File tạo/sửa: `MASTER_PLAN.md` — thêm Phase 4, trọng tâm hiện tại, nghiệm thu; `.gitignore` cho prototype 05, 11
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** commit tài liệu và mã prototype; không commit thư mục build và file phông đã cắt.
+* **3. Kiểm chứng:** hook `pre-commit` (`npm run check`) chạy khi commit.
+* **4. Rủi ro / cần review:** prototype 11 cần sinh lại `kai.ttf` mới build được.
+
+### [11/12/2026 - 22:05] - Task: Đóng hết ticket của bản đồ giao diện native (Cấp: XL)
+* **1. Thay đổi:**
+  - Module/thư mục: `.scratch/wayfinder/native-ui`
+  - File tạo/sửa: ticket 08–13 đóng, `research/11-phong-khai-thu.md`, `prototype-11/`, `prototype-07/` (thêm Bấm xuyên, Gắn desktop), `map.md`
+  - Dependencies: Không (mã nguồn app chưa đổi)
+* **2. Quyết định cốt lõi:** TW-Kai (OFL) cắt còn 82KB; 3 mặt đồng hồ; kiểm thử cargo + UI Automation; giữ định dạng dữ liệu, bộ cài NSIS viết tay; trợ năng ngang bản web; đặt lại Độ đậm sau mọi lần đổi cờ cửa sổ.
+* **3. Kiểm chứng:** `cargo build --release` (prototype 07, 11) thành công; phông hiện đúng qua Slint và resvg; đo kiểu cửa sổ và alpha khi gắn desktop, bấm xuyên; cây UI Automation có nhãn và bấm được; người dùng thử bàn phím, Win+D: đạt.
+* **4. Rủi ro / cần review:** chưa chạy nâng cấp thật từ 1.3.0, chưa thử khởi động lại Explorer, chưa thử vùng live cho trình đọc màn hình.
+
+### [11/12/2026 - 21:20] - Task: Thử theme Đơn giản trên Slint (Cấp: XL)
+* **1. Thay đổi:**
+  - Module/thư mục: `.scratch/wayfinder/native-ui`
+  - File tạo/sửa: `prototype-07/` — prototype bỏ đi, Lịch tổng quan và Tờ lịch; ticket 07 đóng, thêm ticket 12, 13, `map.md`
+  - Dependencies: Không (mã nguồn app chưa đổi)
+* **2. Quyết định cốt lõi:** theme là dữ liệu đẩy vào `global Theme`; Độ đậm cả Widget dùng cửa sổ layered của Windows. Chi tiết trong ticket 07.
+* **3. Kiểm chứng:** `cargo build --release` (prototype) thành công; ảnh chụp Sáng/Tối/Trong mờ, chữ 85/100/130%, hai cách Độ đậm; 154 lần vẽ lại không dồn độ đục; bộ nhớ riêng khoảng 14MB. Người dùng đồng ý.
+* **4. Rủi ro / cần review:** chưa thử cửa sổ layered khi gắn desktop và bấm xuyên (ticket 13), bàn phím và Narrator (ticket 12).
+
+### [11/12/2026 - 20:24] - Task: Chốt cách chia lõi và giao diện (Cấp: XL)
+* **1. Thay đổi:**
+  - Module/thư mục: `.scratch/wayfinder/native-ui`
+  - File tạo/sửa: ticket 06 đóng, `map.md`
+  - Dependencies: Không (mã nguồn app chưa đổi)
+* **2. Quyết định cốt lõi:** crate `lunar-core` không phụ thuộc giao diện, rút ra trước cho app Tauri dùng; một trạng thái trên luồng giao diện thay IPC. Chi tiết trong ticket 06.
+* **3. Kiểm chứng:** không chạy test (chỉ đổi tài liệu). Người dùng đồng ý cả 10 câu hỏi.
+* **4. Rủi ro / cần review:** chuyển `reqwest` sang `ureq` đụng vào bản Tauri đang chỉ sửa lỗi; phải giữ được giới hạn chuyển hướng cùng trang.
+
+### [11/12/2026 - 20:06] - Task: Chọn cách vẽ mặt đồng hồ trong Slint (Cấp: XL)
+* **1. Thay đổi:**
+  - Module/thư mục: `.scratch/wayfinder/native-ui`
+  - File tạo/sửa: `prototype-05/` — prototype bỏ đi, ba cách vẽ mặt La Kinh; ticket 05 đóng, `map.md`
+  - Dependencies: Không (mã nguồn app chưa đổi; `resvg 0.51.0` chỉ trong prototype)
+* **2. Quyết định cốt lõi:** mặt đồng hồ do `resvg` dựng thành ảnh, kim là `Path` của Slint; bỏ cách đổ đường nét vào `Path` (CPU 13,4%) và cách chữ đứng thẳng (khác thiết kế).
+* **3. Kiểm chứng:** `cargo build --release` (prototype): 0 lỗi. Một đồng hồ, đo 60 giây: ảnh `resvg` 6,1MB, CPU 1,6% một nhân. Người dùng xem ba cách và đồng ý.
+* **4. Rủi ro / cần review:** chưa thử đổi mức phóng giữa hai màn hình; dữ liệu tiết khí trong prototype là giả; chưa đo kích thước file chạy do `resvg` thêm vào.
+
+### [11/12/2026 - 19:31] - Task: Thử gõ tiếng Việt và chữ Hán trong Slint (Cấp: XL)
+* **1. Thay đổi:**
+  - Module/thư mục: `.scratch/wayfinder/native-ui`, `docs/adr`
+  - File tạo/sửa: `prototype-04/` — prototype bỏ đi; ticket 04 đóng, ticket 11 mới, `map.md`; `0005-giao-dien-slint-ve-bang-phan-mem.md`
+  - Dependencies: Không (mã nguồn app chưa đổi; `slint 1.19.1` chỉ trong prototype)
+* **2. Quyết định cốt lõi:** giữ Slint vẽ bằng phần mềm (ADR 0005); chữ Hán dùng khải thư mở đóng kèm vì DFKai-SB là phông tùy chọn của Windows.
+* **3. Kiểm chứng:** `cargo build --release` (prototype): 0 lỗi. Sau 60 giây rảnh: 4 Widget 7,2MB, thêm cửa sổ gõ 9,3MB. Người dùng tự gõ bằng UniKey: đúng ở cả 3 ô.
+* **4. Rủi ro / cần review:** chưa đo với phông đóng kèm; chỉ thử UniKey, chưa thử bộ gõ Telex có sẵn của Windows.
+
+### [11/12/2026 - 18:56] - Task: Vẽ bản đồ chuyển sang giao diện Slint (Cấp: XL)
+* **1. Thay đổi:**
+  - Module/thư mục: `.scratch/wayfinder/native-ui`, `docs/agents`
+  - File tạo/sửa: `map.md` + 10 ticket quyết định; `issue-tracker.md` — cách thao tác tracker cục bộ
+  - Dependencies: Không (mã nguồn app chưa đổi)
+* **2. Quyết định cốt lõi:** đích là đặc tả, chưa code; Slint vẽ bằng phần mềm; bản đầu đủ chức năng, chỉ theme Đơn giản; bộ nhớ riêng dưới 30MB. Chi tiết ở `map.md`.
+* **3. Kiểm chứng:** `cargo test --lib`: 155 passed, 3 ignored (mốc trước khi chuyển). Prototype ngoài repo: 4 cửa sổ trong suốt 9,5MB (phần mềm) so với 64–103MB (femtovg).
+* **4. Rủi ro / cần review:** chưa thử gõ Unikey và chữ Hán trong Slint; bộ vẽ phần mềm không xoay được phần tử.
+
 ### [11/12/2026 - 17:11] - Task: Theme Thiền (Zen & Buddhist Heritage) — bản 1.3.0 (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src/shared`, `src/tearoff`, `src/clock`, `src-tauri/src`, `tests/e2e`
