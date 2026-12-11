@@ -73,7 +73,13 @@ export function isDark(theme: Theme, background: string | null = null, skin: str
   return background ? contrast(WHITE, background) > contrast(BLACK, background) : resolve(theme, skin).mode === "dark";
 }
 
-const translucent = (color: string, alpha: number): string => {
+/** Màu gợi ý của theme thì lấy sắc hợp nền; màu người dùng tự nhập giữ nguyên. */
+export function accentShade(skin: string, mode: Mode, accent: string): string {
+  const preset = getTheme(skin).accents.find((a) => a.light === accent || a.dark === accent);
+  return preset ? preset[mode === "dark" ? "dark" : "light"] : accent;
+}
+
+const translucent =(color: string, alpha: number): string => {
   const [r, g, b] = parse(color);
   return `rgb(${r} ${g} ${b} / ${alpha})`;
 };
@@ -120,7 +126,7 @@ export function tokens(theme: Theme, accent: string, custom: Custom = NO_CUSTOM,
     : {};
   // Chữ phụ đi theo màu chữ đã chọn, nhạt hơn một bậc.
   const muted = textColor ? { muted: fit(mix(ink, base.paper, 0.25)) } : {};
-  const wanted = skin.accent === "user" ? accent : skin.accent;
+  const wanted = accentShade(skin.id, dark ? "dark" : "light", accent);
   const fitted = fit(wanted);
   const onAccent = background
     ? contrast(WHITE, fitted) >= contrast(BLACK, fitted) ? WHITE : BLACK

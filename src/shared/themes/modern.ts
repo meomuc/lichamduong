@@ -49,7 +49,15 @@ export const modern: ThemeDefinition = {
   description: "Tối giản, màu nhấn tùy chọn.",
   modes: ["light", "dark", "glass"],
   palettes: { light, dark, glass },
-  accent: "user",
+  // Một sắc cho cả hai chế độ: Theme Engine tự chỉnh đậm nhạt cho đủ tương phản.
+  accents: [
+    { name: "Xanh chàm", light: "#1e3a8a", dark: "#1e3a8a" },
+    { name: "Xanh mòng két", light: "#0f766e", dark: "#0f766e" },
+    { name: "Xanh lá", light: "#166534", dark: "#166534" },
+    { name: "Hổ phách", light: "#8a5406", dark: "#8a5406" },
+    { name: "Đỏ son", light: "#b91c1c", dark: "#b91c1c" },
+    { name: "Tím", light: "#6d28d9", dark: "#6d28d9" },
+  ],
   fonts: {
     sans: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif',
     serif: 'Cambria, "Times New Roman", serif',

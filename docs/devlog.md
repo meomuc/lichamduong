@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 11:38] - Task: Mỗi theme nhớ chế độ màu và màu nhấn, 1.1.0 ticket 1 (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src-tauri/src/config.rs`, `src/shared`, `src/settings`, `tests/e2e`
+  - File tạo/sửa: `config.rs` — `appearance.looks`, đổi theme thì cất và lấy lại lựa chọn, nâng cấp file cũ; `themes/*` — `accents`, `modeNames`; `theme.ts` — `accentShade`; `ThemePicker.tsx`, `panels.tsx`; `themes.e2e.mjs`
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** `theme` và `accent` vẫn là lựa chọn đang áp dụng nên widget không đổi cách đọc; giá trị lưu của màu gợi ý là sắc sáng của nó.
+* **3. Kiểm chứng:** `npm run check` xanh; `npm run e2e` 0 FAIL, 0 lỗi console.
+* **4. Rủi ro / cần review:** `default_look` trong Rust phải khớp theme (có test giao diện kiểm).
+
 ### [11/12/2026 - 11:33] - Task: Cửa sổ báo bị Windows từ chối "luôn trên cùng" (Cấp: S)
 * **1. Thay đổi:**
   - Module/thư mục: `src-tauri/src`

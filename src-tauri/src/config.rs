@@ -5,6 +5,7 @@ use crate::storage::write_atomic;
 use chrono::NaiveDate;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// Theme chọn được, cái đầu là mặc định; theme mới phải thêm vào đây.
@@ -59,10 +60,88 @@ pub struct General {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Appearance {
+    /// Chế độ màu và màu nhấn của theme đang dùng.
     pub theme: Theme,
     pub accent: String,
     /// Bộ theme (xem `src/shared/themes`).
     pub skin: String,
+    /// Lựa chọn đã nhớ của các theme từng dùng.
+    pub looks: BTreeMap<String, Look>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Look {
+    pub theme: Theme,
+    pub accent: String,
+}
+
+/// Vẻ ban đầu của mỗi theme; `accent` là sắc sáng của màu đầu tiên theme khai
+/// trong `src/shared/themes` (test giao diện kiểm hai bên khớp nhau).
+fn default_look(skin: &str) -> Look {
+    let (theme, accent) = match skin {
+        "bloc" => (Theme::Light, "#a62c21"),
+        "inkwash" => (Theme::Light, "#080808"),
+        "taoist" => (Theme::Dark, "#644806"),
+        _ => (Theme::Light, "#1e3a8a"),
+    };
+    Look {
+        theme,
+        accent: accent.into(),
+    }
+}
+
+/// Đổi theme thì cất lựa chọn của theme cũ và lấy lại lựa chọn của theme mới.
+fn switch_look(base: &Config, mut patch: Value) -> Value {
+    let old = &base.appearance;
+    let Some(skin) = patch["appearance"]["skin"]
+        .as_str()
+        .filter(|skin| *skin != old.skin && SKINS.contains(skin))
+        .map(str::to_owned)
+    else {
+        return patch;
+    };
+    let restored = old
+        .looks
+        .get(&skin)
+        .cloned()
+        .unwrap_or_else(|| default_look(&skin));
+    let mut swap = serde_json::json!({
+        "theme": restored.theme,
+        "accent": restored.accent,
+        "looks": { old.skin.clone(): { "theme": old.theme, "accent": old.accent } },
+    });
+    // Giá trị gửi kèm trong cùng thay đổi vẫn được ưu tiên.
+    merge(&mut swap, patch["appearance"].take());
+    patch["appearance"] = swap;
+    patch
+}
+
+/// File của bản 1.0 chỉ có một cặp chế độ và màu, dành cho theme Mặc định.
+fn upgrade_looks(mut value: Value) -> Value {
+    let Some(appearance) = value.get_mut("appearance").and_then(Value::as_object_mut) else {
+        return value;
+    };
+    if appearance.contains_key("looks") {
+        return value;
+    }
+    let skin = appearance
+        .get("skin")
+        .and_then(Value::as_str)
+        .filter(|skin| *skin != SKINS[0] && SKINS.contains(skin))
+        .map(str::to_owned);
+    let Some(skin) = skin else {
+        return value;
+    };
+    let fallback = default_look(SKINS[0]);
+    let modern = serde_json::json!({
+        "theme": appearance.get("theme").cloned().unwrap_or(serde_json::json!(fallback.theme)),
+        "accent": appearance.get("accent").cloned().unwrap_or(Value::String(fallback.accent)),
+    });
+    let look = default_look(&skin);
+    appearance.insert("theme".into(), serde_json::json!(look.theme));
+    appearance.insert("accent".into(), Value::String(look.accent));
+    appearance.insert("looks".into(), serde_json::json!({ SKINS[0]: modern }));
+    value
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -176,6 +255,7 @@ impl Default for Config {
                 theme: Theme::Light,
                 accent: "#1e3a8a".into(),
                 skin: SKINS[0].into(),
+                looks: BTreeMap::new(),
             },
             widgets: Widgets {
                 calendar: widget(40, 436, 536),
@@ -202,7 +282,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
     if !value.is_object() {
         return Err("settings.json phải là một đối tượng JSON".into());
     }
-    apply_patch(&Config::default(), value)
+    apply_patch(&Config::default(), upgrade_looks(value))
 }
 
 fn merge(base: &mut Value, patch: Value) {
@@ -265,12 +345,27 @@ fn one_of(value: String, known: &[&str]) -> String {
     }
 }
 
-fn sanitize(config: Config) -> Config {
-    let accent = if is_hex_color(&config.appearance.accent) {
-        config.appearance.accent.to_ascii_lowercase()
+fn accent_or(accent: String, skin: &str) -> String {
+    if is_hex_color(&accent) {
+        accent.to_ascii_lowercase()
     } else {
-        Config::default().appearance.accent
-    };
+        default_look(skin).accent
+    }
+}
+
+fn sanitize(config: Config) -> Config {
+    let skin = one_of(config.appearance.skin, &SKINS);
+    let accent = accent_or(config.appearance.accent, &skin);
+    let looks = config
+        .appearance
+        .looks
+        .into_iter()
+        .filter(|(name, _)| SKINS.contains(&name.as_str()))
+        .map(|(name, look)| {
+            let accent = accent_or(look.accent, &name);
+            (name, Look { accent, ..look })
+        })
+        .collect();
     Config {
         version: 1,
         general: General {
@@ -283,12 +378,9 @@ fn sanitize(config: Config) -> Config {
         },
         appearance: Appearance {
             accent,
-            skin: if SKINS.contains(&config.appearance.skin.as_str()) {
-                config.appearance.skin
-            } else {
-                SKINS[0].into()
-            },
+            skin,
             theme: config.appearance.theme,
+            looks,
         },
         widgets: Widgets {
             calendar: sanitize_widget(config.widgets.calendar),
@@ -371,7 +463,7 @@ impl ConfigStore {
             Err(error) => (self.current.clone(), Some(error)),
         };
         // Patch sai không phải lỗi của file nên không ghi vào `error`.
-        let next = apply_patch(&base, patch)?;
+        let next = apply_patch(&base, switch_look(&base, patch))?;
         self.current = next.clone();
         let saved = match broken {
             Some(error) => Err(error),
@@ -448,6 +540,72 @@ mod tests {
 
     fn on_disk(store: &ConfigStore) -> Config {
         parse(&std::fs::read_to_string(store.path()).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn each_theme_remembers_its_own_mode_and_accent() {
+        let (_dir, mut s) = store(None);
+        s.update(json!({ "appearance": { "theme": "dark", "accent": "#b91c1c" } }))
+            .unwrap();
+
+        // Theme chưa từng chọn thì mở bằng vẻ mặc định của nó.
+        let c = s
+            .update(json!({ "appearance": { "skin": "taoist" } }))
+            .unwrap();
+        assert_eq!(c.appearance.theme, Theme::Dark);
+        assert_eq!(c.appearance.accent, "#644806");
+        s.update(json!({ "appearance": { "theme": "light", "accent": "#9c2416" } }))
+            .unwrap();
+
+        let c = s
+            .update(json!({ "appearance": { "skin": "modern" } }))
+            .unwrap();
+        assert_eq!(
+            (c.appearance.theme, c.appearance.accent.as_str()),
+            (Theme::Dark, "#b91c1c")
+        );
+        let c = s
+            .update(json!({ "appearance": { "skin": "taoist" } }))
+            .unwrap();
+        assert_eq!(
+            (c.appearance.theme, c.appearance.accent.as_str()),
+            (Theme::Light, "#9c2416")
+        );
+        assert_eq!(on_disk(&s), c);
+    }
+
+    #[test]
+    fn upgrading_keeps_the_look_that_was_on_screen() {
+        // Bản 1.0 chỉ có một cặp chế độ và màu, dành cho theme Mặc định.
+        let old = |skin: &str| {
+            parse(&format!(
+                r##"{{"appearance":{{"theme":"light","accent":"#b91c1c","skin":"{skin}"}}}}"##
+            ))
+            .unwrap()
+            .appearance
+        };
+        let taoist = old("taoist");
+        assert_eq!(
+            (taoist.theme, taoist.accent.as_str()),
+            (Theme::Dark, "#644806")
+        );
+        assert_eq!(taoist.looks["modern"].accent, "#b91c1c");
+        assert_eq!(old("bloc").accent, "#a62c21");
+        let modern = old("modern");
+        assert_eq!(
+            (modern.theme, modern.accent.as_str()),
+            (Theme::Light, "#b91c1c")
+        );
+    }
+
+    #[test]
+    fn remembered_looks_are_cleaned_up() {
+        let c = parse(
+            r#"{"appearance":{"looks":{"bloc":{"theme":"dark","accent":"red"},"other":{"theme":"light","accent":"x"}}}}"#,
+        )
+        .unwrap();
+        assert_eq!(c.appearance.looks.len(), 1);
+        assert_eq!(c.appearance.looks["bloc"].accent, "#a62c21");
     }
 
     #[test]

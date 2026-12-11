@@ -1,11 +1,16 @@
 import { Check } from "lucide-react";
 import { useId } from "react";
-import { THEMES, type SkinId, type ThemeDefinition } from "../shared/themes";
+import { accentShade } from "../shared/theme";
+import { THEMES, getTheme, type SkinId, type ThemeDefinition } from "../shared/themes";
+import type { Config } from "../shared/types";
+
+type Look = { theme: Config["appearance"]["theme"]; accent: string };
 
 /** Bản thu nhỏ của widget vẽ bằng chính màu và phông của theme. */
-function Preview({ theme, accent }: { theme: ThemeDefinition; accent: string }) {
-  const palette = theme.palettes[theme.modes[0]]!;
-  const main = theme.accent === "user" ? accent : theme.accent;
+function Preview({ theme, look }: { theme: ThemeDefinition; look: Look }) {
+  const mode = theme.modes.includes(look.theme) ? look.theme : theme.modes[0];
+  const palette = theme.palettes[mode]!;
+  const main = accentShade(theme.id, mode, look.accent);
   const header = theme.header === "band" ? palette.header : palette.surface;
   const { watermark } = theme.overlay;
   const texture = theme.overlay.texture ? `url("${theme.overlay.texture}")` : undefined;
@@ -29,10 +34,14 @@ function Preview({ theme, accent }: { theme: ThemeDefinition; accent: string }) 
   );
 }
 
-type Props = { value: SkinId; accent: string; onChange: (skin: SkinId) => void };
+type Props = { appearance: Config["appearance"]; onChange: (skin: SkinId) => void };
 
-export function ThemePicker({ value, accent, onChange }: Props) {
+export function ThemePicker({ appearance, onChange }: Props) {
   const name = useId();
+  const value = getTheme(appearance.skin).id;
+  // Mỗi thẻ vẽ đúng vẻ sẽ hiện khi chọn nó.
+  const lookOf = (theme: ThemeDefinition): Look =>
+    theme.id === value ? appearance : (appearance.looks[theme.id] ?? { theme: theme.modes[0], accent: theme.accents[0].light });
   return (
     <fieldset className="m-0 grid grid-cols-2 gap-2 border-0 p-0">
       <legend className="sr-only">Theme</legend>
@@ -44,7 +53,7 @@ export function ThemePicker({ value, accent, onChange }: Props) {
           } cursor-pointer hover:border-edge`}
         >
           <input type="radio" className="sr-only" name={name} checked={theme.id === value} onChange={() => onChange(theme.id)} />
-          <Preview theme={theme} accent={accent} />
+          <Preview theme={theme} look={lookOf(theme)} />
           <span className="flex items-start gap-2">
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">{theme.name}</span>

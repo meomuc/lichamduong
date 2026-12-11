@@ -33,15 +33,6 @@ const THEMES: { value: Theme; label: string }[] = [
   { value: "glass", label: "Trong mờ" },
 ];
 
-const ACCENTS = [
-  { value: "#1e3a8a", label: "Xanh chàm" },
-  { value: "#0f766e", label: "Xanh mòng két" },
-  { value: "#166534", label: "Xanh lá" },
-  { value: "#8a5406", label: "Hổ phách" },
-  { value: "#b91c1c", label: "Đỏ son" },
-  { value: "#6d28d9", label: "Tím" },
-];
-
 const BACKGROUNDS = [
   { value: "#fce7f3", label: "Hồng phấn" },
   { value: "#fef3c7", label: "Vàng kem" },
@@ -196,36 +187,32 @@ export function AppearancePanel({ config, change }: { config: Config; change: Ch
   const { theme, accent, skin } = config.appearance;
   const set = (patch: Partial<Config["appearance"]>) => change({ appearance: patch });
   const definition = getTheme(skin);
-  const modes = THEMES.filter((mode) => definition.modes.includes(mode.value));
+  const modes = THEMES.filter((mode) => definition.modes.includes(mode.value)).map((mode) => ({ ...mode, label: definition.modeNames?.[mode.value] ?? mode.label }));
+  const mode = definition.modes.includes(theme) ? theme : definition.modes[0];
+  const swatches = definition.accents.map((a) => ({ value: a.light, label: a.name, color: mode === "dark" ? a.dark : a.light }));
   return (
     <>
       <section className="mb-4">
         <h2 className="m-0 mb-1 text-body font-semibold">Theme</h2>
-        <ThemePicker value={definition.id} accent={accent} onChange={(value) => set({ skin: value })} />
+        <ThemePicker appearance={config.appearance} onChange={(value) => set({ skin: value })} />
         <p className="m-0 mt-1 text-meta text-muted">Đổi theme không làm dời widget. Cũng chọn được bằng chuột phải trên widget.</p>
       </section>
       <Group title="Chế độ màu">
         {modes.length > 1 ? (
           <Row label="Giao diện" hint="Áp cho ba widget lịch và cửa sổ này.">
-            <Segmented label="Chế độ màu" value={theme} options={modes} onChange={(value) => set({ theme: value })} />
+            <Segmented label="Chế độ màu" value={mode} options={modes} onChange={(value) => set({ theme: value })} />
           </Row>
         ) : (
           <p className="m-0 px-3 py-2">Theme {definition.name} chỉ có chế độ {definition.modes[0] === "dark" ? "tối" : "sáng"}.</p>
         )}
       </Group>
       <Group title="Màu nhấn">
-        {definition.accent === "user" ? (
-          <>
-            <Row label="Màu có sẵn" hint="Dùng cho ngày đang chọn, nút chính và công tắc.">
-              <Swatches options={ACCENTS} value={accent} onPick={(value) => set({ accent: value })} />
-            </Row>
-            <Row label="Mã màu riêng" hint="Dạng #rrggbb. Màu khó đọc sẽ được tự chỉnh đậm nhạt." htmlFor="accent-hex">
-              <HexInput id="accent-hex" value={accent} onCommit={(value) => set({ accent: value })} />
-            </Row>
-          </>
-        ) : (
-          <p className="m-0 px-3 py-2">Theme {definition.name} dùng bộ màu riêng.</p>
-        )}
+        <Row label="Màu có sẵn" hint="Dùng cho ngày đang chọn, nút chính và công tắc.">
+          <Swatches options={swatches} value={accent} onPick={(value) => set({ accent: value })} />
+        </Row>
+        <Row label="Mã màu riêng" hint="Dạng #rrggbb. Màu khó đọc sẽ được tự chỉnh đậm nhạt." htmlFor="accent-hex">
+          <HexInput id="accent-hex" value={accent} onCommit={(value) => set({ accent: value })} />
+        </Row>
       </Group>
     </>
   );

@@ -27,7 +27,13 @@ export const bloc: ThemeDefinition = {
   description: "Tờ lịch giấy xưa, dải đỏ gạch.",
   modes: ["light"],
   palettes: { light },
-  accent: "#a62c21",
+  accents: [
+    { name: "Đỏ gạch", light: "#a62c21", dark: "#ff9580" },
+    { name: "Xanh mực", light: "#2a4b6c", dark: "#9cc3ea" },
+    { name: "Lục cổ", light: "#1f5c3a", dark: "#8fcf9c" },
+    { name: "Nâu đồng", light: "#6f4305", dark: "#e6b35a" },
+  ],
+  modeNames: { light: "Giấy ngà", dark: "Giấy đêm" },
   fonts: {
     sans: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif',
     serif: '"Times New Roman", Cambria, serif',

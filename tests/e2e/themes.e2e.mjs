@@ -1,0 +1,44 @@
+// Mỗi theme nhớ lựa chọn riêng; mọi theme × chế độ không tràn ngang ở chữ 130%.
+import { check, sleep } from "./lib.mjs";
+
+const SKINS = ["modern", "bloc", "inkwash", "taoist"];
+const MODES = ["light", "dark"];
+
+export default async function (widgets) {
+  const { calendar } = widgets;
+  const set = (appearance) => calendar.invoke("update_config", { patch: { appearance } });
+  const accent = async () => (await calendar.invoke("get_config")).config.appearance.accent;
+  const scaled = (fontScale) => calendar.invoke("update_config", { patch: { widgets: { calendar: { fontScale }, tearoff: { fontScale }, reminder: { fontScale } } } });
+
+  await set({ skin: "modern" });
+  await set({ theme: "light", accent: "#b91c1c" });
+  await set({ skin: "taoist" });
+  await set({ accent: "#9c2416" });
+  await set({ skin: "modern" });
+  const modern = await accent();
+  await set({ skin: "taoist" });
+  const taoist = await accent();
+  check("mỗi theme nhớ màu nhấn riêng", modern === "#b91c1c" && taoist === "#9c2416", `${modern} / ${taoist}`);
+  await set({ accent: "#644806" });
+  await set({ skin: "modern" });
+  await set({ accent: "#1e3a8a" });
+
+  await scaled(130);
+  for (const skin of SKINS) {
+    for (const theme of MODES) {
+      await set({ skin });
+      await set({ theme });
+      await sleep(1200);
+      for (const [name, page] of Object.entries(widgets)) {
+        const over = await page.evaluate(`document.querySelector('main').scrollWidth - document.querySelector('main').clientWidth`);
+        check(`${skin}/${theme}: ${name} không tràn ngang`, over <= 0, String(over));
+        await page.shot(`theme-${skin}-${theme}-${name}.png`);
+      }
+    }
+  }
+  await scaled(100);
+  for (const skin of SKINS.toReversed()) {
+    await set({ skin });
+    await set({ theme: skin === "taoist" ? "dark" : "light" });
+  }
+}

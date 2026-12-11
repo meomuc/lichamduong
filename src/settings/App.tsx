@@ -1,7 +1,7 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Info, LayoutGrid, Palette, SlidersHorizontal } from "lucide-react";
 import { useEffect, useState } from "react";
-import { applyTheme } from "../shared/theme";
+import { accentShade, applyTheme } from "../shared/theme";
 import { getTheme } from "../shared/themes";
 import type { WidgetKey } from "../shared/types";
 import { useTauriEvent } from "../shared/useSelection";
@@ -43,7 +43,8 @@ export function App() {
     const { modes } = getTheme(skin ?? "modern");
     const mode = modes.includes(theme) ? theme : modes[0];
     // Cửa sổ có khung thật nên không trong mờ.
-    applyTheme(mode === "glass" ? "light" : mode, accent);
+    // Màu nhấn của theme đang dùng, đúng sắc sáng hay tối.
+    applyTheme(mode === "glass" ? "light" : mode, accentShade(skin ?? "modern", mode, accent));
     getCurrentWindow()
       .setTheme(mode === "dark" ? "dark" : "light")
       .catch(() => {});

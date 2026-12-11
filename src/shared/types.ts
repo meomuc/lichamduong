@@ -24,7 +24,7 @@ export type WidgetConfig = {
 
 export type Config = {
   general: { snap: boolean; snapDistance: number; blockingAlarm: boolean; birthDate: string | null };
-  appearance: { theme: Theme; accent: string; skin: SkinId };
+  appearance: { theme: Theme; accent: string; skin: SkinId; looks: Partial<Record<SkinId, { theme: Theme; accent: string }>> };
   widgets: Record<WidgetKey, WidgetConfig>;
   clock: ClockSettings;
 };

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Chế độ màu, màu nhấn và hai theme mới",
+    "output": ".scratch/specs/themes-v2-architecture.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "settings", "type": "frontend", "label": "Cài đặt", "sublabel": "theme, chế độ, màu", "pos": [40, 60], "size": [170, 60] },
+    { "id": "tray", "type": "backend", "label": "Khay, chuột phải", "sublabel": "6 theme", "pos": [40, 240], "size": [170, 60] },
+    { "id": "config", "type": "backend", "label": "config.rs", "sublabel": "lựa chọn theo theme", "pos": [370, 60], "size": [170, 60] },
+    { "id": "file", "type": "database", "label": "settings.json", "sublabel": "giữ vẻ đang dùng", "pos": [700, 60], "size": [170, 60] },
+    { "id": "themes", "type": "frontend", "label": "themes/", "sublabel": "màu, họa tiết, ký hiệu", "pos": [700, 240], "size": [170, 60] },
+    { "id": "engine", "type": "frontend", "label": "Theme Engine", "sublabel": "biến CSS đọc rõ", "pos": [370, 240], "size": [170, 60] },
+    { "id": "widgets", "type": "frontend", "label": "Lịch, tờ, hẹn", "sublabel": "tờ lịch theo theme", "pos": [370, 420], "size": [170, 60] },
+    { "id": "clock", "type": "frontend", "label": "Đồng hồ", "sublabel": "Mandala, Con giáp", "pos": [700, 420], "size": [170, 60] }
+  ],
+  "connections": [
+    { "id": "settings-config", "from": "settings", "to": "config", "label": "đổi", "variant": "emphasis" },
+    { "id": "tray-config", "from": "tray", "to": "config", "label": "đổi theme" },
+    { "id": "config-file", "from": "config", "to": "file", "label": "đọc, ghi" },
+    { "id": "config-engine", "from": "config", "to": "engine", "label": "chế độ, màu", "variant": "emphasis" },
+    { "id": "themes-engine", "from": "themes", "to": "engine", "label": "khai báo" },
+    { "id": "engine-widgets", "from": "engine", "to": "widgets", "label": "biến CSS", "variant": "emphasis" },
+    { "id": "engine-clock", "from": "engine", "to": "clock", "label": "màu mặt" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Một nguồn", "items": ["Theme là khai báo dữ liệu", "Widget không rẽ nhánh theo tên theme"] },
+    { "dot": "rose", "title": "Nâng cấp", "items": ["Không đổi vẻ người dùng đang thấy", "Rust kiểm giá trị trước khi lưu"] }
+  ]
+}

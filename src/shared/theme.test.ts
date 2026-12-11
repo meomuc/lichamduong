@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import rust from "../../src-tauri/src/config.rs?raw";
 import { contrast, tokens, type Theme, tint } from "./theme";
 import { THEMES } from "./themes";
 
@@ -31,6 +32,40 @@ describe("theme tokens", () => {
 
   it("keeps an accent that is already readable", () => {
     expect(tokens("light", "#1e3a8a")["--color-accent"]).toBe("#1e3a8a");
+  });
+});
+
+describe("accents of a theme", () => {
+  const skins = Object.values(THEMES);
+
+  it.each(skins)("$id offers at least four, all readable in every mode", (skin) => {
+    expect(skin.accents.length).toBeGreaterThanOrEqual(4);
+    for (const mode of skin.modes) {
+      for (const preset of skin.accents) {
+        const t = tokens(mode, preset.light, undefined, skin.id);
+        expect(contrast(t["--color-accent"], t["--color-surface"]), `${skin.id}/${mode} ${preset.name}`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(t["--color-on-accent"], t["--color-accent"]), `${skin.id}/${mode} ${preset.name}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it("uses the shade of a preset that suits the mode", () => {
+    const [gold] = THEMES.taoist.accents;
+    expect(tokens("dark", gold.light, undefined, "taoist")["--color-accent"]).toBe(gold.dark);
+  });
+
+  it("keeps a color of the user's own on a themed skin", () => {
+    expect(tokens("light", "#14532d", undefined, "bloc")["--color-accent"]).toBe("#14532d");
+  });
+
+  // Rust phải biết vẻ ban đầu của mỗi theme để đổi theme và nâng cấp cài đặt cũ.
+  it("starts every theme with the look config.rs assumes", () => {
+    const body = rust.slice(rust.indexOf("fn default_look"), rust.indexOf("fn switch_look"));
+    const looks = new Map([...body.matchAll(/"(\w+)" => \(Theme::(\w+), "(#\w+)"\)/g)].map(([, id, mode, accent]) => [id, [mode.toLowerCase(), accent]]));
+    const fallback = body.match(/_ => \(Theme::(\w+), "(#\w+)"\)/)!;
+    for (const skin of skins) {
+      expect([skin.modes[0], skin.accents[0].light], skin.id).toEqual(looks.get(skin.id) ?? [fallback[1].toLowerCase(), fallback[2]]);
+    }
   });
 });
 
@@ -99,13 +134,13 @@ describe("themes", () => {
     expect([t["--color-paper"], t["--color-band"], t["--color-on-band"], t["--color-red"], t["--color-solar"], t["--color-ink"]]).toEqual(["#eae0c8", "#b54434", "#f7f0df", "#a62c21", "#2a4b6c", "#4a3525"]);
   });
 
-  it("keeps the ink wash colors, with cinnabar as the only accent", () => {
-    const t = tokens("dark", "#1e3a8a", undefined, "inkwash");
-    expect([t["--color-paper"], t["--color-ink"], t["--color-muted"], t["--color-accent"], t["--color-red"], t["--color-solar"]]).toEqual(["#f4f0e6", "#1c1c1c", "#595959", "#b83b2a", "#b83b2a", "#1c1c1c"]);
+  it("keeps the ink wash colors", () => {
+    const t = tokens("dark", "#080808", undefined, "inkwash");
+    expect([t["--color-paper"], t["--color-ink"], t["--color-muted"], t["--color-accent"], t["--color-red"], t["--color-solar"]]).toEqual(["#f4f0e6", "#1c1c1c", "#595959", "#080808", "#b83b2a", "#1c1c1c"]);
   });
 
   it("keeps the Taoist ebony, ivory and old gold", () => {
-    const t = tokens("light", "#1e3a8a", undefined, "taoist");
+    const t = tokens("light", "#644806", undefined, "taoist");
     expect([t["--color-paper"], t["--color-surface"], t["--color-ink"], t["--color-muted"], t["--color-accent"], t["--color-band"], t["--color-jade"]]).toEqual(["#161b22", "#1d232c", "#f0e6d2", "#9ba3af", "#d4af37", "#c0392b", "#2e6f65"]);
     expect(contrast(t["--color-on-band"], t["--color-jade"])).toBeGreaterThanOrEqual(4.5);
   });

@@ -1,7 +1,8 @@
 import { useEffect, useId, useState } from "react";
 import { Row } from "./controls";
 
-export type Swatch = { value: string; label: string };
+/** `color`: màu vẽ trên nút khi khác giá trị lưu. */
+export type Swatch = { value: string; label: string; color?: string };
 
 type SwatchesProps = { options: Swatch[]; value: string | null; onPick: (color: string) => void };
 
@@ -13,7 +14,7 @@ export function Swatches({ options, value, onPick }: SwatchesProps) {
           key={option.value}
           type="button"
           className={`size-6 rounded-full border border-edge ${option.value === value ? "outline-2 outline-offset-2 outline-ink" : ""}`}
-          style={{ backgroundColor: option.value }}
+          style={{ backgroundColor: option.color ?? option.value }}
           aria-label={option.label}
           aria-pressed={option.value === value}
           title={option.label}

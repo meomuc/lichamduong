@@ -27,6 +27,9 @@ export type Palette = {
   jade?: string;
 };
 
+/** Một màu nhấn với sắc cho nền sáng và nền tối; `light` cũng là giá trị được lưu. */
+export type Accent = { name: string; light: string; dark: string };
+
 /** Lớp nền họa tiết nằm dưới nội dung widget. */
 export type Overlay = {
   /** Ảnh lặp làm vân giấy (URL hoặc data URI). */
@@ -74,8 +77,10 @@ export type ThemeDefinition = {
   /** Chế độ màu hỗ trợ, cái đầu là mặc định. */
   modes: Mode[];
   palettes: Partial<Record<Mode, Palette>>;
-  /** `"user"`: theo màu nhấn người dùng chọn; ngược lại là màu cố định. */
-  accent: string;
+  /** Màu nhấn gợi ý, cái đầu là mặc định (khớp `default_look` trong `config.rs`). */
+  accents: Accent[];
+  /** Tên riêng của chế độ màu; bỏ trống thì dùng "Sáng", "Tối". */
+  modeNames?: Partial<Record<Mode, string>>;
   fonts: Fonts;
   radius: { sm: string; md: string; lg: string };
   shadow: string;
