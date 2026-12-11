@@ -8,7 +8,7 @@ const FACES: { value: ClockFace; label: string }[] = [
   { value: "bagua", label: "Bát Quái" },
   { value: "luopan", label: "La Kinh" },
 ];
-const SECOND = [
+const ON_OFF = [
   { value: "on", label: "Bật" },
   { value: "off", label: "Tắt" },
 ] as const;
@@ -40,7 +40,7 @@ function Choice<T extends string>({ name, legend, value, options, onChange }: Ch
 
 type Props = { settings: ClockSettings; opacity: number; onClose: () => void };
 
-/** Cài đặt nhanh, nằm đúng chỗ bảng thông tin nên không che đồng hồ. */
+/** Cài đặt nhanh, nằm dưới mặt đồng hồ nên không che nó; cửa sổ tự cao thêm. */
 export function QuickDrawer({ settings, opacity, onClose }: Props) {
   const panel = useRef<HTMLElement>(null);
   const [draft, setDraft] = useState(opacity);
@@ -59,9 +59,10 @@ export function QuickDrawer({ settings, opacity, onClose }: Props) {
   };
 
   return (
-    <section ref={panel} aria-label="Cài đặt nhanh" onKeyDown={close} className="flex min-h-0 flex-1 flex-col justify-between overflow-hidden rounded-lg border border-(--clock-rim) bg-(--clock-dial) px-3 py-1.5 text-meta text-(--clock-ink) shadow-widget">
+    <section ref={panel} aria-label="Cài đặt nhanh" onKeyDown={close} className="flex flex-col gap-1.5 rounded-lg border border-(--clock-rim) bg-(--clock-dial) px-3 py-1.5 text-meta text-(--clock-ink) shadow-widget">
       <Choice name="face" legend="Mặt" value={settings.face} options={FACES} onChange={(face) => save({ clock: { face } })} />
-      <Choice name="second" legend="Kim giây" value={settings.secondHand ? "on" : "off"} options={SECOND} onChange={(value) => save({ clock: { secondHand: value === "on" } })} />
+      <Choice name="info" legend="Thông tin phong thủy" value={settings.showInfo ? "on" : "off"} options={ON_OFF} onChange={(value) => save({ clock: { showInfo: value === "on" } })} />
+      <Choice name="second" legend="Kim giây" value={settings.secondHand ? "on" : "off"} options={ON_OFF} onChange={(value) => save({ clock: { secondHand: value === "on" } })} />
       <Choice name="bagua" legend="Bát Quái" value={settings.bagua} options={BAGUA} onChange={(bagua) => save({ clock: { bagua } })} />
       <label className="flex min-h-6 items-center justify-between gap-2">
         <span className="shrink-0 tabular-nums">Độ đậm {draft}%</span>

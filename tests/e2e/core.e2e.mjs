@@ -125,8 +125,28 @@ async function views(w, now) {
   }
 }
 
+async function hiddenInfo(clock) {
+  await clock.invoke("update_config", { patch: { clock: { showInfo: false } } });
+  await sleep(900);
+  const size = () => clock.evaluate(`[innerWidth, innerHeight, document.querySelectorAll('section').length]`);
+  let [width, height, plates] = await size();
+  check("ẩn mô tả: cửa sổ chỉ còn mặt tròn", Math.abs(width - 336) <= 1 && Math.abs(height - 336) <= 2 && plates === 0, `${width}×${height}`);
+  await clock.shot("clock-bare.png");
+  await click(clock, 'button[aria-label="Cài đặt nhanh"]');
+  await sleep(900);
+  const drawer = await clock.evaluate(`(() => { const r = document.querySelector('section').getBoundingClientRect(); return [Math.ceil(r.bottom), innerHeight]; })()`);
+  check("mở cài đặt nhanh thì cửa sổ cao thêm, không cắt", drawer[0] <= drawer[1], drawer.join("/"));
+  await click(clock, 'button[aria-label="Đóng cài đặt nhanh"]');
+  await sleep(900);
+  [, height] = await size();
+  check("đóng ngăn thì co lại", Math.abs(height - 336) <= 2, String(height));
+}
+
 async function clockFace(clock) {
-  check("đồng hồ hiện giờ có giây", await clock.evaluate(`/^\\d{2}:\\d{2}:\\d{2}$/.test(document.querySelector('time')?.textContent ?? '')`));
+  await hiddenInfo(clock);
+  await clock.invoke("update_config", { patch: { clock: { showInfo: true } } });
+  await sleep(900);
+  check("đồng hồ hiện giờ có giây",await clock.evaluate(`/^\\d{2}:\\d{2}:\\d{2}$/.test(document.querySelector('time')?.textContent ?? '')`));
   check("đồng hồ hiện quẻ và canh giờ", await waitText(clock, "Giờ ") && (await clock.evaluate(`document.querySelectorAll('[data-yao]').length === 6`)));
   const angle = `getComputedStyle(document.querySelector('[data-hand="second"]')).transform`;
   const first = await clock.evaluate(angle);
@@ -189,7 +209,8 @@ async function sizes(clock) {
   for (const scale of [75, 150, 100]) {
     await patch({ widgets: { clock: { scale } } });
     await sleep(900);
-    const fits = await clock.evaluate(`(() => { const s = document.querySelector('section'); const m = document.querySelector('main'); return [s.scrollHeight - s.clientHeight, m.scrollWidth - innerWidth, m.scrollHeight - innerHeight]; })()`);
+    // Đo mép dưới thật của bảng: scrollHeight của khung lệch 1px do làm tròn khi phóng to.
+    const fits = await clock.evaluate(`(() => { const s = document.querySelector('section'); const m = document.querySelector('main'); return [s.scrollHeight - s.clientHeight, m.scrollWidth - innerWidth, Math.floor(s.getBoundingClientRect().bottom - innerHeight)]; })()`);
     check(`tỷ lệ ${scale}%: đồng hồ không bị cắt`, fits.every((over) => over <= 0), fits.join("/"));
   }
   await clock.evaluate(`document.documentElement.style.background = '#101010'`);

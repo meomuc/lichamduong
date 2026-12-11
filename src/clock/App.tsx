@@ -13,7 +13,7 @@ import { clockVariables, faceTokens } from "./tokens";
 import { useClockInfo, useNow } from "./useClockInfo";
 
 const FACES: Record<ClockFace, (props: FaceProps) => ReactNode> = { ink: Ink, elements: Elements, bagua: Bagua, luopan: LuoPan };
-const DEFAULTS: ClockSettings = { face: "ink", secondHand: true, bagua: "early" };
+const DEFAULTS: ClockSettings = { face: "ink", secondHand: true, bagua: "early", showInfo: false };
 
 export function App() {
   const now = useNow();
@@ -33,7 +33,7 @@ export function App() {
         const clock = settings ?? DEFAULTS;
         const style = clockVariables(faceTokens(clock.face, info?.hour.element ?? "earth"));
         return (
-          <div className="clock-root group relative flex min-h-0 flex-1 flex-col gap-2" style={style} data-face={clock.face}>
+          <div className="clock-root group relative flex shrink-0 flex-col gap-2" style={style} data-face={clock.face}>
             <Dial face={FACES[clock.face]} quiet={clock.face === "ink"} hasSecond={clock.secondHand} drag={drag} info={info} now={now} bagua={clock.bagua} />
             {/* Góc ngoài mặt tròn; chỉ hiện khi rê chuột, dùng bàn phím hoặc đang mở. */}
             <button
@@ -47,7 +47,12 @@ export function App() {
             >
               {isOpen ? <X size={14} aria-hidden /> : <Settings2 size={14} aria-hidden />}
             </button>
-            {isOpen ? <QuickDrawer settings={clock} opacity={widget?.opacity ?? 100} onClose={close} /> : <InfoPlate info={info} now={now} error={error} onRetry={reload} />}
+            {isOpen && <QuickDrawer settings={clock} opacity={widget?.opacity ?? 100} onClose={close} />}
+            {!isOpen && clock.showInfo && (
+              <div className="flex h-34 flex-col">
+                <InfoPlate info={info} now={now} error={error} onRetry={reload} />
+              </div>
+            )}
           </div>
         );
       }}

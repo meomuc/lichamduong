@@ -114,6 +114,8 @@ pub struct Clock {
     pub second_hand: bool,
     /// `early` là Tiên Thiên, `later` là Hậu Thiên.
     pub bagua: String,
+    /// Bảng thông tin phong thủy dưới mặt đồng hồ.
+    pub show_info: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -173,12 +175,13 @@ impl Default for Config {
                 calendar: widget(40, 436, 536),
                 tearoff: widget(600, 356, 656),
                 reminder: widget(1060, 376, 576),
-                clock: widget(1460, 336, 480),
+                clock: widget(1460, 336, 336),
             },
             clock: Clock {
                 face: FACES[0].into(),
                 second_hand: true,
                 bagua: BAGUA_ORDERS[0].into(),
+                show_info: false,
             },
         }
     }
@@ -285,7 +288,10 @@ fn sanitize(config: Config) -> Config {
             calendar: sanitize_widget(config.widgets.calendar),
             tearoff: sanitize_widget(config.widgets.tearoff),
             reminder: sanitize_widget(config.widgets.reminder),
-            clock: sanitize_widget(config.widgets.clock),
+            clock: Widget {
+                auto_height: true,
+                ..sanitize_widget(config.widgets.clock)
+            },
         },
         clock: Clock {
             face: one_of(config.clock.face, &FACES),
@@ -458,8 +464,15 @@ mod tests {
         let c = parse(r#"{"widgets":{"calendar":{"x":5}}}"#).unwrap();
         assert!(WIDGET_KEYS.contains(&"clock"));
         assert_eq!(c.widget("clock"), Some(&Config::default().widgets.clock));
-        assert_eq!((c.widgets.clock.width, c.widgets.clock.height), (336, 480));
+        assert_eq!((c.widgets.clock.width, c.widgets.clock.height), (336, 336));
         assert_eq!(c.clock, Config::default().clock);
+        // Mặc định chỉ còn mặt tròn.
+        assert!(!c.clock.show_info);
+        let shown = parse(r#"{"clock":{"showInfo":true}}"#).unwrap();
+        assert!(shown.clock.show_info);
+        // Đồng hồ luôn cao theo nội dung vì không có công tắc cho nó.
+        let fixed = parse(r#"{"widgets":{"clock":{"autoHeight":false}}}"#).unwrap();
+        assert!(fixed.widgets.clock.auto_height);
         assert_eq!(
             (c.clock.face.as_str(), c.clock.bagua.as_str()),
             ("ink", "early")

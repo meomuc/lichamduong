@@ -159,6 +159,17 @@ fn screens(window: &WebviewWindow) -> Vec<Rect> {
         .collect()
 }
 
+/// Đồng hồ khai `resizable: false` nên không bao giờ cho kéo mép.
+fn has_resizable_frame(window: &WebviewWindow) -> bool {
+    window
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|w| w.label == window.label())
+        .is_none_or(|w| w.resizable)
+}
+
 /// Cỡ tối thiểu khai trong `tauri.conf.json` (ở scale 100%).
 fn minimum_size(window: &WebviewWindow) -> (f64, f64) {
     let label = window.label();
@@ -281,7 +292,8 @@ fn apply_widget(window: &WebviewWindow, old: Option<&Widget>, new: &Widget, cont
         report("đặt kích thước", apply_size(window, new, content));
     }
     if changed(|a, b| a.locked != b.locked) {
-        report("khóa vị trí", window.set_resizable(!new.locked));
+        let resizable = !new.locked && has_resizable_frame(window);
+        report("khóa vị trí", window.set_resizable(resizable));
     }
     if changed(|a, b| a.visible != b.visible) {
         let result = if new.visible {

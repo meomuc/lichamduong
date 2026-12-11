@@ -150,6 +150,16 @@ export function WidgetPanel({ config, selected, onSelect, change }: WidgetProps)
         )}
         <Slider label="Kích thước" hint="Phóng to hay thu nhỏ toàn bộ widget." value={widget.scale} min={75} max={150} step={5} unit="%" onChange={(scale) => set({ scale })} />
       </Group>
+      {isClock && (
+        <Group title="Mặt đồng hồ">
+          <Toggle
+            label="Thông tin phong thủy"
+            hint="Bảng canh giờ, quẻ và âm lịch dưới mặt đồng hồ."
+            checked={config.clock.showInfo}
+            onChange={(showInfo) => change({ clock: { showInfo } })}
+          />
+        </Group>
+      )}
       {!isClock && (
         <>
           <Group title="Chiều cao">

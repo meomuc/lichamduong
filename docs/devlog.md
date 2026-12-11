@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 10:27] - Task: Ẩn mô tả đồng hồ, ticket 2 (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src/clock`, `src/settings`, `src-tauri/src`
+  - File tạo/sửa: `config.rs` — `clock.showInfo`, đồng hồ luôn cao theo nội dung; `behavior.rs` — cửa sổ khai `resizable: false` không bao giờ bật kéo mép; `ClockFrame.tsx` — dùng `useFitHeight`
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** dùng lại cơ chế `fit_height` của 3 widget lịch thay vì đặt cỡ riêng cho đồng hồ.
+* **3. Kiểm chứng:** vitest 104 passed; cargo test 124 passed (test `win32` phụ thuộc màn hình hỏng 1 lần, chạy lại pass); `npm run e2e`: 0 FAIL, 0 lỗi console
+* **4. Rủi ro / cần review:** đồng hồ đặt sát đáy màn hình thì ngăn cài đặt có thể bị cắt.
+
 ### [11/12/2026 - 10:20] - Task: Báo trước nhiều mức, ticket 1 (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src-tauri/src`, `src/reminder`, `src/alarm`
