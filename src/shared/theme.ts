@@ -1,5 +1,5 @@
 /** Theme Engine: biến định nghĩa theme và màu riêng của widget thành biến CSS. */
-import { THEMES, getTheme, type Mode, type Palette, type SkinId, type ThemeDefinition } from "./themes";
+import { THEMES, getTheme, overlayOf, ruleOf, type Mode, type Palette, type SkinId, type ThemeDefinition } from "./themes";
 
 export type Theme = Mode;
 
@@ -85,8 +85,8 @@ const translucent =(color: string, alpha: number): string => {
 };
 
 /** Những nền mà chữ có thể nằm lên, kể cả phần giấy có hình chìm. */
-function panelsOf(skin: ThemeDefinition, paper: string, surface: string): string[] {
-  const mark = skin.overlay.watermark;
+function panelsOf(skin: ThemeDefinition, mode: Mode, paper: string, surface: string): string[] {
+  const mark = overlayOf(skin, mode).watermark;
   return mark ? [paper, surface, tint(paper, mark.ink, mark.opacity)] : [paper, surface];
 }
 
@@ -118,7 +118,7 @@ export function tokens(theme: Theme, accent: string, custom: Custom = NO_CUSTOM,
   const dark = isDark(mode, background, skin.id);
   const pole = dark ? WHITE : BLACK;
   const base = background ? fromBackground(skin, mode, background) : palette;
-  const panels = panelsOf(skin, base.paper, base.surface);
+  const panels = panelsOf(skin, mode, base.paper, base.surface);
   const fit = (color: string) => readable(color, panels, pole);
   const ink = textColor ? fit(textColor) : background ? fit(base.ink) : base.ink;
   const adjusted = background
@@ -156,8 +156,10 @@ function loadFaces(skin: ThemeDefinition): void {
 }
 
 /** Mọi thứ không phải màu: phông, bo góc, bóng, lớp nền. */
-function shape(skin: ThemeDefinition): Record<string, string> {
-  const { fonts, radius, overlay } = skin;
+function shape(skin: ThemeDefinition, mode: Mode): Record<string, string> {
+  const { fonts, radius } = skin;
+  const overlay = overlayOf(skin, mode);
+  const rule = ruleOf(skin, mode);
   const image = (url?: string) => (url ? `url("${url}")` : "none");
   return {
     "--font-sans": fonts.sans,
@@ -175,15 +177,15 @@ function shape(skin: ThemeDefinition): Record<string, string> {
     "--watermark-size": overlay.watermark?.size ?? "cover",
     "--frame-image": image(overlay.frame),
     // `initial` để CSS dùng giá trị dự phòng khi theme không có đường chia riêng.
-    "--rule-color": skin.rule?.color ?? "initial",
-    "--rule-image": image(skin.rule?.image),
+    "--rule-color": rule?.color ?? "initial",
+    "--rule-image": image(rule?.image),
   };
 }
 
 export function applyTheme(theme: Theme, accent: string, custom: Custom = NO_CUSTOM, skinId: SkinId | string = "modern"): void {
   const root = document.documentElement;
   const skin = getTheme(skinId);
-  for (const [name, value] of Object.entries({ ...shape(skin), ...tokens(theme, accent, custom, skin.id) })) {
+  for (const [name, value] of Object.entries({ ...shape(skin, resolve(theme, skin.id).mode), ...tokens(theme, accent, custom, skin.id) })) {
     root.style.setProperty(name, value);
   }
   root.dataset.skin = skin.id;

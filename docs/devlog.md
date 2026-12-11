@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 11:43] - Task: Giao diện 1.1.0, ticket 2: Bloc tối, Đạo Giáo sáng (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src/shared/themes`, `src/shared/theme.ts`, `src/settings/ThemePicker.tsx`
+  - File tạo/sửa: `themes/recolor.ts` (đổi màu một file SVG theo chế độ), `types.ts`/`index.ts` (`variants`, `overlayOf`, `ruleOf`), `bloc.ts`, `taoist.ts`
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** theme khai họa tiết riêng cho từng chế độ trong `variants`; một file SVG dùng cho nhiều màu. Chế độ đầu của Đạo Giáo vẫn là tối để người đang dùng không bị đổi màu.
+* **3. Kiểm chứng:** `npm run check` đạt (vitest 135, cargo 132); `npm run e2e` các theme không tràn ngang ở chữ 130%, 0 lỗi console; đã xem ảnh Bloc tối và Đạo Giáo sáng.
+* **4. Rủi ro / cần review:** mặt đồng hồ chưa theo chế độ màu (ticket 4).
+
 ### [11/12/2026 - 11:38] - Task: Mỗi theme nhớ chế độ màu và màu nhấn, 1.1.0 ticket 1 (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src-tauri/src/config.rs`, `src/shared`, `src/settings`, `tests/e2e`

@@ -2,7 +2,7 @@ import { bloc } from "./bloc";
 import { inkwash } from "./inkwash";
 import { modern } from "./modern";
 import { taoist } from "./taoist";
-import type { SkinId, ThemeDefinition } from "./types";
+import type { Mode, Overlay, SkinId, ThemeDefinition } from "./types";
 
 export type * from "./types";
 
@@ -13,6 +13,10 @@ export const THEMES: Record<SkinId, ThemeDefinition> = {
   inkwash,
   taoist,
 };
+
+export const overlayOf = (theme: ThemeDefinition, mode: Mode): Overlay => theme.variants?.[mode]?.overlay ?? theme.overlay;
+
+export const ruleOf = (theme: ThemeDefinition, mode: Mode): ThemeDefinition["rule"] => (theme.variants?.[mode] ? theme.variants[mode].rule : theme.rule);
 
 /** Id lạ thì về mặc định. */
 export function getTheme(id: string): ThemeDefinition {

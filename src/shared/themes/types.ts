@@ -87,6 +87,8 @@ export type ThemeDefinition = {
   /** `band`: thanh tiêu đề là dải màu, điều khiển trên đó đổi theo. */
   header: "plain" | "band";
   overlay: Overlay;
+  /** Họa tiết và đường chia của một chế độ khi khác bộ chung. */
+  variants?: Partial<Record<Mode, { overlay: Overlay; rule?: { color: string; image?: string } }>>;
   /** Đường chia mục riêng: màu và nét vẽ lặp (cao 9px, ba hàng). */
   rule?: { color: string; image?: string };
   /** Đóng ấn cho ngày Rằm, Mùng 1 và ngày bắt đầu tiết khí. */

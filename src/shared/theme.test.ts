@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import rust from "../../src-tauri/src/config.rs?raw";
 import { contrast, tokens, type Theme, tint } from "./theme";
-import { THEMES } from "./themes";
+import { THEMES, overlayOf } from "./themes";
 
 const themes: Theme[] = ["light", "dark", "glass"];
 const accents = ["#1e3a8a", "#ffff00", "#000000", "#ffffff", "#808080", "#ff0000", "#00ffcc"];
@@ -115,7 +115,8 @@ describe("themes", () => {
         const paper = t["--color-paper"];
         for (const wallpaper of wallpapers) {
           // Chữ nằm trên cả vùng có hình chìm.
-          const printed = skin.overlay.watermark ? tint(paper, skin.overlay.watermark.ink, skin.overlay.watermark.opacity) : paper;
+          const mark = overlayOf(skin, mode).watermark;
+          const printed = mark ? tint(paper, mark.ink, mark.opacity) : paper;
           for (const surface of [paper, t["--color-surface"], printed]) {
             for (const name of text) {
               expect(contrast(t[`--color-${name}`], surface, wallpaper), `${skin.id}/${mode}/${background} ${name}`).toBeGreaterThanOrEqual(4.5);
@@ -129,6 +130,12 @@ describe("themes", () => {
     }
   });
 
+  it.each(["bloc", "taoist"] as const)("%s has a light and a dark mode with artwork of its own", (id) => {
+    const skin = THEMES[id];
+    expect(skin.modes).toEqual(expect.arrayContaining(["light", "dark"]));
+    expect(overlayOf(skin, "light").watermark!.image).not.toBe(overlayOf(skin, "dark").watermark!.image);
+  });
+
   it("keeps the colors of the old calendar block", () => {
     const t = tokens("light", "#1e3a8a", undefined, "bloc");
     expect([t["--color-paper"], t["--color-band"], t["--color-on-band"], t["--color-red"], t["--color-solar"], t["--color-ink"]]).toEqual(["#eae0c8", "#b54434", "#f7f0df", "#a62c21", "#2a4b6c", "#4a3525"]);
@@ -140,7 +147,7 @@ describe("themes", () => {
   });
 
   it("keeps the Taoist ebony, ivory and old gold", () => {
-    const t = tokens("light", "#644806", undefined, "taoist");
+    const t = tokens("dark", "#644806", undefined, "taoist");
     expect([t["--color-paper"], t["--color-surface"], t["--color-ink"], t["--color-muted"], t["--color-accent"], t["--color-band"], t["--color-jade"]]).toEqual(["#161b22", "#1d232c", "#f0e6d2", "#9ba3af", "#d4af37", "#c0392b", "#2e6f65"]);
     expect(contrast(t["--color-on-band"], t["--color-jade"])).toBeGreaterThanOrEqual(4.5);
   });
@@ -152,7 +159,7 @@ describe("themes", () => {
   });
 
   it("falls back to a mode the theme supports and to modern for unknown themes", () => {
-    expect(tokens("dark", "#1e3a8a", undefined, "bloc")).toEqual(tokens("light", "#1e3a8a", undefined, "bloc"));
+    expect(tokens("glass", "#1e3a8a", undefined, "bloc")).toEqual(tokens("light", "#1e3a8a", undefined, "bloc"));
     expect(tokens("dark", "#1e3a8a", undefined, "khong-co")).toEqual(tokens("dark", "#1e3a8a"));
   });
 });

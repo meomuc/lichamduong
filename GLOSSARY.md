@@ -27,6 +27,7 @@
 ## Đa theme
 - **Theme** (mã: `skin`): bộ chất liệu của widget gồm màu, chữ, viền, bóng, họa tiết và bố cục tờ lịch.
 - **Chế độ màu** (mã: `appearance.theme`): Sáng, Tối, Trong mờ; mỗi theme khai báo chế độ nó hỗ trợ.
+- **Màu nhấn** (mã: `appearance.accent`): màu của ngày đang chọn, nút chính, công tắc. Theme khai vài màu gợi ý; mỗi theme nhớ lựa chọn riêng (mã: `appearance.looks`).
 - **Lớp họa tiết** (`overlay`): vân giấy lặp và hình chìm nằm dưới nội dung.
 - **Ấn chương** (`seal`): ấn son chữ Hán đánh dấu mùng 1, rằm, ngày bắt đầu tiết khí.
 - **Thủy Mặc** (`inkwash`), **Đạo Giáo** (`taoist`): hai theme Giai đoạn 2; Đạo Giáo chỉ có chế độ tối.

@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { useId } from "react";
 import { accentShade } from "../shared/theme";
-import { THEMES, getTheme, type SkinId, type ThemeDefinition } from "../shared/themes";
+import { THEMES, getTheme, overlayOf, type SkinId, type ThemeDefinition } from "../shared/themes";
 import type { Config } from "../shared/types";
 
 type Look = { theme: Config["appearance"]["theme"]; accent: string };
@@ -12,15 +12,16 @@ function Preview({ theme, look }: { theme: ThemeDefinition; look: Look }) {
   const palette = theme.palettes[mode]!;
   const main = accentShade(theme.id, mode, look.accent);
   const header = theme.header === "band" ? palette.header : palette.surface;
-  const { watermark } = theme.overlay;
-  const texture = theme.overlay.texture ? `url("${theme.overlay.texture}")` : undefined;
+  const overlay = overlayOf(theme, mode);
+  const { watermark } = overlay;
+  const texture = overlay.texture ? `url("${overlay.texture}")` : undefined;
   return (
     <span aria-hidden className="relative isolate block h-20 overflow-hidden border" style={{ backgroundColor: palette.paper, backgroundImage: texture, borderColor: palette.edge, borderRadius: theme.radius.lg }}>
       {/* Hình chìm đậm gấp đôi thật để nhận ra trên thẻ nhỏ. */}
       {watermark && (
         <span className="absolute inset-0 -z-10" style={{ background: `url("${watermark.image}") ${watermark.position ?? "center"} / ${watermark.size ?? "cover"} no-repeat`, opacity: watermark.opacity * 2 }} />
       )}
-      {theme.overlay.frame && <span className="absolute inset-0 border-[16px] border-transparent" style={{ borderImage: `url("${theme.overlay.frame}") 16 stretch` }} />}
+      {overlay.frame && <span className="absolute inset-0 border-[16px] border-transparent" style={{ borderImage: `url("${overlay.frame}") 16 stretch` }} />}
       <span className="block h-4" style={{ backgroundColor: header, borderBottom: `1px solid ${palette.line}` }} />
       <span className="flex items-center gap-3 px-3 pt-1">
         <b style={{ color: palette.solar ?? main, fontFamily: theme.fonts.display, fontSize: 40, lineHeight: "44px" }}>10</b>

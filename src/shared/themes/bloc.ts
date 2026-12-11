@@ -1,5 +1,7 @@
 import folk from "./art/folk.svg";
+import folkSource from "./art/folk.svg?raw";
 import grain from "./art/paper-grain.svg";
+import { recolor } from "./recolor";
 import type { Palette, ThemeDefinition } from "./types";
 
 /** Giấy lịch ngà, mực đỏ gạch và xanh mực cổ (theo ảnh tờ lịch mẫu). */
@@ -21,12 +23,32 @@ const light: Palette = {
   solar: "#2a4b6c",
 };
 
+/** Tờ lịch đọc dưới đèn: giấy nâu sẫm, vẫn dải đỏ gạch. */
+const dark: Palette = {
+  paper: "#2a2119",
+  surface: "#342a20",
+  line: "#5a4636",
+  edge: "#a98a6c",
+  field: "#221a13",
+  ink: "#f1e6cd",
+  muted: "#cbb999",
+  gold: "#e6b35a",
+  red: "#ff9580",
+  green: "#8fcf9c",
+  band: "#8f3327",
+  "on-band": "#f7ecd8",
+  header: "#8f3327",
+  "on-header": "#f7ecd8",
+  solar: "#9cc3ea",
+};
+
 export const bloc: ThemeDefinition = {
   id: "bloc",
   name: "Lịch Bloc",
   description: "Tờ lịch giấy xưa, dải đỏ gạch.",
-  modes: ["light"],
-  palettes: { light },
+  modes: ["light", "dark"],
+  palettes: { light, dark },
+  variants: { dark: { overlay: { texture: grain, watermark: { image: recolor(folkSource, "#2a4b6c", "#9cc3ea"), ink: "#9cc3ea", opacity: 0.05 } }, rule: { color: "var(--color-band)" } } },
   accents: [
     { name: "Đỏ gạch", light: "#a62c21", dark: "#ff9580" },
     { name: "Xanh mực", light: "#2a4b6c", dark: "#9cc3ea" },
