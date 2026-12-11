@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { DayInfo } from "../shared/types";
+import { tokens } from "../shared/theme";
 import { THEMES } from "../shared/themes";
 import { quoteFor } from "./quotes";
 import { ZenSheet } from "./ZenSheet";
@@ -38,7 +39,9 @@ describe("Zen tear-off sheet", () => {
   });
 
   it("draws the knot, the ensō and the lotus watermark in the decorative bronze", () => {
-    expect(markup.match(/text-\(--zen-trim\)/g)).toHaveLength(2);
+    expect(markup.match(/text-\(--color-trim\)/g)).toHaveLength(2);
+    expect(tokens("light", "#4a5d4e", undefined, "zen")["--color-trim"]).toBe("#c5a059");
+    expect(tokens("dark", "#4a5d4e", undefined, "zen")["--color-trim"]).toBe("#d4af37");
     expect(THEMES.zen.overlay.watermark?.ink).toBe("#c5a059");
   });
 });

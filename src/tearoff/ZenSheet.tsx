@@ -9,7 +9,7 @@ type Props = { info: DayInfo; onSelect: (date: string) => void };
 /** Đường chia: hai nét mảnh nhạt dần vào nút thắt vô tận. */
 function KnotRule() {
   return (
-    <div data-knot className="flex items-center gap-3 px-8 text-(--zen-trim)">
+    <div data-knot className="flex items-center gap-3 px-8 text-(--color-trim)">
       <span className="h-px flex-1 bg-linear-to-r from-transparent to-edge" />
       <EndlessKnot size={22} />
       <span className="h-px flex-1 bg-linear-to-l from-transparent to-edge" />
@@ -54,7 +54,7 @@ export function ZenSheet({ info, onSelect }: Props) {
       </section>
 
       <figure data-enso className="relative m-0 flex min-h-44 items-center justify-center px-6 py-6">
-        <Enso size={168} strokeWidth={1.5} className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-(--zen-trim) opacity-70" />
+        <Enso size={168} strokeWidth={1.5} className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-(--color-trim) opacity-70" />
         <blockquote className="relative m-0 max-w-[15em] text-center font-serif text-ink italic">“{quoteFor(date)}”</blockquote>
       </figure>
     </>

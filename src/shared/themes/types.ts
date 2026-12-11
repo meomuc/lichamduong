@@ -25,6 +25,8 @@ export type Palette = {
   solar?: string;
   /** Màu nền ô trang trí thứ hai, đi với chữ `on-band`. */
   jade?: string;
+  /** Màu nét trang trí, không dùng cho chữ. */
+  trim?: string;
 };
 
 /** Một màu nhấn với sắc cho nền sáng và nền tối; `light` cũng là giá trị được lưu. */

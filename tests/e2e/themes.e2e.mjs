@@ -95,6 +95,11 @@ async function zen(widgets, set, scaled) {
     for (const name of [...names, "clock"]) await widgets[name].shot(`zen-${theme}-${name}.png`);
     const cut = await tearoff.evaluate(`(() => { const q = document.querySelector('blockquote'); const r = q.getBoundingClientRect(); return [q.scrollWidth - q.clientWidth, Math.ceil(r.right - innerWidth)]; })()`);
     check(`Thiền/${theme} 316: câu trích dẫn không bị cắt`, cut[0] <= 0 && cut[1] < 0, cut.join("/"));
+    // Đọc màu thật trên trang: lớp CSS đúng tên vẫn có thể ra màu sai.
+    const trim = await tearoff.evaluate(`getComputedStyle(document.querySelector('[data-knot]')).color`);
+    check(`Thiền/${theme}: nút thắt tô màu đồng`, trim === (theme === "light" ? "rgb(197, 160, 89)" : "rgb(212, 175, 55)"), trim);
+    const hub = await tearoff.evaluate(`(() => { const d = [...document.querySelectorAll('details')].find((e) => e.querySelector('.fold-wheel')); if (!d) return null; const was = d.open; const read = (open) => { d.open = open; return getComputedStyle(d.querySelector('.fold-wheel circle + circle')).fill; }; const r = [read(false), read(true)]; d.open = was; return r; })()`);
+    check(`Thiền/${theme}: mục mở và mục đóng khác nhau`, hub !== null && hub[0] !== hub[1], String(hub));
   }
   // Chữ lớn nhất trên bề ngang nhỏ nhất.
   await scaled(130);

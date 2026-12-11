@@ -115,11 +115,6 @@ details[open] > summary .fold-wheel circle + circle {
   r: 5px;
 }
 
-/* Đồng trang trí của theme Thiền; chữ vàng vẫn dùng sắc đậm hơn để đủ tương phản. */
-[data-skin="zen"] {
-  --zen-trim: light-dark(#c5a059, #d4af37);
-}
-
 details[open] > summary .fold-seal {
   rotate: 45deg;
 }
