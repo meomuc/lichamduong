@@ -6,6 +6,7 @@ pub mod fengshui;
 mod input;
 pub mod lunar;
 mod menu;
+pub mod observances;
 mod reminders;
 mod settings;
 mod snap;

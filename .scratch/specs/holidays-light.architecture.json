@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Ngày lễ, ngày kỷ niệm và cửa sổ tạo theo nhu cầu",
+    "output": ".scratch/specs/holidays-light-architecture.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "data", "type": "database", "label": "holidays.json", "sublabel": "đóng kèm app", "pos": [40, 60], "size": [170, 60] },
+    { "id": "observances", "type": "backend", "label": "observances.rs", "sublabel": "âm, dương, tiết khí", "pos": [370, 60], "size": [170, 60] },
+    { "id": "config", "type": "backend", "label": "config.rs", "sublabel": "bốn công tắc", "pos": [700, 60], "size": [170, 60] },
+    { "id": "sheet", "type": "frontend", "label": "Tờ lịch", "sublabel": "tên ngắn", "pos": [40, 240], "size": [170, 60] },
+    { "id": "tabs", "type": "frontend", "label": "Nhắc nhở", "sublabel": "ba tab", "pos": [370, 240], "size": [170, 60] },
+    { "id": "settings", "type": "frontend", "label": "Cài đặt, khay", "sublabel": "bật, tắt, theme", "pos": [700, 240], "size": [170, 60] },
+    { "id": "windows", "type": "backend", "label": "windows.rs", "sublabel": "chỉ tạo khi bật", "pos": [370, 420], "size": [170, 60] }
+  ],
+  "connections": [
+    { "id": "data-observances", "from": "data", "to": "observances", "label": "danh mục" },
+    { "id": "observances-sheet", "from": "observances", "to": "sheet", "label": "ngày chọn", "variant": "emphasis" },
+    { "id": "observances-tabs", "from": "observances", "to": "tabs", "label": "12 tháng", "variant": "emphasis" },
+    { "id": "settings-config", "from": "settings", "to": "config", "label": "đổi" },
+    { "id": "config-observances", "from": "config", "to": "observances", "label": "lọc nhóm" },
+    { "id": "windows-tabs", "from": "windows", "to": "tabs", "label": "tạo, hủy" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Một nguồn ngày", "items": ["Chỉ Rust tính ngày", "Không tải mạng lúc chạy"] },
+    { "dot": "rose", "title": "Nhẹ máy", "items": ["Widget tắt không có trang web", "Chuông báo vẫn chạy trong Rust"] }
+  ]
+}

@@ -1,5 +1,6 @@
 //! Âm lịch Việt Nam offline (thuật toán Hồ Ngọc Đức, múi giờ UTC+7).
 
+use crate::observances;
 use chrono::{Datelike, NaiveDate};
 use serde::Serialize;
 
@@ -24,6 +25,8 @@ pub struct DayInfo {
     pub starts_solar_term: bool,
     pub lucky_hours: Vec<String>,
     pub holiday: Option<&'static str>,
+    /// Ngày lễ và kỷ niệm rơi vào ngày này, kể cả ngày không nghỉ.
+    pub observances: Vec<observances::Observance>,
     /// 30 (tháng đủ) hoặc 29 (tháng thiếu).
     pub lunar_month_days: u32,
 }
@@ -261,21 +264,6 @@ fn lucky_hours(jdn: i64) -> Vec<String> {
         .collect()
 }
 
-fn holiday(date: NaiveDate, lunar: LunarDate) -> Option<&'static str> {
-    let solar = match (date.day(), date.month()) {
-        (1, 1) => Some("Tết Dương lịch"),
-        (30, 4) => Some("Giải phóng miền Nam"),
-        (1, 5) => Some("Quốc tế Lao động"),
-        (2, 9) => Some("Quốc khánh"),
-        _ => None,
-    };
-    solar.or(match (lunar.day, lunar.month, lunar.leap) {
-        (1..=3, 1, false) => Some("Tết Nguyên Đán"),
-        (10, 3, false) => Some("Giỗ Tổ Hùng Vương"),
-        _ => None,
-    })
-}
-
 /// Tháng đủ khi ngày thứ 30 tính từ mùng 1 vẫn thuộc tháng đó.
 fn month_days(date: NaiveDate, lunar: LunarDate) -> u32 {
     let thirtieth = date + chrono::Duration::days(30 - i64::from(lunar.day));
@@ -295,6 +283,12 @@ pub fn day_info(date: NaiveDate) -> DayInfo {
     // Tiết khí của ngày lấy theo kinh độ mặt trời lúc kết thúc ngày.
     let term_at = |day| (sun_longitude(day) / std::f64::consts::PI * 12.0).floor() as usize;
     let term = term_at(jdn + 1);
+    let observances = observances::on(
+        date,
+        lunar,
+        (term != term_at(jdn)).then_some(SOLAR_TERMS[term % 24]),
+        solar_to_lunar(date + chrono::Duration::days(1)),
+    );
     DayInfo {
         date,
         lunar,
@@ -304,7 +298,9 @@ pub fn day_info(date: NaiveDate) -> DayInfo {
         solar_term: SOLAR_TERMS[term % 24],
         starts_solar_term: term != term_at(jdn),
         lucky_hours: lucky_hours(jdn),
-        holiday: holiday(date, lunar),
+        // Số đỏ chỉ dành cho ngày nghỉ hưởng lương.
+        holiday: observances.iter().find(|o| o.day_off).map(|o| o.short),
+        observances,
         lunar_month_days: month_days(date, lunar),
     }
 }
