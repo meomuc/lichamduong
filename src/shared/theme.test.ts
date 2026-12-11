@@ -157,6 +157,22 @@ describe("themes", () => {
     expect(yinyang.palettes.dark!.band).toBe(yinyang.palettes.dark!.ink);
   });
 
+  it("keeps text on the jade tiles readable in every theme and mode that has them", () => {
+    for (const skin of Object.values(THEMES)) {
+      for (const mode of skin.modes) {
+        const { jade, "on-band": onBand } = skin.palettes[mode]!;
+        if (jade) expect(contrast(onBand, jade), `${skin.id}/${mode}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it.each(["bloc", "yinyang"] as const)("keeps the %s band of the current mode on a custom background", (id) => {
+    for (const mode of THEMES[id].modes) {
+      const t = tokens(mode, "#1e3a8a", { background: "#808080", textColor: null }, id);
+      expect([t["--color-band"], t["--color-header"]], mode).toEqual([THEMES[id].palettes[mode]!.band, THEMES[id].palettes[mode]!.header]);
+    }
+  });
+
   it("keeps the colors of the old calendar block", () => {
     const t = tokens("light", "#1e3a8a", undefined, "bloc");
     expect([t["--color-paper"], t["--color-band"], t["--color-on-band"], t["--color-red"], t["--color-solar"], t["--color-ink"]]).toEqual(["#eae0c8", "#b54434", "#f7f0df", "#a62c21", "#2a4b6c", "#4a3525"]);

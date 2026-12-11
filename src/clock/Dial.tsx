@@ -10,6 +10,8 @@ type Props = FaceProps & {
   /** Mặt tối giản chỉ giữ 12 vạch giờ. */
   quiet: boolean;
   hasSecond: boolean;
+  /** Thời gian một vòng của kim giờ (ms). */
+  hourMs: number;
   drag: true | undefined;
   digits: DigitStyle;
 };
@@ -28,7 +30,7 @@ function Ticks({ quiet }: { quiet: boolean }) {
 }
 
 /** Mặt tròn: nền và hoa văn đứng yên, kim ở các lớp riêng phía trên. */
-export function Dial({ face: Face, quiet, hasSecond, drag, digits, info, now, bagua }: Props) {
+export function Dial({ face: Face, quiet, hasSecond, hourMs, drag, digits, info, now, bagua }: Props) {
   const text = timeText(now);
   return (
     <div data-tauri-drag-region={drag} className={`relative aspect-square w-full shrink-0 overflow-hidden rounded-full shadow-widget ${drag ? "cursor-move" : ""}`}>
@@ -41,7 +43,7 @@ export function Dial({ face: Face, quiet, hasSecond, drag, digits, info, now, ba
       <time dateTime={text} style={digits} className="pointer-events-none absolute inset-x-0 top-[63%] text-center text-[26px] leading-8 lining-nums tabular-nums text-(--clock-ink)">
         {text}
       </time>
-      <Hands hasSecond={hasSecond} />
+      <Hands hasSecond={hasSecond} hourMs={hourMs} />
       <svg aria-hidden viewBox={VIEW} className={LAYER}>
         <circle cx={CENTER} cy={CENTER} r={5} fill="var(--clock-second)" />
         <circle cx={CENTER} cy={CENTER} r={1.8} fill="var(--clock-dial)" />

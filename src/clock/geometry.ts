@@ -24,11 +24,14 @@ export function arcPath(from: number, to: number, radius: number): string {
 export const HAND_PERIODS = { hour: 43_200_000, minute: 3_600_000, second: 60_000 };
 export type Hand = keyof typeof HAND_PERIODS;
 
+/** Mặt Con giáp có 12 chi trên một vòng nên kim giờ quay một vòng một ngày để chỉ đúng canh. */
+export const hourPeriod = (face: string): number => (face === "zodiac" ? 2 * HAND_PERIODS.hour : HAND_PERIODS.hour);
+
 /** Mỗi kim đã đi được bao nhiêu ms trong vòng hiện tại. */
-export function handPhases(now: Date): Record<Hand, number> {
+export function handPhases(now: Date, hourMs: number = HAND_PERIODS.hour): Record<Hand, number> {
   const sinceMidnight = ((now.getHours() * 60 + now.getMinutes()) * 60 + now.getSeconds()) * 1000 + now.getMilliseconds();
   return {
-    hour: sinceMidnight % HAND_PERIODS.hour,
+    hour: sinceMidnight % hourMs,
     minute: sinceMidnight % HAND_PERIODS.minute,
     second: sinceMidnight % HAND_PERIODS.second,
   };

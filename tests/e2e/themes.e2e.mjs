@@ -44,8 +44,20 @@ export default async function (widgets) {
     check(`${skin}: mặt đồng hồ đổi theo chế độ`, dials.size === MODES.length, [...dials].join(" / "));
     check(`${skin}: hai chế độ có nền khác nhau`, papers.size === MODES.length, [...papers].join(" / "));
   }
-  await calendar.invoke("update_config", { patch: { clock: { face } } });
+  // Số ngày hai chữ số phải nằm lọt đĩa giữa mandala (45% bề ngang) ở chữ 130%.
+  await set({ skin: "vajrayana" });
+  await sleep(1200);
+  const day = await widgets.tearoff.evaluate(`(() => { const t = document.querySelector('main time'); t.textContent = '28'; const r = document.createRange(); r.selectNodeContents(t); return [r.getBoundingClientRect().width, t.parentElement.getBoundingClientRect().width * 0.45]; })()`);
+  check("Mật Tông: số ngày nằm trong đĩa mandala", day[0] > 0 && day[0] <= day[1], day.map(Math.round).join("/"));
+  // Vòng con giáp nhỏ nhất: tỷ lệ 75%.
+  const zoom = (scale) => calendar.invoke("update_config", { patch: { widgets: { tearoff: { scale } } } });
+  await set({ skin: "yinyang" });
   await scaled(100);
+  await zoom(75);
+  await sleep(1500);
+  await widgets.tearoff.shot("yinyang-tearoff-75.png");
+  await zoom(100);
+  await calendar.invoke("update_config", { patch: { clock: { face } } });
   for (const skin of SKINS.toReversed()) {
     await set({ skin });
     await set({ theme: skin === "taoist" ? "dark" : "light" });

@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import { BadShape, GoodShape, ReminderShape, RingShape, SectionShape, TodayShape } from "./marks";
+import { BadShape, DayRing, GoodShape, ReminderShape, RingShape, SectionShape, TodayShape } from "./marks";
 import { THEMES } from "./themes";
 
 const sets = Object.values(THEMES).map((theme) => theme.marks);
@@ -10,6 +10,11 @@ const draw = renderToStaticMarkup;
 describe("theme mark sets", () => {
   test.each(["selected", "today", "good", "bad", "reminder", "check", "add", "section"] as const)("every theme has its own %s mark", (slot) => {
     expect(new Set(sets.map((marks) => marks[slot])).size).toBe(sets.length);
+  });
+
+  test("the ink wash marks today in ink, keeping red for the seal and bad days", () => {
+    const today = draw(createElement(DayRing, { marks: THEMES.inkwash.marks, isSelected: false, isToday: true }));
+    expect(today).not.toContain("text-red");
   });
 
   test("the marks differ in shape, not only in colour", () => {

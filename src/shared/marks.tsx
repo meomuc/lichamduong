@@ -20,7 +20,7 @@ const RINGS: Record<MarkSet["selected"], string> = {
 const TODAY: Record<MarkSet["today"], string> = {
   dashed: "text-gold",
   underline: "text-red",
-  dot: "text-red",
+  dot: "text-ink",
   "dashed-octagon": "text-gold",
   beads: "text-gold",
   corners: "text-red",

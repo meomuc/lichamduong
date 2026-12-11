@@ -20,7 +20,7 @@ export function Zodiac({ info }: FaceProps) {
           </g>
         );
       })}
-      <Taiji cx={CENTER} cy={100} r={17} yin="var(--clock-ink)" yang="var(--clock-dial)" />
+      <Taiji cx={CENTER} cy={100} r={17} rim="var(--clock-rim)" />
     </g>
   );
 }

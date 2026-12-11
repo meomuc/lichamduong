@@ -4,7 +4,7 @@ import { CENTER, HAND_PERIODS, handPhases, SIZE, type Hand } from "./geometry";
 const RESYNC_MS = 60_000;
 
 /** Một kim trên lớp riêng: chỉ lớp đó được xoay nên không vẽ lại mặt đồng hồ. */
-function HandLayer({ hand, children }: { hand: Hand; children: ReactNode }) {
+function HandLayer({ hand, period = HAND_PERIODS[hand], children }: { hand: Hand; period?: number; children: ReactNode }) {
   const layer = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
@@ -12,13 +12,13 @@ function HandLayer({ hand, children }: { hand: Hand; children: ReactNode }) {
     if (!element) return;
     const isStepped = hand === "second" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const spin = element.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], {
-      duration: HAND_PERIODS[hand],
+      duration: period,
       iterations: Infinity,
       easing: isStepped ? "steps(60, end)" : "linear",
     });
     // Đặt lại theo giờ máy: đồng hồ hoạt ảnh lệch dần và đứng khi máy ngủ.
     const sync = () => {
-      spin.currentTime = handPhases(new Date())[hand];
+      spin.currentTime = handPhases(new Date(), hand === "hour" ? period : undefined)[hand];
     };
     sync();
     const timer = window.setInterval(sync, RESYNC_MS);
@@ -30,7 +30,7 @@ function HandLayer({ hand, children }: { hand: Hand; children: ReactNode }) {
       window.removeEventListener("focus", sync);
       spin.cancel();
     };
-  }, [hand]);
+  }, [hand, period]);
 
   return (
     <svg ref={layer} aria-hidden data-hand={hand} viewBox={`0 0 ${SIZE} ${SIZE}`} className="pointer-events-none absolute inset-0 size-full will-change-transform">
@@ -39,10 +39,10 @@ function HandLayer({ hand, children }: { hand: Hand; children: ReactNode }) {
   );
 }
 
-export function Hands({ hasSecond }: { hasSecond: boolean }) {
+export function Hands({ hasSecond, hourMs }: { hasSecond: boolean; hourMs: number }) {
   return (
     <>
-      <HandLayer hand="hour">
+      <HandLayer hand="hour" period={hourMs}>
         <path d="M156.5 172L158 94L160 90L162 94L163.5 172Z" fill="var(--clock-ink)" />
       </HandLayer>
       <HandLayer hand="minute">

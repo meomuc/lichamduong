@@ -14,7 +14,7 @@ export function Mandala({ info }: FaceProps) {
         <Gates center={CENTER} half={62} />
       </g>
       {info && (
-        <text x={CENTER} y={90} textAnchor="middle" fontSize={14} fill="var(--clock-accent)" className="font-serif" fontWeight={700}>
+        <text x={CENTER} y={79} textAnchor="middle" fontSize={14} fill="var(--clock-accent)" className="font-serif" fontWeight={700}>
           Giờ {BRANCHES[info.hour.branch]}
         </text>
       )}

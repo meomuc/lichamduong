@@ -34,7 +34,7 @@ function Wheel({ dayCanChi }: { dayCanChi: string }) {
           ))}
         </g>
       ))}
-      <Taiji cx={CENTER} cy={CENTER} r={42} yin="var(--color-band)" yang="var(--color-on-band)" />
+      <Taiji cx={CENTER} cy={CENTER} r={42} rim="var(--color-edge)" />
       {BRANCHES.map((name, index) => {
         const [x, y] = at(180 + index * 30, 101);
         const isDay = today?.day === index;

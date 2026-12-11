@@ -14,6 +14,7 @@ import { Zodiac } from "./faces/Zodiac";
 import { LuoPan } from "./faces/LuoPan";
 import { InfoPlate } from "./InfoPlate";
 import { QuickDrawer } from "./QuickDrawer";
+import { hourPeriod } from "./geometry";
 import { clockVariables, digitStyle, faceTokens, resolveFace, type RenderedFace } from "./tokens";
 import { useClockInfo, useNow } from "./useClockInfo";
 
@@ -43,7 +44,7 @@ export function App() {
         const style = clockVariables(faceTokens(face, info?.hour.element ?? "earth", clock.face === "theme"));
         return (
           <div className="clock-root group relative flex shrink-0 flex-col gap-2" style={style} data-face={face}>
-            <Dial face={FACES[face]} quiet={QUIET.includes(face)} digits={digitStyle(face)} hasSecond={clock.secondHand} drag={drag} info={info} now={now} bagua={clock.bagua} />
+            <Dial face={FACES[face]} quiet={QUIET.includes(face)} digits={digitStyle(face)} hasSecond={clock.secondHand} hourMs={hourPeriod(face)} drag={drag} info={info} now={now} bagua={clock.bagua} />
             {/* Góc ngoài mặt tròn; chỉ hiện khi rê chuột, dùng bàn phím hoặc đang mở. */}
             <button
               ref={gear}

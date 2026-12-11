@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BAGUA_RINGS, branchTurn, HAND_PERIODS, handPhases, moonPath, point, pointedSector, refreshDelay, timeText, trigramLines } from "./geometry";
+import { BAGUA_RINGS, branchTurn, HAND_PERIODS, handPhases, hourPeriod, moonPath, point, pointedSector, refreshDelay, timeText, trigramLines } from "./geometry";
 
 const noon = new Date(2026, 11, 11, 12, 0, 0, 0);
 
@@ -16,6 +16,18 @@ describe("clock geometry", () => {
     expect(phases.hour).toBe(3 * 3_600_000 + 20 * 60_000 + 30_500);
     expect(handPhases(noon)).toEqual({ hour: 0, minute: 0, second: 0 });
     expect(HAND_PERIODS).toEqual({ hour: 43_200_000, minute: 3_600_000, second: 60_000 });
+  });
+
+  it.each([0, 2, 8, 12, 15, 22, 23.5])("points the zodiac face's hour hand at the double hour at %sh", (hours) => {
+    const now = new Date(2026, 11, 11, Math.floor(hours), (hours % 1) * 60);
+    const period = hourPeriod("zodiac");
+    const angle = (handPhases(now, period).hour / period) * 360;
+    // Canh Tý bắt đầu lúc 23 giờ, mỗi canh hai giờ, mỗi chi một cung 30°.
+    expect(Math.round(angle / 30) % 12).toBe(Math.floor((now.getHours() + 1) / 2) % 12);
+  });
+
+  it("keeps the twelve-hour dial on every other face", () => {
+    expect([hourPeriod("minimal"), hourPeriod("luopan")]).toEqual([HAND_PERIODS.hour, HAND_PERIODS.hour]);
   });
 
   it("writes the time with two digits", () => {

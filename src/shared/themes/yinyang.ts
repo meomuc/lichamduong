@@ -40,7 +40,7 @@ const dark: Palette = {
   header: "#f4f1e8",
   "on-header": "#111214",
   solar: "#f4f1e8",
-  jade: "#19543e",
+  jade: "#6fd0a4",
 };
 
 const art = (ink: string): Overlay => ({
