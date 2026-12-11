@@ -1,7 +1,9 @@
 import { BAGUA_RINGS, BRANCHES, BRANCHES_HAN, trigramLines } from "../clock/geometry";
 import { isSunday, parts, weekdayName } from "../shared/dates";
+import { polar } from "../shared/polar";
 import { Taiji } from "../shared/taiji";
 import type { DayInfo } from "../shared/types";
+import { Yao } from "../shared/Yao";
 import { DayStep } from "./DayStep";
 import { LuckyHours, LunarPillars, SolarTermLine } from "./SheetParts";
 import { zodiac } from "./yinyang";
@@ -9,11 +11,6 @@ import { zodiac } from "./yinyang";
 type Props = { info: DayInfo; onSelect: (date: string) => void };
 
 const CENTER = 120;
-
-function at(degrees: number, radius: number): [number, number] {
-  const angle = (degrees * Math.PI) / 180;
-  return [CENTER + radius * Math.sin(angle), CENTER - radius * Math.cos(angle)];
-}
 
 /** Thái Cực ở tâm, Bát Quái Hậu Thiên, ngoài cùng là 12 con giáp (Tý ở đáy). */
 function Wheel({ dayCanChi }: { dayCanChi: string }) {
@@ -25,18 +22,13 @@ function Wheel({ dayCanChi }: { dayCanChi: string }) {
         <circle cx={CENTER} cy={CENTER} r={47} />
       </g>
       {BAGUA_RINGS.later.map((number, index) => (
-        <g key={number} transform={`rotate(${index * 45} ${CENTER} ${CENTER})`} fill="var(--color-ink)">
-          {trigramLines(number).map((isYang, line) => (
-            <g key={line}>
-              <rect x={CENTER - 12} y={CENTER - 58 - line * 7} width={isYang ? 24 : 10} height={4} />
-              {!isYang && <rect x={CENTER + 2} y={CENTER - 58 - line * 7} width={10} height={4} />}
-            </g>
-          ))}
+        <g key={number} transform={`rotate(${index * 45} ${CENTER} ${CENTER})`}>
+          <Yao lines={trigramLines(number)} cx={CENTER} y={CENTER - 63} width={24} height={4} gap={3} fill="var(--color-ink)" />
         </g>
       ))}
       <Taiji cx={CENTER} cy={CENTER} r={42} rim="var(--color-edge)" />
       {BRANCHES.map((name, index) => {
-        const [x, y] = at(180 + index * 30, 101);
+        const [x, y] = polar(CENTER, 180 + index * 30, 101);
         const isDay = today?.day === index;
         const isClash = today?.clash === index;
         const color = isDay ? "var(--color-on-accent)" : isClash ? "var(--color-red)" : "var(--color-ink)";

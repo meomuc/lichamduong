@@ -1,11 +1,9 @@
 /** Các vòng hình học của mandala, vẽ bằng `currentColor`. Chỉ hình học và biểu tượng cát tường. */
+import { polar } from "./polar";
 
 type Ring = { center: number; inner: number; outer: number; count: number };
 
-function at(center: number, degrees: number, radius: number): string {
-  const angle = ((degrees - 90) * Math.PI) / 180;
-  return `${(center + radius * Math.cos(angle)).toFixed(1)} ${(center + radius * Math.sin(angle)).toFixed(1)}`;
-}
+const at = (center: number, degrees: number, radius: number): string => polar(center, degrees, radius).join(" ");
 
 /** Mỗi cánh đi từ chân (`inner`) lên đầu nhọn (`outer`) rồi về chân bên kia. */
 function petals({ center, inner, outer, count }: Ring): string {

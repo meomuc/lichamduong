@@ -1,3 +1,5 @@
+import { polar } from "../shared/polar";
+
 /** Mặt đồng hồ vẽ trong khung 320×320. */
 export const SIZE = 320;
 export const CENTER = SIZE / 2;
@@ -8,11 +10,8 @@ export const BRANCHES_HAN = "子丑寅卯辰巳午未申酉戌亥";
 
 const round = (value: number): number => Math.round(value * 100) / 100;
 
-/** Điểm cách tâm `radius`, góc tính theo chiều kim đồng hồ từ đỉnh. */
-export function point(degrees: number, radius: number): [number, number] {
-  const radians = (degrees * Math.PI) / 180;
-  return [round(CENTER + radius * Math.sin(radians)), round(CENTER - radius * Math.cos(radians))];
-}
+/** Điểm cách tâm mặt đồng hồ `radius`. */
+export const point = (degrees: number, radius: number): [number, number] => polar(CENTER, degrees, radius);
 
 export function arcPath(from: number, to: number, radius: number): string {
   const [x1, y1] = point(from, radius);
