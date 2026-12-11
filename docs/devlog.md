@@ -1,6 +1,6 @@
 # Devlog
 
-### [11/12/2026 - 11:08] - Task: Sửa theo review trước khi chốt 1.0.0 (Cấp: M)
+### [11/12/2026 - 11:05] - Task: Sửa theo review trước khi chốt 1.0.0 (Cấp: M)
 * **1. Thay đổi:**
   - Module/thư mục: `src-tauri/src`, `tests/e2e`
   - File tạo/sửa: `behavior.rs` — đồng hồ sát đáy tạm dời lên (`lift`, `Lifted`) và không lưu vị trí tạm; `reminders.rs` — sửa chữ không làm mức đã báo kêu lại; `alarm.rs` — dòng "còn bao lâu" cập nhật mỗi nhịp; `tauri.conf.json` — bộ cài chỉ tiếng Việt; `PRIVACY.md`, `design-system/MASTER.md`; `core.e2e.mjs` — kịch bản sát đáy, bỏ mức báo có thể bật cửa sổ giữa lúc chạy
