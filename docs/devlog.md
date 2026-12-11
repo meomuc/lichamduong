@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 15:14] - Task: Ba cải thiện môi trường sau retro (Cấp: M)
+* **1. Thay đổi:**
+  - Module/thư mục: `scripts`, `tests/e2e`, `src`
+  - File tạo/sửa: `scripts/vitest.mjs` (chạy test được từ đường dẫn ổ đĩa chữ thường), `tests/e2e/measure.mjs` + `npm run measure`, `lib.mjs`/`run.mjs` (dùng chung phần mở preview), `standards.test.ts` (cấm hoạt ảnh lặp ngoài danh sách), `vite.config.ts` (test đọc được CSS)
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** đính chính số đo của đợt hiệu năng: script tạm tính cả tiến trình đang đo. Đo lại bản `bbd1a2d` và bản hiện tại bằng cùng một lệnh: đang hiện 15,1% → 4,6% CPU, 378 → 250 MB; ẩn 15,3% → 0,3%, 376 → 232 MB. Số trong các mục cũ bên dưới không dùng nữa.
+* **3. Kiểm chứng:** `npm test` từ `e:\` đạt (trước đó 20/20 file hỏng); `npm run e2e` 149 PASS, 0 FAIL; `npm run measure` chạy được.
+* **4. Rủi ro / cần review:** mỗi số đo là trung bình 2 lần 20 giây, trên một máy.
+
 ### [11/12/2026 - 14:49] - Task: Sửa theo review đợt hiệu năng (Cấp: S)
 * **1. Thay đổi:**
   - Module/thư mục: `src/shared`, `src-tauri/src`

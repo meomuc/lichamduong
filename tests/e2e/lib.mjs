@@ -1,4 +1,5 @@
 // Điều khiển cửa sổ của bản preview qua DevTools Protocol.
+import { execSync, spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -69,4 +70,30 @@ export function calendarNow() {
     iso: (day) => `${year}-${month}-${two(day)}`,
     vi: (day) => `${two(day)}/${month}/${year}`,
   };
+}
+
+const ROOT = fileURLToPath(new URL("../../", import.meta.url));
+export const WIDGETS = ["calendar", "tearoff", "reminder", "clock"];
+
+/** Dựng (trừ khi `--no-build`) và mở bản preview, chờ đủ bốn widget. Người gọi tự `kill()`. */
+export async function launch() {
+  const busy = await targets().then(() => true, () => false);
+  if (busy) throw new Error(`Cổng ${PORT} đang có người dùng: tắt bản preview cũ trước.`);
+  if (!process.argv.includes("--no-build")) {
+    execSync("npm run tauri build -- --debug --no-bundle --config tests/e2e/preview.conf.json", { cwd: ROOT, stdio: "inherit" });
+  }
+  const app = spawn(`${ROOT}src-tauri/target/debug/lunar-widget.exe`, [], {
+    env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` },
+    stdio: "ignore",
+  });
+  for (let i = 0; i < 60; i += 1) {
+    const list = await targets().catch(() => []);
+    if (WIDGETS.every((name) => list.some((t) => t.url.includes(`/${name}.html`)))) {
+      await sleep(3000);
+      return app;
+    }
+    await sleep(500);
+  }
+  app.kill();
+  throw new Error("App không mở đủ 4 widget sau 30 giây.");
 }

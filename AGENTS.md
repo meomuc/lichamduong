@@ -9,6 +9,7 @@ Tauri v2 (Rust) + React + TypeScript + Tailwind v4. Chỉ nhắm Windows.
 | Chạy dev | `npm run tauri dev` |
 | Kiểm tất cả (hook `pre-commit` cũng chạy) | `npm run check`; bật hook ở bản clone mới: `git config core.hooksPath .githooks` |
 | Kiểm trên app thật (cần mạng) | `npm run e2e`: dùng bản preview dữ liệu riêng, chạy được khi app đã cài đang mở |
+| Đo CPU, bộ nhớ lúc rảnh (khoảng 2 phút) | `npm run measure`: bản preview, mặt La Kinh; so trước/sau trên cùng một máy |
 | Test với trang thật (cần mạng) | `cargo test --lib -- --ignored` (trong `src-tauri/`) |
 | Đóng gói bộ cài | `npm run tauri build` |
 
