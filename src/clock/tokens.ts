@@ -36,3 +36,8 @@ export function clockVariables(tokens: FaceTokens): Record<string, string> {
   const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
   return Object.fromEntries(Object.entries(tokens).map(([name, value]) => [`--clock-${kebab(name)}`, value]));
 }
+
+/** Thứ tự tương sinh theo chiều kim đồng hồ. */
+export const ELEMENT_ORDER: Element[] = ["wood", "fire", "earth", "metal", "water"];
+/** Sắc riêng của từng cung, đủ thấy trên cả nền tối lẫn nền sáng. */
+export const ELEMENT_HUES: Record<Element, string> = { wood: "#4f9a78", fire: "#d0684a", earth: "#bf8c32", metal: "#a8946a", water: "#5580bd" };

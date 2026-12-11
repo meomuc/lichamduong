@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HAND_PERIODS, handPhases, moonPath, point, refreshDelay, timeText } from "./geometry";
+import { BAGUA_RINGS, branchTurn, HAND_PERIODS, handPhases, moonPath, point, pointedSector, refreshDelay, timeText, trigramLines } from "./geometry";
 
 const noon = new Date(2026, 11, 11, 12, 0, 0, 0);
 
@@ -35,5 +35,31 @@ describe("clock geometry", () => {
     expect(refreshDelay(3000)).toBe(3_000_500);
     expect(refreshDelay(0)).toBe(1_000);
     expect(refreshDelay(Number.NaN)).toBe(60_000);
+  });
+
+  it("draws trigrams from the bottom line up", () => {
+    expect(trigramLines(1)).toEqual([true, true, true]);
+    expect(trigramLines(4)).toEqual([true, false, false]);
+    expect(trigramLines(8)).toEqual([false, false, false]);
+  });
+
+  it("orders the eight trigrams for both arrangements", () => {
+    for (const ring of Object.values(BAGUA_RINGS)) expect([...ring].sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    // Tiên Thiên: hai quái đối diện bù nhau (Càn–Khôn, Ly–Khảm…).
+    for (let i = 0; i < 4; i++) expect(BAGUA_RINGS.early[i] + BAGUA_RINGS.early[i + 4]).toBe(9);
+    // Hậu Thiên: Ly ở trên, Khảm ở dưới.
+    expect([BAGUA_RINGS.later[0], BAGUA_RINGS.later[4]]).toEqual([3, 6]);
+  });
+
+  it("points at the sector under the hour hand", () => {
+    expect(pointedSector(new Date(2026, 0, 1, 0, 0))).toBe(0);
+    expect(pointedSector(new Date(2026, 0, 1, 22, 10))).toBe(7);
+    expect(pointedSector(new Date(2026, 0, 1, 3, 0))).toBe(2);
+  });
+
+  it("turns the branch ring so the current double hour is on top", () => {
+    // Chi thứ i vẽ ở góc i×30°; lúc 10h, Tỵ (150°) phải về đỉnh.
+    expect(150 + branchTurn(new Date(2026, 0, 1, 10, 0))).toBe(0);
+    expect(branchTurn(new Date(2026, 0, 1, 12, 30))).toBe(-187.5);
   });
 });

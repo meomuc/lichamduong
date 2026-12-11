@@ -53,3 +53,26 @@ export function refreshDelay(seconds: number): number {
   if (!Number.isFinite(seconds)) return 60_000;
   return seconds > 0 ? seconds * 1000 + 500 : 1000;
 }
+
+/** Thứ tự 8 quái theo chiều kim đồng hồ từ đỉnh, đánh số Tiên Thiên (1 Càn … 8 Khôn). */
+export const BAGUA_RINGS = {
+  early: [1, 5, 6, 7, 8, 4, 3, 2],
+  later: [3, 8, 2, 1, 6, 7, 4, 5],
+};
+
+/** Ba hào của một quái, từ dưới lên; cùng quy ước với `fengshui/hexagram.rs`. */
+export function trigramLines(number: number): [boolean, boolean, boolean] {
+  const bits = 8 - number;
+  return [(bits & 4) !== 0, (bits & 2) !== 0, (bits & 1) !== 0];
+}
+
+/** Cung 45° mà kim giờ đang chỉ. */
+export function pointedSector(now: Date): number {
+  const degrees = ((now.getHours() % 12) * 60 + now.getMinutes()) / 2;
+  return Math.round(degrees / 45) % 8;
+}
+
+/** Góc quay vòng 12 chi: một vòng mỗi 24 giờ, Tý ở đỉnh lúc nửa đêm. */
+export function branchTurn(now: Date): number {
+  return 0 - (now.getHours() + now.getMinutes() / 60) * 15;
+}

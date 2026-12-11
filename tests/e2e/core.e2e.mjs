@@ -152,6 +152,29 @@ async function quickSettings(clock) {
   await patch({ clock: { face: "ink", secondHand: true, bagua: "early" }, widgets: { clock: { opacity: 100 } } });
 }
 
+async function faces(clock) {
+  const info = await clock.invoke("get_clock_info");
+  const terms = ["Xuân Phân", "Thanh Minh", "Cốc Vũ", "Lập Hạ", "Tiểu Mãn", "Mang Chủng", "Hạ Chí", "Tiểu Thử", "Đại Thử", "Lập Thu", "Xử Thử", "Bạch Lộ", "Thu Phân", "Hàn Lộ", "Sương Giáng", "Lập Đông", "Tiểu Tuyết", "Đại Tuyết", "Đông Chí", "Tiểu Hàn", "Đại Hàn", "Lập Xuân", "Vũ Thủy", "Kinh Trập"];
+  const show = async (patch) => {
+    await clock.invoke("update_config", { patch: { clock: patch } });
+    await sleep(900);
+  };
+  const active = (attribute) => clock.evaluate(`document.querySelector('[data-${attribute}][data-active]')?.getAttribute('data-${attribute}') ?? null`);
+  await show({ face: "elements" });
+  check("mặt Ngũ Hành sáng cung của giờ", (await active("element")) === info.hour.element);
+  await clock.shot("clock-elements.png");
+  await show({ face: "bagua", bagua: "early" });
+  const top = () => clock.evaluate(`document.querySelector('[data-trigram]').dataset.trigram`);
+  check("mặt Bát Quái: Tiên Thiên có Càn ở đỉnh, một quái được chỉ", (await top()) === "Càn" && (await active("trigram")) !== null);
+  await clock.shot("clock-bagua.png");
+  await show({ face: "bagua", bagua: "later" });
+  check("Hậu Thiên có Ly ở đỉnh", (await top()) === "Ly");
+  await show({ face: "luopan", bagua: "early" });
+  check("mặt La Kinh sáng đúng tiết khí và canh giờ", (await active("term")) === terms[info.termIndex] && terms[info.termIndex] === info.solarTerm && (await active("branch")) !== null);
+  await clock.shot("clock-luopan.png");
+  await show({ face: "ink" });
+}
+
 export default async function (w) {
   const now = calendarNow();
   await goodDays(w, now);
@@ -159,4 +182,5 @@ export default async function (w) {
   await reminders(w);
   await views(w, now);
   await quickSettings(w.clock);
+  await faces(w.clock);
 }

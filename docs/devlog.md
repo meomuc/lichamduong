@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 08:23] - Task: Đồng hồ phong thủy, T5-T7 ba mặt còn lại (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src/clock`
+  - File tạo/sửa: `faces/{Elements,Bagua,LuoPan}.tsx` — ba mặt; `geometry.ts`, `tokens.ts` — thứ tự quái, góc vòng, sắc ngũ hành
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** ba ticket gộp một commit vì cùng đăng ký trong `App.tsx`
+* **3. Kiểm chứng:** npm test: 101 passed; e2e: 0 FAIL, 0 lỗi console; đã xem ảnh từng mặt
+* **4. Rủi ro / cần review:** mặt Ngũ Hành mới xem được hành đang có lúc chụp (Thổ); 4 hành còn lại chỉ qua test tương phản
+
 ### [11/12/2026 - 08:20] - Task: Đồng hồ phong thủy, T4 cài đặt nhanh (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src/clock`

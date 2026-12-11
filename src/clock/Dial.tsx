@@ -1,8 +1,8 @@
-import type { ClockInfo } from "../shared/types";
+import type { BaguaOrder, ClockInfo } from "../shared/types";
 import { CENTER, point, SIZE, timeText } from "./geometry";
 import { Hands } from "./Hands";
 
-export type FaceProps = { info: ClockInfo | null; now: Date };
+export type FaceProps = { info: ClockInfo | null; now: Date; bagua: BaguaOrder };
 
 type Props = FaceProps & {
   face: (props: FaceProps) => React.ReactNode;
@@ -26,13 +26,13 @@ function Ticks({ quiet }: { quiet: boolean }) {
 }
 
 /** Mặt tròn: nền và hoa văn đứng yên, kim ở các lớp riêng phía trên. */
-export function Dial({ face: Face, quiet, hasSecond, drag, info, now }: Props) {
+export function Dial({ face: Face, quiet, hasSecond, drag, info, now, bagua }: Props) {
   const text = timeText(now);
   return (
     <div data-tauri-drag-region={drag} className={`relative aspect-square w-full shrink-0 overflow-hidden rounded-full shadow-widget ${drag ? "cursor-move" : ""}`}>
       <svg aria-hidden viewBox={VIEW} className={LAYER}>
         <circle cx={CENTER} cy={CENTER} r={159} fill="var(--clock-dial)" stroke="var(--clock-rim)" strokeWidth={2} />
-        <Face info={info} now={now} />
+        <Face info={info} now={now} bagua={bagua} />
         <Ticks quiet={quiet} />
       </svg>
       {/* Số giờ nằm dưới kim, như ô số trên đồng hồ cơ. */}
