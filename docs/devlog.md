@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 08:20] - Task: Đồng hồ phong thủy, T4 cài đặt nhanh (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src/clock`
+  - File tạo/sửa: `QuickDrawer.tsx` — chọn mặt, kim giây, hệ Bát Quái, độ đậm; `App.tsx` — nút bánh răng
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** ngăn thay chỗ bảng thông tin; ghi qua `update_config` như Cài đặt
+* **3. Kiểm chứng:** e2e đỏ trước khi viết; sau đó 0 FAIL, 0 lỗi console
+* **4. Rủi ro / cần review:** kéo thanh trượt gửi mỗi nấc một lần ghi file
+
 ### [11/12/2026 - 08:13] - Task: Đồng hồ phong thủy, T3 mặt Thủy Mặc và kim trôi (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src/clock`, `design-system/pages`

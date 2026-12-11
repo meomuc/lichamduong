@@ -128,10 +128,35 @@ async function clockFace(clock) {
   check("bảng thông tin không bị cắt", fits[0] <= fits[1], fits.join("/"));
 }
 
+async function quickSettings(clock) {
+  const patch = (value) => clock.invoke("update_config", { patch: value });
+  await patch({ clock: { face: "ink", secondHand: true, bagua: "early" }, widgets: { clock: { opacity: 100 } } });
+  await sleep(300);
+  await click(clock, 'button[aria-label="Cài đặt nhanh"]');
+  await sleep(200);
+  const radio = (group, value) => click(clock, `input[name="${group}"][value="${value}"]`);
+  await radio("face", "bagua");
+  await radio("second", "off");
+  await radio("bagua", "later");
+  await type(clock, 'input[type="range"]', "80");
+  await sleep(800);
+  const saved = (await clock.invoke("get_config")).config;
+  check("cài đặt nhanh lưu lựa chọn", saved.clock.face === "bagua" && saved.clock.secondHand === false && saved.clock.bagua === "later" && saved.widgets.clock.opacity === 80, JSON.stringify([saved.clock, saved.widgets.clock.opacity]));
+  check("đổi áp ngay lên đồng hồ", await clock.evaluate(`document.querySelector('[data-face]').dataset.face === 'bagua' && !document.querySelector('[data-hand="second"]')`));
+  const fits = await clock.evaluate(`(() => { const s = document.querySelector('section'); return [s.scrollHeight, s.clientHeight, s.scrollWidth, s.clientWidth]; })()`);
+  check("ngăn cài đặt không bị cắt", fits[0] <= fits[1] && fits[2] <= fits[3], fits.join("/"));
+  await clock.shot("clock-drawer.png");
+  await clock.evaluate(`document.querySelector('section').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+  await sleep(300);
+  check("Esc đóng ngăn, trở lại thông tin", await clock.evaluate(`!document.querySelector('input[type="range"]') && document.activeElement?.getAttribute('aria-label') === 'Cài đặt nhanh'`));
+  await patch({ clock: { face: "ink", secondHand: true, bagua: "early" }, widgets: { clock: { opacity: 100 } } });
+}
+
 export default async function (w) {
   const now = calendarNow();
   await goodDays(w, now);
   await syncing(w, now);
   await reminders(w);
   await views(w, now);
+  await quickSettings(w.clock);
 }
