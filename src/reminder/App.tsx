@@ -253,11 +253,11 @@ export function App() {
             onChange={(e) => change({ time: e.target.value })}
             onBlur={() => change({ time: normalizeTime(draft.time) ?? draft.time })}
           />
-          <RepeatPicker value={draft.repeat} onChange={(repeat) => change({ repeat, warnings: warningsFor(repeat, draft.warnings) })} />
+          <RepeatPicker key={draft.editing?.id ?? "new"} value={draft.repeat} onChange={(repeat) => change({ repeat })} />
         </div>
         {showNote && (
           <>
-            <WarningPicker value={draft.warnings} repeat={draft.repeat} onChange={(warnings) => change({ warnings })} />
+            <WarningPicker value={warningsFor(draft.repeat, draft.warnings)} repeat={draft.repeat} onChange={(warnings) => change({ warnings })} />
             <textarea className="field h-14 resize-none py-1" aria-label="Ghi chú" placeholder="Ghi chú" maxLength={1000} value={draft.note} onChange={(e) => change({ note: e.target.value })} />
           </>
         )}

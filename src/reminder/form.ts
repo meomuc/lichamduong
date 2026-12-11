@@ -121,10 +121,15 @@ export function draftAfterDateChange(draft: Draft): Draft {
   return draft.editing ? emptyDraft : draft;
 }
 
+/** Giữ ngày đầu của chuỗi; đổi kiểu lặp thì tính lại từ lần đang sửa, để mục không rơi vào quá khứ. */
+function anchorOf(item: ReminderItem, repeat: Repeat): string {
+  return repeat === item.repeat ? item.date : item.occurs;
+}
+
 export function toInput(draft: Draft, selectedDate: string): ReminderInput {
   return {
     title: draft.title.trim(),
-    date: draft.editing?.date ?? selectedDate,
+    date: draft.editing ? anchorOf(draft.editing, draft.repeat) : selectedDate,
     time: normalizeTime(draft.time) ?? draft.time,
     repeat: draft.repeat,
     note: draft.note.trim(),

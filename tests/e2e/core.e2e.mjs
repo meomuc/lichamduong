@@ -86,6 +86,11 @@ async function reminders(w) {
   await sleep(200);
   check("lặp hằng tháng: chọn được dương hoặc âm", (await calendars()) === 2);
   await click(reminder, 'input[name="calendar"][value="lunar"]');
+  await choose(reminder, "weekly");
+  await choose(reminder, "monthly");
+  await sleep(200);
+  const kept = await reminder.evaluate(`document.querySelector('input[name="calendar"]:checked')?.value`);
+  check("lướt qua chu kỳ khác rồi quay lại vẫn giữ âm lịch", kept === "lunar", kept);
   await clickText(reminder, "form fieldset label", "30 phút");
   await clickText(reminder, "form fieldset label", "1 ngày");
   await sleep(300);

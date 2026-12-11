@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Repeat } from "../shared/types";
 import { CYCLES, hasCalendarChoice, repeatOf, repeatParts, type CalendarKind, type Cycle } from "./form";
 
@@ -8,7 +9,10 @@ const CALENDARS: { value: CalendarKind; label: string; name: string }[] = [
 
 /** Chọn lặp bao lâu một lần; tháng và năm thì chọn thêm theo lịch dương hay âm. */
 export function RepeatPicker({ value, onChange }: { value: Repeat; onChange: (value: Repeat) => void }) {
-  const [cycle, calendar] = repeatParts(value);
+  const [cycle, shown] = repeatParts(value);
+  // Ngày và tuần không phân âm dương: nhớ lựa chọn để lướt qua rồi quay lại không bị đổi.
+  const [calendar, setCalendar] = useState(shown);
+  if (hasCalendarChoice(cycle) && shown !== calendar) setCalendar(shown);
   return (
     <>
       <select className="field min-w-[8.75em] flex-1" aria-label="Lặp lại" value={cycle} onChange={(e) => onChange(repeatOf(e.target.value as Cycle, calendar))}>

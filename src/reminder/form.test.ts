@@ -105,3 +105,16 @@ describe("repeat choice", () => {
     expect(toInput({ ...emptyDraft, title: "Thuốc", repeat: "daily", warnings: [1440] }, "2026-12-11").warnings).toEqual([0]);
   });
 });
+
+describe("editing a repeating reminder", () => {
+  const daily: ReminderItem = { ...saved, repeat: "daily", date: "2026-12-01", occurs: "2026-12-11", warnings: [0] };
+
+  test("changing how it repeats starts from the day being edited", () => {
+    expect(toInput({ ...draftFor(daily), repeat: "none" }, "2026-12-20").date).toBe("2026-12-11");
+    expect(toInput({ ...draftFor(daily), repeat: "weekly" }, "2026-12-20").date).toBe("2026-12-11");
+  });
+
+  test("other edits keep the first day of the series", () => {
+    expect(toInput({ ...draftFor(daily), title: "Đổi tên" }, "2026-12-20").date).toBe("2026-12-01");
+  });
+});

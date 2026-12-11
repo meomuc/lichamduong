@@ -89,11 +89,17 @@ impl Queue {
             .snoozed
             .iter()
             .any(|(_, s)| s.covers(&item) && s.time == item.time);
-        if is_waiting || self.active.iter().any(|a| a.covers(&item)) {
+        // Lần nhắc mới hơn của cùng một chuỗi lặp thay lần cũ còn bỏ ngỏ.
+        let is_outdated = self
+            .active
+            .iter()
+            .any(|a| a.id == item.id && a.date > item.date);
+        if is_waiting || is_outdated || self.active.iter().any(|a| a.covers(&item)) {
             return false;
         }
-        self.snoozed.retain(|(_, s)| !s.same(&item));
-        self.active.retain(|a| !a.same(&item));
+        self.snoozed
+            .retain(|(_, s)| !(s.id == item.id && s.date <= item.date));
+        self.active.retain(|a| a.id != item.id);
         self.active.push(item);
         true
     }
@@ -504,6 +510,24 @@ mod tests {
         assert!(!queue.push(item("a")));
         assert!(queue.push(item("b")));
         assert_eq!(ids(&queue), ["a", "b"]);
+    }
+
+    #[test]
+    fn a_new_day_of_a_repeating_reminder_replaces_the_unanswered_one() {
+        let on = |day: u32| AlarmItem {
+            date: NaiveDate::from_ymd_opt(2026, 12, day).unwrap(),
+            ..item("a")
+        };
+        let mut queue = Queue::default();
+        queue.push(on(10));
+        assert!(queue.push(on(11)));
+        assert_eq!(queue.active().len(), 1);
+        assert_eq!(queue.active()[0].date, on(11).date);
+        assert!(!queue.push(on(10)), "ngày cũ không quay lại");
+        queue.snooze(at(0));
+        assert!(queue.push(on(12)));
+        assert!(!queue.wake(at(6), keep), "bản hoãn của ngày cũ đã bỏ");
+        assert_eq!(queue.active().len(), 1);
     }
 
     #[test]
