@@ -13,6 +13,7 @@ const SKIN_NAMES: [&str; SKINS.len()] = [
     "Lịch Bloc Hoài Niệm",
     "Thủy Mặc Trung Hoa",
     "Đạo Giáo Trung Hoa",
+    "Mật Tông Tây Tạng",
 ];
 
 #[derive(Debug, PartialEq, Eq)]

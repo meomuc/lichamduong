@@ -4,7 +4,7 @@ import type { Element } from "../shared/types";
 import { clockVariables, digitStyle, faceTokens, resolveFace } from "./tokens";
 
 /** Mặt có bảng màu riêng; mặt tối giản lấy màu theme. */
-const FACES = ["ink", "elements", "bagua", "luopan"] as const;
+const FACES = ["ink", "elements", "bagua", "luopan", "mandala"] as const;
 const PAINTED = ["bloc", ...FACES] as const;
 const ELEMENTS: Element[] = ["wood", "fire", "earth", "metal", "water"];
 
@@ -22,7 +22,7 @@ describe("clock face tokens", () => {
   });
 
   it("draws the theme's own face unless one is picked by hand", () => {
-    expect(["modern", "bloc", "inkwash", "taoist"].map((skin) => resolveFace("theme", skin))).toEqual(["minimal", "bloc", "ink", "bagua"]);
+    expect(["modern", "bloc", "inkwash", "taoist", "vajrayana"].map((skin) => resolveFace("theme", skin))).toEqual(["minimal", "bloc", "ink", "bagua", "mandala"]);
     expect(resolveFace("luopan", "bloc")).toBe("luopan");
     expect(resolveFace("theme", "lạ")).toBe("minimal");
   });
@@ -31,7 +31,7 @@ describe("clock face tokens", () => {
     expect(faceTokens("minimal", "fire")).toMatchObject({ dial: "var(--color-paper)", ink: "var(--color-ink)", accent: "var(--color-accent)" });
   });
 
-  it.each(["minimal", "bloc", "ink", "bagua"] as const)("paints the %s face with the theme's mode and accent when it follows the theme", (face) => {
+  it.each(["minimal", "bloc", "ink", "bagua", "mandala"] as const)("paints the %s face with the theme's mode and accent when it follows the theme", (face) => {
     expect(faceTokens(face, "fire", true)).toMatchObject({ dial: "var(--color-paper)", ink: "var(--color-ink)", muted: "var(--color-muted)", accent: "var(--color-accent)", second: "var(--color-accent)", sealInk: "var(--color-on-accent)" });
   });
 

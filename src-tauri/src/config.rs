@@ -9,11 +9,11 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// Theme chọn được, cái đầu là mặc định; theme mới phải thêm vào đây.
-pub const SKINS: [&str; 4] = ["modern", "bloc", "inkwash", "taoist"];
+pub const SKINS: [&str; 5] = ["modern", "bloc", "inkwash", "taoist", "vajrayana"];
 
 pub const WIDGET_KEYS: [&str; 4] = ["calendar", "tearoff", "reminder", "clock"];
 /// Mặt đồng hồ và cách xếp Bát Quái chọn được, cái đầu là mặc định.
-pub const FACES: [&str; 5] = ["theme", "ink", "elements", "bagua", "luopan"];
+pub const FACES: [&str; 6] = ["theme", "ink", "elements", "bagua", "luopan", "mandala"];
 pub const BAGUA_ORDERS: [&str; 2] = ["early", "later"];
 
 // File sửa tay có thể ghi số âm hay số lẻ: làm tròn rồi để `sanitize` kẹp,
@@ -82,6 +82,7 @@ fn default_look(skin: &str) -> Look {
         "bloc" => (Theme::Light, "#a62c21"),
         "inkwash" => (Theme::Light, "#080808"),
         "taoist" => (Theme::Dark, "#644806"),
+        "vajrayana" => (Theme::Light, "#6d4b06"),
         _ => (Theme::Light, "#1e3a8a"),
     };
     Look {
@@ -656,6 +657,9 @@ mod tests {
             ("luopan", "later")
         );
         assert!(!c.clock.second_hand);
+        let mandala = parse(r#"{"clock":{"face":"mandala"}}"#).unwrap();
+        assert_eq!(mandala.clock.face, "mandala");
+
         let c = parse(r#"{"clock":{"face":"<img>","bagua":"x"}}"#).unwrap();
         assert_eq!(c.clock, Config::default().clock);
     }
@@ -799,6 +803,7 @@ mod tests {
         assert_eq!(skin("bloc"), "bloc");
         assert_eq!(skin("inkwash"), "inkwash");
         assert_eq!(skin("taoist"), "taoist");
+        assert_eq!(skin("vajrayana"), "vajrayana");
         assert_eq!(skin("neon"), "modern");
         assert_eq!(skin("../x"), "modern");
     }

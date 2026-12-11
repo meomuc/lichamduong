@@ -155,6 +155,13 @@ function loadFaces(skin: ThemeDefinition): void {
   }
 }
 
+/** Các sọc bằng nhau theo thứ tự màu. */
+function stripes(colors?: string[]): string {
+  if (!colors) return "none";
+  const width = 100 / colors.length;
+  return `linear-gradient(90deg, ${colors.map((color, i) => `${color} ${i * width}% ${(i + 1) * width}%`).join(", ")})`;
+}
+
 /** Mọi thứ không phải màu: phông, bo góc, bóng, lớp nền. */
 function shape(skin: ThemeDefinition, mode: Mode): Record<string, string> {
   const { fonts, radius } = skin;
@@ -179,6 +186,7 @@ function shape(skin: ThemeDefinition, mode: Mode): Record<string, string> {
     // `initial` để CSS dùng giá trị dự phòng khi theme không có đường chia riêng.
     "--rule-color": rule?.color ?? "initial",
     "--rule-image": image(rule?.image),
+    "--header-strip": stripes(skin.strip),
   };
 }
 

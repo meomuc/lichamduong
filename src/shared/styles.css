@@ -191,6 +191,17 @@ details[open] > summary .fold-seal {
   box-shadow: inset 0 0 0 2px var(--color-paper);
 }
 
+/* Mật Tông: vòng kép vàng, nở hoa khi xong. */
+.check-lotus {
+  border-radius: 50%;
+  border: 3px double var(--color-gold);
+}
+
+.check-lotus:checked {
+  border: 1.5px solid var(--color-gold);
+  background: radial-gradient(circle, var(--color-gold) 0 3px, var(--color-paper) 3px 4px, var(--color-gold) 4px);
+}
+
 /* Nút thêm lịch hẹn theo theme. */
 .add-outline {
   border-color: var(--color-accent);
@@ -220,9 +231,17 @@ details[open] > summary .fold-seal {
   color: var(--color-gold);
 }
 
+.add-jewel {
+  border: 2px solid var(--color-gold);
+  border-radius: 50%;
+  background: var(--color-band);
+  color: var(--color-on-band);
+}
+
 .add-stamp:hover,
 .add-seal:hover,
-.add-double:hover {
+.add-double:hover,
+.add-jewel:hover {
   filter: brightness(1.12);
 }
 
@@ -281,6 +300,14 @@ details[open] > summary .fold-seal {
   --color-line: rgb(0 0 0 / 0.18);
   --color-edge: var(--color-on-header);
   color: var(--color-on-header);
+}
+
+/* Dải sọc nhiều màu của theme, nằm ở mép dưới thanh tiêu đề. */
+.widget-header {
+  background-image: var(--header-strip, none);
+  background-position: bottom;
+  background-size: 100% 3px;
+  background-repeat: no-repeat;
 }
 
 /* Đường chia mục theo theme: màu riêng, hoặc nét vẽ lặp dày hơn mà không đổi bố cục. */

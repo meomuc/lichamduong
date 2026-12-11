@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#8a5c12" stroke-width="1">
+  <!-- Viền gấm: nét kép, góc có hoa bốn cánh, chia 9 ô cạnh 16px. -->
+  <g id="corner" opacity="0.85">
+    <path d="M16 2.5H2.5V16M16 6H11M6 11V16"/>
+    <path d="M6.5 3.5Q9 6.5 6.5 9.5Q4 6.5 6.5 3.5ZM3.5 6.5Q6.5 4 9.5 6.5Q6.5 9 3.5 6.5Z"/>
+  </g>
+  <use href="#corner" transform="matrix(-1 0 0 1 48 0)"/>
+  <use href="#corner" transform="matrix(1 0 0 -1 0 48)"/>
+  <use href="#corner" transform="matrix(-1 0 0 -1 48 48)"/>
+  <path opacity="0.85" d="M16 2.5h16M16 45.5h16M2.5 16v16M45.5 16v16"/>
+  <path opacity="0.5" stroke-dasharray="2 2" d="M16 6h16M16 42h16M6 16v16M42 16v16"/>
+</svg>

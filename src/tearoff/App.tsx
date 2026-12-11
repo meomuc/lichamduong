@@ -13,11 +13,12 @@ import { BestDays } from "./BestDays";
 import { BlocSheet } from "./BlocSheet";
 import { ClassicSheet } from "./ClassicSheet";
 import { TaoistSheet } from "./TaoistSheet";
+import { VajraSheet } from "./VajraSheet";
 import { DetailPanel } from "./DetailPanel";
 import { readOpen, saveOpen } from "./openState";
 import { useDayDetail } from "./useDayDetail";
 
-const SHEETS = { classic: ClassicSheet, bloc: BlocSheet, taoist: TaoistSheet };
+const SHEETS = { classic: ClassicSheet, bloc: BlocSheet, taoist: TaoistSheet, vajrayana: VajraSheet };
 
 export function App() {
   const skin = useSkin();

@@ -1,7 +1,7 @@
 /** Chế độ màu (độc lập với theme). */
 export type Mode = "light" | "dark" | "glass";
 
-export type SkinId = "modern" | "bloc" | "inkwash" | "taoist";
+export type SkinId = "modern" | "bloc" | "inkwash" | "taoist" | "vajrayana";
 
 /** Màu của một theme ở một chế độ; mỗi khóa thành biến `--color-<khóa>`. */
 export type Palette = {
@@ -55,18 +55,18 @@ export type Fonts = {
 
 /** Tên hình của các dấu trên lịch; hình vẽ ở `src/shared/marks.tsx`. */
 export type MarkSet = {
-  selected: "circle" | "pencil" | "brush" | "octagon";
-  today: "dashed" | "underline" | "dot" | "dashed-octagon";
+  selected: "circle" | "pencil" | "brush" | "octagon" | "lotus";
+  today: "dashed" | "underline" | "dot" | "dashed-octagon" | "beads";
   /** Ngày tốt; hạng cao nhất vẽ đặc. */
-  good: "star" | "flower" | "plum" | "diamond";
-  bad: "cross" | "slash" | "stroke" | "yao";
-  reminder: "dot" | "flag" | "drop" | "bead";
+  good: "star" | "flower" | "plum" | "diamond" | "norbu";
+  bad: "cross" | "slash" | "stroke" | "yao" | "dagger";
+  reminder: "dot" | "flag" | "drop" | "bead" | "triad";
   /** Ô tích hoàn thành lịch hẹn. */
-  check: "square" | "tick" | "brush" | "diamond";
+  check: "square" | "tick" | "brush" | "diamond" | "lotus";
   /** Nút thêm lịch hẹn. */
-  add: "outline" | "stamp" | "seal" | "double";
+  add: "outline" | "stamp" | "seal" | "double" | "jewel";
   /** Dấu trước tiêu đề mục, kiêm dấu thu gọn. */
-  section: "chevron" | "tab" | "seal" | "trigram";
+  section: "chevron" | "tab" | "seal" | "trigram" | "vajra";
 };
 
 export type ThemeDefinition = {
@@ -86,6 +86,8 @@ export type ThemeDefinition = {
   shadow: string;
   /** `band`: thanh tiêu đề là dải màu, điều khiển trên đó đổi theo. */
   header: "plain" | "band";
+  /** Dải sọc nhiều màu ở mép dưới thanh tiêu đề. */
+  strip?: string[];
   overlay: Overlay;
   /** Họa tiết và đường chia của một chế độ khi khác bộ chung. */
   variants?: Partial<Record<Mode, { overlay: Overlay; rule?: { color: string; image?: string } }>>;
@@ -94,5 +96,5 @@ export type ThemeDefinition = {
   /** Đóng ấn cho ngày Rằm, Mùng 1 và ngày bắt đầu tiết khí. */
   seal?: boolean;
   /** Bố cục tờ lịch ngày. */
-  sheet: "classic" | "bloc" | "taoist";
+  sheet: "classic" | "bloc" | "taoist" | "vajrayana";
 };

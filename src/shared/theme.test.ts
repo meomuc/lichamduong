@@ -136,6 +136,18 @@ describe("themes", () => {
     expect(overlayOf(skin, "light").watermark!.image).not.toBe(overlayOf(skin, "dark").watermark!.image);
   });
 
+  it("offers the same themes as the Rust side", () => {
+    const skins = rust.match(/pub const SKINS: \[&str; \d+\] = \[([^\]]*)\]/)![1];
+    expect([...skins.matchAll(/"(\w+)"/g)].map((m) => m[1])).toEqual(Object.keys(THEMES));
+  });
+
+  it("paints the Vajrayana theme with a five-colour strip under its maroon header", () => {
+    const { vajrayana } = THEMES;
+    expect(vajrayana.modes).toEqual(["light", "dark"]);
+    expect(vajrayana.strip).toEqual(["#1f4fbf", "#f5f5f0", "#c8281e", "#1e8a5a", "#e8b31c"]);
+    for (const mode of vajrayana.modes) expect(vajrayana.palettes[mode]!.header).toBe("#7a1620");
+  });
+
   it("keeps the colors of the old calendar block", () => {
     const t = tokens("light", "#1e3a8a", undefined, "bloc");
     expect([t["--color-paper"], t["--color-band"], t["--color-on-band"], t["--color-red"], t["--color-solar"], t["--color-ink"]]).toEqual(["#eae0c8", "#b54434", "#f7f0df", "#a62c21", "#2a4b6c", "#4a3525"]);

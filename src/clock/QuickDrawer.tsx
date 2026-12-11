@@ -8,6 +8,7 @@ const FACES: { value: ClockFace; label: string }[] = [
   { value: "elements", label: "Ngũ Hành" },
   { value: "bagua", label: "Bát Quái" },
   { value: "luopan", label: "La Kinh" },
+  { value: "mandala", label: "Mandala" },
 ];
 const ON_OFF = [
   { value: "on", label: "Bật" },
@@ -26,7 +27,7 @@ function Choice<T extends string>({ name, legend, value, options, onChange, wide
     <fieldset className="m-0 flex items-center justify-between gap-2 border-0 p-0">
       <legend className="sr-only">{legend}</legend>
       {!wide && <span aria-hidden className="shrink-0">{legend}</span>}
-      <span className={`flex overflow-hidden rounded-md border border-(--clock-rim) ${wide ? "w-full" : ""}`}>
+      <span className={`flex overflow-hidden rounded-md border border-(--clock-rim) ${wide ? "w-full flex-wrap" : ""}`}>
         {options.map((option) => (
           <label key={option.value} className={`cursor-pointer ${wide ? "flex-auto" : ""}`}>
             <input type="radio" name={name} value={option.value} checked={option.value === value} onChange={() => onChange(option.value)} className="peer sr-only" />

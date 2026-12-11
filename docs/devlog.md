@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 11:58] - Task: Giao diện 1.1.0, ticket 5: theme Mật Tông (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src/shared`, `src/tearoff`, `src/clock`, `src-tauri/src`
+  - File tạo/sửa: `themes/vajrayana.ts`, `shared/mandala.tsx`, `art/mandala.svg`, `art/brocade-frame.svg`, `tearoff/VajraSheet.tsx`, `tearoff/SheetParts.tsx` (tách từ `TaoistSheet`), `clock/faces/Mandala.tsx`, `marks.tsx` (8 dấu mới), `config.rs`, `menu.rs`
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** dải ngũ sắc là thuộc tính `strip` của theme, thành phần không rẽ nhánh theo tên theme. Chỉ dùng hình học và biểu tượng cát tường, không vẽ thần Phật hay chân ngôn. Chữ dùng Cambria vì Sylfaen đặt dấu tiếng Việt lệch.
+* **3. Kiểm chứng:** `npm run check` đạt (vitest 153, cargo 132); `npm run e2e` 0 FAIL, 0 lỗi console; đã xem ảnh hai chế độ.
+* **4. Rủi ro / cần review:** ngăn cài đặt nhanh của đồng hồ nay xếp mặt thành hai hàng.
+
 ### [11/12/2026 - 11:48] - Task: Giao diện 1.1.0, ticket 4: mặt đồng hồ theo chế độ và màu nhấn (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src/clock`

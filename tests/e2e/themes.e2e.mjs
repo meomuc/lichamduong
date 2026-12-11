@@ -1,7 +1,7 @@
 // Mỗi theme nhớ lựa chọn riêng; mọi theme × chế độ không tràn ngang ở chữ 130%.
 import { check, sleep } from "./lib.mjs";
 
-const SKINS = ["modern", "bloc", "inkwash", "taoist"];
+const SKINS = ["modern", "bloc", "inkwash", "taoist", "vajrayana"];
 const MODES = ["light", "dark"];
 
 export default async function (widgets) {
