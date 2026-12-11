@@ -23,22 +23,28 @@ export default async function (widgets) {
   await set({ skin: "modern" });
   await set({ accent: "#1e3a8a" });
 
+  const { face } = (await calendar.invoke("get_config")).config.clock;
+  await calendar.invoke("update_config", { patch: { clock: { face: "theme" } } });
   await scaled(130);
   for (const skin of SKINS) {
     const papers = new Set();
+    const dials = new Set();
     for (const theme of MODES) {
       await set({ skin });
       await set({ theme });
       await sleep(1200);
       papers.add(await calendar.evaluate(`getComputedStyle(document.documentElement).getPropertyValue('--color-paper')`));
+      dials.add(await widgets.clock.evaluate(`getComputedStyle(document.querySelector('.clock-root')).getPropertyValue('--clock-dial')`));
       for (const [name, page] of Object.entries(widgets)) {
         const over = await page.evaluate(`document.querySelector('main').scrollWidth - document.querySelector('main').clientWidth`);
         check(`${skin}/${theme}: ${name} không tràn ngang`, over <= 0, String(over));
         await page.shot(`theme-${skin}-${theme}-${name}.png`);
       }
     }
+    check(`${skin}: mặt đồng hồ đổi theo chế độ`, dials.size === MODES.length, [...dials].join(" / "));
     check(`${skin}: hai chế độ có nền khác nhau`, papers.size === MODES.length, [...papers].join(" / "));
   }
+  await calendar.invoke("update_config", { patch: { clock: { face } } });
   await scaled(100);
   for (const skin of SKINS.toReversed()) {
     await set({ skin });

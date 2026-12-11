@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 11:48] - Task: Giao diện 1.1.0, ticket 4: mặt đồng hồ theo chế độ và màu nhấn (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src/clock`
+  - File tạo/sửa: `tokens.ts` (`THEMED`: mặt "Theo theme" lấy biến màu của Theme Engine), `App.tsx`, `faces/Ink.tsx` (triện son có màu riêng)
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** không chép thêm bảng màu cho đồng hồ; mặt theo theme dùng biến CSS đã được test tương phản, mỗi mặt chỉ giữ một nét riêng.
+* **3. Kiểm chứng:** `npm run check` đạt (vitest 143, cargo 132); `npm run e2e` 0 FAIL, 0 lỗi console; đã xem ảnh 4 theme × 2 chế độ.
+* **4. Rủi ro / cần review:** Không có.
+
 ### [11/12/2026 - 11:45] - Task: Giao diện 1.1.0, ticket 3: Thủy Mặc đen trắng (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src/shared/themes`

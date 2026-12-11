@@ -38,7 +38,7 @@ export function App() {
       {(drag, settings, widget) => {
         const clock = settings ?? DEFAULTS;
         const face = resolveFace(clock.face, skin);
-        const style = clockVariables(faceTokens(face, info?.hour.element ?? "earth"));
+        const style = clockVariables(faceTokens(face, info?.hour.element ?? "earth", clock.face === "theme"));
         return (
           <div className="clock-root group relative flex shrink-0 flex-col gap-2" style={style} data-face={face}>
             <Dial face={FACES[face]} quiet={QUIET.includes(face)} digits={digitStyle(face)} hasSecond={clock.secondHand} drag={drag} info={info} now={now} bagua={clock.bagua} />

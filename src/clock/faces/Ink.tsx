@@ -11,8 +11,8 @@ export function Ink({ info }: FaceProps) {
       {info && (
         <>
           <Moon age={info.moon.age} x={160} y={100} radius={11} />
-          <rect x={214} y={147} width={28} height={26} rx={2} fill="var(--clock-accent)" />
-          <text x={228} y={160} textAnchor="middle" dominantBaseline="central" fontSize={12} fontWeight={700} fill="var(--clock-seal-ink)" className="font-serif">
+          <rect x={214} y={147} width={28} height={26} rx={2} fill="var(--clock-stamp, var(--clock-accent))" />
+          <text x={228} y={160} textAnchor="middle" dominantBaseline="central" fontSize={12} fontWeight={700} fill="var(--clock-stamp-ink, var(--clock-seal-ink))" className="font-serif">
             {BRANCHES[info.hour.branch]}
           </text>
         </>

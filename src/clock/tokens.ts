@@ -20,6 +20,9 @@ export type FaceTokens = {
   line: string;
   /** Chữ trên nền `accent` (triện son, nút đang chọn). */
   sealInk: string;
+  /** Triện son, khi khác `accent`. */
+  stamp?: string;
+  stampInk?: string;
 };
 
 const INK: FaceTokens = { dial: "#f6f4ee", rim: "#bcb8ac", ink: "#1d1e1f", muted: "#55585a", accent: "#a93223", second: "#a93223", line: "#d3d0c6", sealInk: "#fbf6ee" };
@@ -49,9 +52,18 @@ const MINIMAL: FaceTokens = {
   sealInk: "var(--color-on-accent)",
 };
 
+/** Mặt "Theo theme": màu theo chế độ và màu nhấn đang chọn, giữ lại một nét riêng của mặt. */
+const THEMED: Partial<Record<RenderedFace, Partial<FaceTokens>>> = {
+  minimal: {},
+  bloc: { rim: "var(--color-band)" },
+  ink: { stamp: "var(--color-band)", stampInk: "var(--color-on-band)" },
+  bagua: { rim: "var(--color-gold)" },
+};
+
 const PALETTES: Record<Exclude<RenderedFace, "elements">, FaceTokens> = { minimal: MINIMAL, bloc: BLOC, ink: INK, bagua: BAGUA, luopan: LUOPAN };
 
-export function faceTokens(face: RenderedFace, element: Element): FaceTokens {
+export function faceTokens(face: RenderedFace, element: Element, followsTheme = false): FaceTokens {
+  if (followsTheme && THEMED[face]) return { ...MINIMAL, ...THEMED[face] };
   return face === "elements" ? ELEMENTS[element] : PALETTES[face];
 }
 

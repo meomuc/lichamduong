@@ -31,6 +31,21 @@ describe("clock face tokens", () => {
     expect(faceTokens("minimal", "fire")).toMatchObject({ dial: "var(--color-paper)", ink: "var(--color-ink)", accent: "var(--color-accent)" });
   });
 
+  it.each(["minimal", "bloc", "ink", "bagua"] as const)("paints the %s face with the theme's mode and accent when it follows the theme", (face) => {
+    expect(faceTokens(face, "fire", true)).toMatchObject({ dial: "var(--color-paper)", ink: "var(--color-ink)", muted: "var(--color-muted)", accent: "var(--color-accent)", second: "var(--color-accent)", sealInk: "var(--color-on-accent)" });
+  });
+
+  it("keeps each themed face's own touch", () => {
+    expect(faceTokens("bloc", "fire", true).rim).toBe("var(--color-band)");
+    expect(faceTokens("bagua", "fire", true).rim).toBe("var(--color-gold)");
+    expect(faceTokens("ink", "fire", true)).toMatchObject({ stamp: "var(--color-band)", stampInk: "var(--color-on-band)" });
+  });
+
+  it("keeps the colours of a face picked by hand", () => {
+    expect(faceTokens("ink", "fire", false).dial).toBe("#f6f4ee");
+    expect(faceTokens("bagua", "fire").dial).toBe("#16110d");
+  });
+
   it("gives every face its own numerals", () => {
     const rendered = ["minimal", "bloc", ...FACES] as const;
     const styles = rendered.map((face) => JSON.stringify(digitStyle(face)));
