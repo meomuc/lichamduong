@@ -4,7 +4,7 @@ Chỉ ghi phần khác `design-system/MASTER.md`.
 
 ## Hình khối
 
-- Cửa sổ 336×336: mặt tròn 320px, lề trong suốt 8px. Bật "Thông tin phong thủy" hoặc mở cài đặt nhanh thì cửa sổ cao thêm. Không có thanh tiêu đề; kéo bằng mặt đồng hồ.
+- Cửa sổ 316×316 (bằng bề ngang nhỏ nhất của Tờ lịch): mặt tròn 300px, lề trong suốt 8px. Bật "Thông tin phong thủy" hoặc mở cài đặt nhanh thì cửa sổ cao thêm. Không có thanh tiêu đề; kéo bằng mặt đồng hồ.
 - Số giờ `HH:mm:ss` 26px, `tabular-nums lining-nums`, nằm dưới kim. Giờ là thứ dễ đọc nhất; phong thủy là lớp bổ trợ.
 - Mỗi mặt một kiểu số (phông có sẵn của Windows): tối giản Segoe UI mảnh; Lịch Bloc Bahnschrift Condensed đậm; Thủy Mặc Palatino Linotype; Ngũ Hành Constantia đậm; Bát Quái Cambria đậm; La Kinh Bahnschrift; Mandala Sylfaen (chỉ chữ số); Con giáp Georgia.
 

@@ -123,6 +123,30 @@ async function views(w, now) {
     check(`${name} không tràn ngang`, scroll <= width, `${scroll}/${width}`);
     await page.shot(`${name}.png`);
   }
+  await narrowest(w);
+}
+
+/** Thu hết về bề ngang nhỏ nhất của Tờ lịch, chữ thường và chữ 130%. */
+async function narrowest(w) {
+  const names = ["calendar", "tearoff", "reminder"];
+  const before = (await w.calendar.invoke("get_config")).config.widgets;
+  const set = (change) => w.calendar.invoke("update_config", { patch: { widgets: Object.fromEntries(names.map((n) => [n, change(n)])) } });
+  for (const fontScale of [100, 130]) {
+    await set(() => ({ width: 316, fontScale }));
+    await sleep(1500);
+    for (const name of names) {
+      const [width, outside] = await w[name].evaluate(`(() => {
+        const out = [...document.querySelectorAll('button, input, label, h1, h2, [role=gridcell]')]
+          .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 1 && (r.left < 7 || r.right > innerWidth - 7); })
+          .map((el) => el.getAttribute('aria-label') ?? el.textContent.slice(0, 20));
+        return [innerWidth, out];
+      })()`);
+      check(`${name} hẹp 316, chữ ${fontScale}%: không gì tràn mép`, Math.abs(width - 316) <= 1 && outside.length === 0, `${width} ${outside.slice(0, 4).join(" | ")}`);
+      await w[name].shot(`narrow-${name}-${fontScale}.png`);
+    }
+  }
+  await set((n) => ({ width: before[n].width, fontScale: before[n].fontScale }));
+  await sleep(900);
 }
 
 async function hiddenInfo(clock) {
@@ -130,7 +154,7 @@ async function hiddenInfo(clock) {
   await sleep(900);
   const size = () => clock.evaluate(`[innerWidth, innerHeight, document.querySelectorAll('section').length]`);
   let [width, height, plates] = await size();
-  check("ẩn mô tả: cửa sổ chỉ còn mặt tròn", Math.abs(width - 336) <= 1 && Math.abs(height - 336) <= 2 && plates === 0, `${width}×${height}`);
+  check("ẩn mô tả: cửa sổ chỉ còn mặt tròn", Math.abs(width - 316) <= 1 && Math.abs(height - 316) <= 2 && plates === 0, `${width}×${height}`);
   await clock.shot("clock-bare.png");
   await click(clock, 'button[aria-label="Cài đặt nhanh"]');
   await sleep(900);
@@ -139,7 +163,7 @@ async function hiddenInfo(clock) {
   await click(clock, 'button[aria-label="Đóng cài đặt nhanh"]');
   await sleep(900);
   [, height] = await size();
-  check("đóng ngăn thì co lại", Math.abs(height - 336) <= 2, String(height));
+  check("đóng ngăn thì co lại", Math.abs(height - 316) <= 2, String(height));
 }
 
 /** Đồng hồ đặt sát đáy: mở ngăn thì dời lên, đóng thì về chỗ cũ, chỗ đã lưu không đổi. */
@@ -260,8 +284,9 @@ async function sizes(clock) {
   for (const scale of [75, 150, 100]) {
     await patch({ widgets: { clock: { scale } } });
     await sleep(900);
+    // Bề ngang lẻ (316 × 75%) thì innerWidth làm tròn xuống: so với bề ngang thật của trang.
     // Đo mép dưới thật của bảng: scrollHeight của khung lệch 1px do làm tròn khi phóng to.
-    const fits = await clock.evaluate(`(() => { const s = document.querySelector('section'); const m = document.querySelector('main'); return [s.scrollHeight - s.clientHeight, m.scrollWidth - innerWidth, Math.floor(s.getBoundingClientRect().bottom - innerHeight)]; })()`);
+    const fits = await clock.evaluate(`(() => { const s = document.querySelector('section'); const m = document.querySelector('main'); return [s.scrollHeight - s.clientHeight, m.scrollWidth - Math.ceil(document.documentElement.getBoundingClientRect().width), Math.floor(s.getBoundingClientRect().bottom - innerHeight)]; })()`);
     check(`tỷ lệ ${scale}%: đồng hồ không bị cắt`, fits.every((over) => over <= 0), fits.join("/"));
   }
   await clock.evaluate(`document.documentElement.style.background = '#101010'`);

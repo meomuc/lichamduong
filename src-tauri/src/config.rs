@@ -272,7 +272,7 @@ impl Default for Config {
                 calendar: widget(40, 436, 536),
                 tearoff: widget(600, 356, 656),
                 reminder: widget(1060, 376, 576),
-                clock: widget(1460, 336, 336),
+                clock: widget(1460, 316, 316),
             },
             clock: Clock {
                 face: FACES[0].into(),
@@ -639,7 +639,7 @@ mod tests {
         let c = parse(r#"{"widgets":{"calendar":{"x":5}}}"#).unwrap();
         assert!(WIDGET_KEYS.contains(&"clock"));
         assert_eq!(c.widget("clock"), Some(&Config::default().widgets.clock));
-        assert_eq!((c.widgets.clock.width, c.widgets.clock.height), (336, 336));
+        assert_eq!((c.widgets.clock.width, c.widgets.clock.height), (316, 316));
         assert_eq!(c.clock, Config::default().clock);
         // Mặc định chỉ còn mặt tròn.
         assert!(!c.clock.show_info);

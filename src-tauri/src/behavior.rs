@@ -252,11 +252,22 @@ fn fit_window(window: &WebviewWindow, zoom: f64, width: f64, css: f64) -> tauri:
     window.set_max_size(Some(LogicalSize::new(MAX_WIDTH * zoom, height)))
 }
 
+/// Cỡ (ở scale 100%) để mở cửa sổ: cửa sổ không kéo được luôn theo cỡ khai báo,
+/// cửa sổ kéo được giữ cỡ đã lưu nhưng không nhỏ hơn mức tối thiểu (file sửa tay).
+fn starting_size(stored: u32, minimum: f64, resizable: bool) -> f64 {
+    if resizable {
+        f64::from(stored).max(minimum)
+    } else {
+        minimum
+    }
+}
+
 fn apply_size(window: &WebviewWindow, widget: &Widget, content: Option<f64>) -> tauri::Result<()> {
     let zoom = f64::from(widget.scale) / 100.0;
     let (min_width, min_height) = minimum_size(window);
-    // Đặt cỡ từ code không bị giới hạn tối thiểu chặn, nên tự chặn (file sửa tay).
-    let width = f64::from(widget.width).max(min_width) * zoom;
+    let resizable = has_resizable_frame(window);
+    // Đặt cỡ từ code không bị giới hạn tối thiểu chặn, nên tự chặn.
+    let width = starting_size(widget.width, min_width, resizable) * zoom;
     window.set_zoom(zoom)?;
     if let Some(css) = content.filter(|_| widget.auto_height) {
         return fit_window(window, zoom, width, css);
@@ -265,7 +276,7 @@ fn apply_size(window: &WebviewWindow, widget: &Widget, content: Option<f64>) -> 
     window.set_min_size(Some(LogicalSize::new(min_width * zoom, min_height * zoom)))?;
     window.set_size(LogicalSize::new(
         width,
-        f64::from(widget.height).max(min_height) * zoom,
+        starting_size(widget.height, min_height, resizable) * zoom,
     ))
 }
 
@@ -599,6 +610,31 @@ mod tests {
         assert_eq!(layer_flags(Layer::Normal), flags(false, false, false));
         assert_eq!(layer_flags(Layer::Top), flags(true, false, false));
         assert_eq!(layer_flags(Layer::Desktop), flags(false, true, true));
+    }
+
+    #[test]
+    fn every_widget_can_be_as_narrow_as_the_tear_off_sheet() {
+        let conf: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let narrowest: Vec<u64> = conf["app"]["windows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|w| {
+                w["label"]
+                    .as_str()
+                    .is_some_and(|l| l.starts_with("widget-"))
+            })
+            .map(|w| w["minWidth"].as_u64().unwrap())
+            .collect();
+        assert_eq!(narrowest, [316; 4]);
+    }
+
+    #[test]
+    fn a_fixed_widget_ignores_the_size_saved_by_an_older_version() {
+        assert_eq!(starting_size(336, 316.0, false), 316.0);
+        assert_eq!(starting_size(436, 316.0, true), 436.0);
+        assert_eq!(starting_size(200, 316.0, true), 316.0);
     }
 
     #[test]
