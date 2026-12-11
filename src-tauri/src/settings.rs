@@ -96,18 +96,18 @@ pub fn open_settings(app: AppHandle) {
     open(&app, None);
 }
 
-fn show(app: &AppHandle, widget: Option<&str>) -> tauri::Result<()> {
+fn show(app: &AppHandle, focus: Option<&str>) -> tauri::Result<()> {
     if let Some(window) = app.get_webview_window(SETTINGS) {
         window.unminimize()?;
         window.show()?;
         window.set_focus()?;
-        if let Some(key) = widget {
-            app.emit_to(SETTINGS, "settings-focus", key)?;
+        if let Some(target) = focus {
+            app.emit_to(SETTINGS, "settings-focus", target)?;
         }
         return Ok(());
     }
-    let url = match widget {
-        Some(key) => format!("settings.html?widget={key}"),
+    let url = match focus {
+        Some(target) => format!("settings.html?focus={target}"),
         None => "settings.html".to_string(),
     };
     WebviewWindowBuilder::new(app, SETTINGS, WebviewUrl::App(url.into()))
@@ -119,13 +119,34 @@ fn show(app: &AppHandle, widget: Option<&str>) -> tauri::Result<()> {
         .and_then(|window| windows::block_alt_menu(&window))
 }
 
-pub fn open(app: &AppHandle, widget: Option<&str>) {
+/// Chỗ mở được trong Cài đặt: một widget, trang Giới thiệu hoặc mã mời cà phê.
+fn focus_target(value: &str) -> Option<&'static str> {
+    WIDGET_KEYS
+        .into_iter()
+        .chain(["about", "donate"])
+        .find(|target| *target == value)
+}
+
+pub fn open(app: &AppHandle, focus: Option<&str>) {
     let app = app.clone();
-    let widget = widget.and_then(|w| WIDGET_KEYS.into_iter().find(|key| *key == w));
+    let focus = focus.and_then(focus_target);
     // Tạo cửa sổ ngay trong lệnh hoặc sự kiện menu làm treo vòng lặp sự kiện trên Windows.
     std::thread::spawn(move || {
-        if let Err(e) = show(&app, widget) {
+        if let Err(e) = show(&app, focus) {
             eprintln!("không mở được Cài đặt: {e}");
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_known_places_can_be_focused() {
+        assert_eq!(focus_target("clock"), Some("clock"));
+        assert_eq!(focus_target("about"), Some("about"));
+        assert_eq!(focus_target("donate"), Some("donate"));
+        assert_eq!(focus_target("other&x=1"), None);
+    }
 }

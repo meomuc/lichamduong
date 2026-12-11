@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 10:49] - Task: Giới thiệu, mời cà phê, menu khay, ticket 7 (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src-tauri/src`, `src/settings`, `src/assets`, `tests/e2e`
+  - File tạo/sửa: `menu.rs`, `tray.rs` — Theme (dùng chung `theme_menu`), công tắc bấm xuyên, Giới thiệu, mời cà phê; `settings.rs` — `focus_target` nhận widget, `about`, `donate`; `focus.ts`, `AboutPanel.tsx` — trang Giới thiệu; `donate-qr.png` — chép từ `E:\VIBE_APP\Donate\qrcode.png`; `about.e2e.mjs` — kiểm trang trên app thật
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** URL Cài đặt đổi từ `?widget=` sang `?focus=`; bấm xuyên đang bật ở bất kỳ widget nào thì công tắc tắt hết, để luôn lấy lại được chuột.
+* **3. Kiểm chứng:** `npm run check` (vitest 126 passed; cargo 126 passed, 3 ignored); `npm run e2e` 0 FAIL, 0 lỗi console; đã xem ảnh trang Giới thiệu sáng, tối, 640px.
+* **4. Rủi ro / cần review:** menu khay thật chưa bấm thử bằng tay (e2e chỉ gửi cùng sự kiện); người nhận của mã QR chưa được tác giả xác nhận bằng cách quét.
+
 ### [11/12/2026 - 10:53] - Task: Icon Huyết Nguyệt, ticket 6 (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src-tauri/icons`

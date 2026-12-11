@@ -1,9 +1,9 @@
-//! Khay hệ thống: lịch hẹn, bật/tắt widget, mở Cài đặt, thoát.
+//! Khay hệ thống: lịch hẹn, bật/tắt widget, theme, bấm xuyên, mở Cài đặt, thoát.
 
-use crate::behavior;
 use crate::commands::{lock, Reminders};
 use crate::config::WIDGET_KEYS;
 use crate::reminders::{agenda, Agenda, Occurrence};
+use crate::{behavior, menu};
 use chrono::NaiveTime;
 use std::sync::Mutex;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
@@ -34,6 +34,7 @@ struct Model {
     visible: [bool; WIDGET_KEYS.len()],
     click_through: bool,
     autostart: bool,
+    skin: String,
 }
 
 #[derive(Default)]
@@ -100,10 +101,9 @@ fn model(app: &AppHandle) -> Model {
     Model {
         summary,
         visible: WIDGET_KEYS.map(|key| config.widget(key).is_some_and(|w| w.visible)),
-        click_through: WIDGET_KEYS
-            .iter()
-            .any(|key| config.widget(key).is_some_and(|w| w.click_through)),
+        click_through: config.any_click_through(),
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
+        skin: config.appearance.skin,
     }
 }
 
@@ -141,19 +141,24 @@ fn build(app: &AppHandle, model: &Model) -> tauri::Result<Menu<Wry>> {
     menu.append(&item("tray:show-all", "Hiện tất cả", true)?)?;
     let any = model.visible.contains(&true);
     menu.append(&item("tray:hide-all", "Ẩn tất cả", any)?)?;
-    menu.append(&item(
-        "tray:click-through-off",
-        "Tắt bấm xuyên",
-        model.click_through,
-    )?)?;
 
     menu.append(&separator()?)?;
+    menu.append(&menu::theme_menu(app, &model.skin)?)?;
+    menu.append(&check(
+        "tray:click-through",
+        "Bấm xuyên qua widget",
+        model.click_through,
+    )?)?;
     menu.append(&check(
         "tray:autostart",
         "Khởi động cùng Windows",
         model.autostart,
     )?)?;
     menu.append(&item("tray:settings", "Cài đặt…", true)?)?;
+
+    menu.append(&separator()?)?;
+    menu.append(&item("tray:about", "Giới thiệu", true)?)?;
+    menu.append(&item("tray:donate", "Mời tác giả ly cà phê", true)?)?;
     menu.append(&item("tray:quit", "Thoát", true)?)?;
     Ok(menu)
 }

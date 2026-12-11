@@ -53,7 +53,7 @@ export async function connect(name) {
     writeFileSync(`${OUT}${file}`, Buffer.from(reply.result.data, "base64"));
   };
   const invoke = (command, args = {}) => evaluate(`window.__TAURI_INTERNALS__.invoke(${JSON.stringify(command)}, ${JSON.stringify(args)})`);
-  return { evaluate, invoke, shot, errors, close: () => socket.close() };
+  return { evaluate, invoke, shot, send, errors, close: () => socket.close() };
 }
 
 /** Ngày hôm nay và tiện ích ngày: kịch bản không gắn cứng tháng nào. */

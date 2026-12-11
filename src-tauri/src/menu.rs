@@ -4,7 +4,7 @@ use crate::config::{SKINS, WIDGET_KEYS};
 use crate::{behavior, commands, settings, tray};
 use serde_json::{json, Map, Value};
 use tauri::menu::{CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
-use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow, Wry};
 use tauri_plugin_autostart::ManagerExt;
 
 /// Tên theme trong menu, cùng thứ tự với `SKINS`.
@@ -21,7 +21,7 @@ pub enum Action<'a> {
     ToggleVisible(&'a str),
     ToggleLock(&'a str),
     Hide(&'a str),
-    DisableClickThrough,
+    ToggleClickThrough,
     ShowAll,
     HideAll,
     OpenAgenda,
@@ -46,7 +46,9 @@ pub fn parse_action(id: &str) -> Option<Action<'_>> {
         [Some("tray"), Some("new"), None] => Some(Action::NewAppointment),
         [Some("tray"), Some("autostart"), None] => Some(Action::ToggleAutostart),
         [Some("tray"), Some("settings"), None] => Some(Action::Settings(None)),
-        [Some("tray"), Some("click-through-off"), None] => Some(Action::DisableClickThrough),
+        [Some("tray"), Some("about"), None] => Some(Action::Settings(Some("about"))),
+        [Some("tray"), Some("donate"), None] => Some(Action::Settings(Some("donate"))),
+        [Some("tray"), Some("click-through"), None] => Some(Action::ToggleClickThrough),
         [Some("tray"), Some("toggle"), Some(key)] if widget(key) => {
             Some(Action::ToggleVisible(key))
         }
@@ -79,22 +81,16 @@ pub fn handle(app: &AppHandle, id: &str) {
             }
         }
         Action::Hide(key) => behavior::change_widget(app, key, json!({ "visible": false })),
-        Action::DisableClickThrough => {
-            let off: Map<String, Value> = WIDGET_KEYS
-                .iter()
-                .map(|key| (key.to_string(), json!({ "clickThrough": false })))
-                .collect();
-            if let Err(e) = behavior::change(app, json!({ "widgets": off })) {
-                eprintln!("không tắt được bấm xuyên: {e}");
+        // Đang bật ở bất kỳ widget nào thì tắt hết, để luôn lấy lại được chuột.
+        Action::ToggleClickThrough => {
+            let on = !config.any_click_through();
+            if let Err(e) = behavior::change(app, every_widget("clickThrough", on)) {
+                eprintln!("không đổi được bấm xuyên: {e}");
             }
         }
         Action::ShowAll => behavior::show_all(app),
         Action::HideAll => {
-            let hidden: Map<String, Value> = WIDGET_KEYS
-                .iter()
-                .map(|key| (key.to_string(), json!({ "visible": false })))
-                .collect();
-            if let Err(e) = behavior::change(app, json!({ "widgets": hidden })) {
+            if let Err(e) = behavior::change(app, every_widget("visible", false)) {
                 eprintln!("không ẩn được widget: {e}");
             }
         }
@@ -125,6 +121,32 @@ pub fn handle(app: &AppHandle, id: &str) {
     tray::refresh(app);
 }
 
+/// Bản vá đặt cùng một giá trị cho mọi widget.
+fn every_widget(field: &str, value: bool) -> Value {
+    let widgets: Map<String, Value> = WIDGET_KEYS
+        .iter()
+        .map(|key| (key.to_string(), json!({ field: value })))
+        .collect();
+    json!({ "widgets": widgets })
+}
+
+/// Menu con chọn theme, dùng chung cho menu khay và menu chuột phải.
+pub fn theme_menu(app: &AppHandle, current: &str) -> tauri::Result<Submenu<Wry>> {
+    let theme = Submenu::new(app, "Theme", true)?;
+    for (skin, name) in SKINS.iter().zip(SKIN_NAMES) {
+        let item = CheckMenuItem::with_id(
+            app,
+            format!("skin:{skin}"),
+            name,
+            true,
+            current == *skin,
+            None::<&str>,
+        )?;
+        theme.append(&item)?;
+    }
+    Ok(theme)
+}
+
 /// Hiện widget lịch hẹn và đưa lên trước.
 fn open_agenda(app: &AppHandle) {
     behavior::change_widget(app, "reminder", json!({ "visible": true }));
@@ -144,29 +166,13 @@ pub fn popup(window: &WebviewWindow) -> tauri::Result<()> {
     };
     let config = behavior::current(app);
     let locked = config.widget(key).is_some_and(|w| w.locked);
-    let theme = Submenu::new(app, "Theme", true)?;
-    for (skin, name) in SKINS.iter().zip(SKIN_NAMES) {
-        let chosen = config.appearance.skin == *skin;
-        let item = CheckMenuItem::with_id(
-            app,
-            format!("skin:{skin}"),
-            name,
-            true,
-            chosen,
-            None::<&str>,
-        )?;
-        theme.append(&item)?;
-    }
+    let theme = theme_menu(app, &config.appearance.skin)?;
     let id = |verb: &str| format!("ctx:{key}:{verb}");
     let settings = MenuItem::with_id(app, id("settings"), "Cài đặt…", true, None::<&str>)?;
     let lock = CheckMenuItem::with_id(app, id("lock"), "Khóa vị trí", true, locked, None::<&str>)?;
     let hide = MenuItem::with_id(app, id("hide"), "Ẩn widget", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
-    // Đồng hồ có mặt riêng (đổi ở ngăn cài đặt nhanh), theme chung không tác động tới nó.
-    let mut items: Vec<&dyn IsMenuItem<_>> = vec![&lock, &hide, &separator, &settings];
-    if key != "clock" {
-        items.insert(0, &theme);
-    }
+    let items: [&dyn IsMenuItem<_>; 5] = [&theme, &lock, &hide, &separator, &settings];
     window.popup_menu(&Menu::with_items(app, &items)?)
 }
 
@@ -178,10 +184,19 @@ mod tests {
     fn menu_ids_map_to_actions() {
         assert_eq!(parse_action("tray:quit"), Some(Action::Quit));
         assert_eq!(parse_action("tray:show-all"), Some(Action::ShowAll));
+        assert_eq!(parse_action("tray:hide-all"), Some(Action::HideAll));
         assert_eq!(parse_action("tray:settings"), Some(Action::Settings(None)));
         assert_eq!(
-            parse_action("tray:click-through-off"),
-            Some(Action::DisableClickThrough)
+            parse_action("tray:about"),
+            Some(Action::Settings(Some("about")))
+        );
+        assert_eq!(
+            parse_action("tray:donate"),
+            Some(Action::Settings(Some("donate")))
+        );
+        assert_eq!(
+            parse_action("tray:click-through"),
+            Some(Action::ToggleClickThrough)
         );
         assert_eq!(
             parse_action("tray:toggle:tearoff"),
@@ -206,7 +221,6 @@ mod tests {
         assert_eq!(parse_action("tray:new"), Some(Action::NewAppointment));
         assert_eq!(parse_action("tray:next"), Some(Action::OpenAgenda));
         assert_eq!(parse_action("tray:today:3"), Some(Action::OpenAgenda));
-        assert_eq!(parse_action("tray:hide-all"), Some(Action::HideAll));
         assert_eq!(
             parse_action("tray:autostart"),
             Some(Action::ToggleAutostart)
@@ -219,6 +233,14 @@ mod tests {
         assert_eq!(parse_action("skin:inkwash"), Some(Action::Skin("inkwash")));
         assert_eq!(parse_action("skin:taoist"), Some(Action::Skin("taoist")));
         assert_eq!(parse_action("skin:neon"), None);
+    }
+
+    #[test]
+    fn one_switch_covers_every_widget() {
+        let patch = every_widget("visible", false);
+        let widgets = patch["widgets"].as_object().unwrap();
+        assert_eq!(widgets.len(), WIDGET_KEYS.len());
+        assert!(widgets.values().all(|w| w["visible"] == false));
     }
 
     #[test]

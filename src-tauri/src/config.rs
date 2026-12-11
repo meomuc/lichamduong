@@ -128,6 +128,12 @@ pub struct Config {
 }
 
 impl Config {
+    pub fn any_click_through(&self) -> bool {
+        WIDGET_KEYS
+            .iter()
+            .any(|key| self.widget(key).is_some_and(|w| w.click_through))
+    }
+
     pub fn widget(&self, key: &str) -> Option<&Widget> {
         match key {
             "calendar" => Some(&self.widgets.calendar),

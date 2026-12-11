@@ -8,7 +8,7 @@ import { connect, failures, PORT, sleep, targets } from "./lib.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const WIDGETS = ["calendar", "tearoff", "reminder", "clock"];
-const SCENARIOS = ["./core.e2e.mjs", "./age.e2e.mjs"];
+const SCENARIOS = ["./core.e2e.mjs", "./age.e2e.mjs", "./about.e2e.mjs"];
 
 const portInUse = await targets().then(() => true, () => false);
 if (portInUse) throw new Error(`Cổng ${PORT} đang có người dùng: tắt bản preview cũ trước.`);

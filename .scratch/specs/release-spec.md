@@ -60,6 +60,8 @@ Chọn A, B hoặc C trong `icon-options.html`. Đề xuất **B (Huyết Nguy�
 
 Đã có: hẹn kế tiếp, hẹn hôm nay, thêm lịch hẹn, bật/tắt từng widget, hiện/ẩn tất cả, tắt bấm xuyên, khởi động cùng Windows, Cài đặt, Thoát. Đề xuất thêm: menu con **Theme**, **Giới thiệu**, **Mời tác giả ly cà phê**.
 
+Chốt (11/12/2026): người dùng chọn các thao tác nhanh bật/tắt toàn bộ widget, thoát, đổi theme, bấm xuyên. Menu khay thêm **Theme**, công tắc **Bấm xuyên qua widget** (thay mục chỉ tắt được), **Giới thiệu**, **Mời tác giả ly cà phê**; "Hiện tất cả" và "Ẩn tất cả" giữ nguyên. Menu chuột phải của đồng hồ cũng có Theme.
+
 ## Cần bạn quyết định
 
 1. Yêu cầu 7: "đặt một lựa chọn" là lựa chọn nào? Hay bạn chưa thấy icon (Windows 11 hay giấu trong mũi tên `^`)?

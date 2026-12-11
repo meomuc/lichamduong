@@ -1,35 +1,37 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { LayoutGrid, Palette, SlidersHorizontal } from "lucide-react";
+import { Info, LayoutGrid, Palette, SlidersHorizontal } from "lucide-react";
 import { useEffect, useState } from "react";
 import { applyTheme } from "../shared/theme";
 import { getTheme } from "../shared/themes";
 import type { WidgetKey } from "../shared/types";
 import { useTauriEvent } from "../shared/useSelection";
-import { AppearancePanel, GeneralPanel, WIDGET_NAMES, WidgetPanel } from "./panels";
+import { AboutPanel } from "./AboutPanel";
+import { parseFocus } from "./focus";
+import { AppearancePanel, GeneralPanel, WidgetPanel } from "./panels";
 import { useSettings } from "./useSettings";
 
 const TABS = [
   { id: "general", label: "Chung", icon: SlidersHorizontal },
   { id: "widget", label: "Từng widget", icon: LayoutGrid },
   { id: "appearance", label: "Giao diện", icon: Palette },
+  { id: "about", label: "Giới thiệu", icon: Info },
 ] as const;
 
 type Tab = (typeof TABS)[number]["id"];
 
-const asWidget = (value: string | null): WidgetKey | null => WIDGET_NAMES.find((w) => w.value === value)?.value ?? null;
-
 export function App() {
-  const initial = asWidget(new URLSearchParams(location.search).get("widget"));
-  const [tab, setTab] = useState<Tab>(initial ? "widget" : "general");
-  const [selected, setSelected] = useState<WidgetKey>(initial ?? "calendar");
+  const initial = parseFocus(new URLSearchParams(location.search).get("focus"));
+  const [tab, setTab] = useState<Tab>(initial?.tab ?? "general");
+  const [selected, setSelected] = useState<WidgetKey>(initial?.tab === "widget" ? initial.widget : "calendar");
+  const [coffee, setCoffee] = useState(initial?.tab === "about" && initial.coffee);
   const { view, error, change, run, refresh } = useSettings();
 
-  useTauriEvent<string>("settings-focus", (key) => {
-    const widget = asWidget(key);
-    if (widget) {
-      setSelected(widget);
-      setTab("widget");
-    }
+  useTauriEvent<string>("settings-focus", (value) => {
+    const focus = parseFocus(value);
+    if (!focus) return;
+    setTab(focus.tab);
+    if (focus.tab === "widget") setSelected(focus.widget);
+    else setCoffee(focus.coffee);
   });
 
   const theme = view?.config.appearance.theme;
@@ -89,8 +91,10 @@ export function App() {
           />
         ) : tab === "widget" ? (
           <WidgetPanel config={view.config} selected={selected} onSelect={setSelected} change={change} />
-        ) : (
+        ) : tab === "appearance" ? (
           <AppearancePanel config={view.config} change={change} />
+        ) : (
+          <AboutPanel coffee={coffee} onCoffee={setCoffee} />
         )}
       </main>
     </div>

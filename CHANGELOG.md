@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 ### Added
+- Bấm chuột phải vào icon khay đổi được theme, bật/tắt bấm xuyên qua widget, mở "Giới thiệu" và "Mời tác giả ly cà phê". Menu chuột phải của đồng hồ cũng đổi được theme.
+- Cài đặt có trang "Giới thiệu": phiên bản, tác giả, mã QR mời tác giả ly cà phê, nguồn dữ liệu và ghi chú quyền riêng tư.
 - Icon mới "Huyết Nguyệt" (trăng khuyết đỏ than hồng) cho ứng dụng, bộ cài và khay hệ thống.
 - Lịch hẹn và Tờ lịch đồng bộ với theme: ô tích, nút thêm, tiêu đề mục, dấu thu gọn và biểu tượng "Nên làm / Nên tránh". Widget "Nhắc nhở" đổi tên thành "Lịch hẹn" ở khay và Cài đặt.
 - Mỗi theme có bộ ký hiệu riêng trên lịch: vòng ngày đang chọn, dấu hôm nay, ngày tốt, ngày xấu và dấu có lịch hẹn. Dấu lịch hẹn chuyển xuống góc dưới phải ô ngày.
