@@ -12,6 +12,7 @@ export const WIDGET_NAMES: { value: WidgetKey; label: string }[] = [
   { value: "calendar", label: "Lịch tổng quan" },
   { value: "tearoff", label: "Tờ lịch" },
   { value: "reminder", label: "Nhắc nhở" },
+  { value: "clock", label: "Đồng hồ" },
 ];
 
 const LAYERS: { value: Layer; label: string }[] = [
@@ -113,6 +114,8 @@ type WidgetProps = { config: Config; selected: WidgetKey; onSelect: (key: Widget
 
 export function WidgetPanel({ config, selected, onSelect, change }: WidgetProps) {
   const widget = config.widgets[selected];
+  // Đồng hồ có kích thước cố định và bộ màu riêng theo mặt đồng hồ.
+  const isClock = selected === "clock";
   const set = (patch: Partial<WidgetConfig>) => change({ widgets: { [selected]: patch } });
   const { fontScale, textColor, background } = widget;
   const { theme, accent, skin } = config.appearance;
@@ -147,6 +150,8 @@ export function WidgetPanel({ config, selected, onSelect, change }: WidgetProps)
         )}
         <Slider label="Kích thước" hint="Phóng to hay thu nhỏ toàn bộ widget." value={widget.scale} min={75} max={150} step={5} unit="%" onChange={(scale) => set({ scale })} />
       </Group>
+      {!isClock && (
+      <>
       <Group title="Chiều cao">
         <Toggle
           label="Chiều cao theo nội dung"
@@ -167,10 +172,12 @@ export function WidgetPanel({ config, selected, onSelect, change }: WidgetProps)
         <ColorSetting label="Màu nền" value={background} options={BACKGROUNDS} onChange={(value) => set({ background: value })} />
         <div className="flex justify-end px-3 py-2">
           <button type="button" className="btn" onClick={applyToAll}>
-            <CopyCheck size={14} aria-hidden /> Áp cho cả ba widget
+            <CopyCheck size={14} aria-hidden /> Áp cho ba widget lịch
           </button>
         </div>
       </Group>
+      </>
+      )}
     </>
   );
 }
@@ -189,7 +196,7 @@ export function AppearancePanel({ config, change }: { config: Config; change: Ch
       </section>
       <Group title="Chế độ màu">
         {modes.length > 1 ? (
-          <Row label="Giao diện" hint="Áp cho cả ba widget và cửa sổ này.">
+          <Row label="Giao diện" hint="Áp cho ba widget lịch và cửa sổ này.">
             <Segmented label="Chế độ màu" value={theme} options={modes} onChange={(value) => set({ theme: value })} />
           </Row>
         ) : (

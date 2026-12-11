@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 08:04] - Task: Đồng hồ phong thủy, T2 cửa sổ widget (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src-tauri`, `src/clock`, `src/settings`
+  - File tạo/sửa: `config.rs` — widget `clock` và cài đặt mặt đồng hồ; `tray.rs`, `tauri.conf.json`, `capabilities` — cửa sổ thứ 4; `clock.html`, `src/clock/*` — khung trong suốt; `panels.tsx` — ẩn tùy chọn không dùng cho đồng hồ
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** dùng lại toàn bộ hạ tầng widget; cửa sổ cố định tỷ lệ (`resizable: false`)
+* **3. Kiểm chứng:** cargo test --lib: 117 passed; clippy sạch; npm run e2e: 0 FAIL, 0 lỗi console
+* **4. Rủi ro / cần review:** menu khay thêm mục Đồng hồ chưa bấm thử tay
+
 ### [11/12/2026 - 08:01] - Task: Đồng hồ phong thủy, T1 bộ tính (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src-tauri/src/fengshui`

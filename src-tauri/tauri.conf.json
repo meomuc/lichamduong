@@ -67,6 +67,26 @@
         "minimizable": false,
         "create": false,
         "visible": false
+      },
+      {
+        "label": "widget-clock",
+        "title": "Đồng hồ",
+        "url": "clock.html",
+        "x": 1460,
+        "y": 40,
+        "width": 336,
+        "height": 448,
+        "minWidth": 336,
+        "minHeight": 448,
+        "resizable": false,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "skipTaskbar": true,
+        "maximizable": false,
+        "minimizable": false,
+        "create": false,
+        "visible": false
       }
     ],
     "security": {

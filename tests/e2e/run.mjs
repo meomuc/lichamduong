@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { connect, failures, PORT, sleep, targets } from "./lib.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const WIDGETS = ["calendar", "tearoff", "reminder"];
+const WIDGETS = ["calendar", "tearoff", "reminder", "clock"];
 const SCENARIOS = ["./core.e2e.mjs", "./age.e2e.mjs"];
 
 const portInUse = await targets().then(() => true, () => false);
@@ -51,5 +51,5 @@ async function ready() {
     if (WIDGETS.every((name) => list.some((t) => t.url.includes(`/${name}.html`)))) return sleep(3000);
     await sleep(500);
   }
-  throw new Error("App không mở đủ 3 widget sau 30 giây.");
+  throw new Error("App không mở đủ 4 widget sau 30 giây.");
 }

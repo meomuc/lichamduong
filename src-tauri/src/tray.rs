@@ -14,7 +14,7 @@ use tauri_plugin_autostart::ManagerExt;
 const ID: &str = "main";
 const APP_NAME: &str = "Lịch Âm Dương";
 /// Tên widget trong menu, cùng thứ tự với `WIDGET_KEYS`.
-const NAMES: [&str; 3] = ["Lịch tổng quan", "Tờ lịch", "Nhắc nhở"];
+const NAMES: [&str; WIDGET_KEYS.len()] = ["Lịch tổng quan", "Tờ lịch", "Nhắc nhở", "Đồng hồ"];
 const TITLE_CHARS: usize = 40;
 const TODAY_SHOWN: usize = 10;
 
@@ -31,7 +31,7 @@ pub struct Summary {
 #[derive(Clone, PartialEq)]
 struct Model {
     summary: Summary,
-    visible: [bool; 3],
+    visible: [bool; WIDGET_KEYS.len()],
     click_through: bool,
     autostart: bool,
 }
@@ -97,11 +97,12 @@ fn model(app: &AppHandle) -> Model {
         &agenda(lock(&app.state::<Reminders>()).items(), now.date()),
         now.time(),
     );
-    let widget = |i: usize| config.widget(WIDGET_KEYS[i]);
     Model {
         summary,
-        visible: [0, 1, 2].map(|i| widget(i).is_some_and(|w| w.visible)),
-        click_through: (0..3).any(|i| widget(i).is_some_and(|w| w.click_through)),
+        visible: WIDGET_KEYS.map(|key| config.widget(key).is_some_and(|w| w.visible)),
+        click_through: WIDGET_KEYS
+            .iter()
+            .any(|key| config.widget(key).is_some_and(|w| w.click_through)),
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
     }
 }

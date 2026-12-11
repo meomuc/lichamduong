@@ -2,7 +2,10 @@ import type { Theme } from "./theme";
 import type { SkinId } from "./themes";
 
 /** Kiểu dữ liệu trả về từ backend Rust. */
-export type WidgetKey = "calendar" | "tearoff" | "reminder";
+export type WidgetKey = "calendar" | "tearoff" | "reminder" | "clock";
+export type ClockFace = "ink" | "elements" | "bagua" | "luopan";
+export type BaguaOrder = "early" | "later";
+export type ClockSettings = { face: ClockFace; secondHand: boolean; bagua: BaguaOrder };
 export type Layer = "desktop" | "normal" | "top";
 
 export type WidgetConfig = {
@@ -23,6 +26,7 @@ export type Config = {
   general: { snap: boolean; snapDistance: number; blockingAlarm: boolean; birthDate: string | null };
   appearance: { theme: Theme; accent: string; skin: SkinId };
   widgets: Record<WidgetKey, WidgetConfig>;
+  clock: ClockSettings;
 };
 
 export type ConfigView = { config: Config; error: string | null; autostart: boolean; path: string };

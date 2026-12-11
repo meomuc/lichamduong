@@ -6,6 +6,7 @@
     "widget-calendar",
     "widget-tearoff",
     "widget-reminder",
+    "widget-clock",
     "settings",
     "alarm-*"
   ],

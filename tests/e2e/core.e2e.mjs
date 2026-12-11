@@ -1,4 +1,4 @@
-// Ba widget đồng bộ ngày, ngày tốt, nhắc nhở, chế độ xem.
+// Các widget đồng bộ ngày, ngày tốt, nhắc nhở, chế độ xem.
 import { calendarNow, check, sleep } from "./lib.mjs";
 
 const SOURCE = "Nguồn: xemngay.com";
@@ -108,6 +108,7 @@ async function views(w, now) {
   await click(tearoff, 'button[aria-label="Tải lại dữ liệu từ xemngay.com"]');
   await sleep(3000);
   check("làm mới dữ liệu thủ công", await tearoff.evaluate(`!document.querySelector('[role="alert"]') && document.body.innerText.includes(${JSON.stringify(SOURCE)})`));
+  check("đồng hồ hiện giờ", await w.clock.evaluate(`/\\d{2}:\\d{2}/.test(document.querySelector('time')?.textContent ?? '')`));
   for (const [name, page] of Object.entries(w)) {
     const [scroll, width] = await page.evaluate(`[document.querySelector('main').scrollWidth, innerWidth]`);
     check(`${name} không tràn ngang`, scroll <= width, `${scroll}/${width}`);

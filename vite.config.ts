@@ -14,6 +14,7 @@ export default defineConfig({
         calendar: resolve(import.meta.dirname, "calendar.html"),
         tearoff: resolve(import.meta.dirname, "tearoff.html"),
         reminder: resolve(import.meta.dirname, "reminder.html"),
+        clock: resolve(import.meta.dirname, "clock.html"),
         settings: resolve(import.meta.dirname, "settings.html"),
         alarm: resolve(import.meta.dirname, "alarm.html"),
       },

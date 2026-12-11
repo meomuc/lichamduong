@@ -10,7 +10,10 @@ use std::path::{Path, PathBuf};
 /// Theme chọn được, cái đầu là mặc định; theme mới phải thêm vào đây.
 pub const SKINS: [&str; 4] = ["modern", "bloc", "inkwash", "taoist"];
 
-pub const WIDGET_KEYS: [&str; 3] = ["calendar", "tearoff", "reminder"];
+pub const WIDGET_KEYS: [&str; 4] = ["calendar", "tearoff", "reminder", "clock"];
+/// Mặt đồng hồ và cách xếp Bát Quái chọn được, cái đầu là mặc định.
+pub const FACES: [&str; 4] = ["ink", "elements", "bagua", "luopan"];
+pub const BAGUA_ORDERS: [&str; 2] = ["early", "later"];
 
 // File sửa tay có thể ghi số âm hay số lẻ: làm tròn rồi để `sanitize` kẹp,
 // thay vì từ chối cả file. Ép kiểu `as` tự chặn ở biên của kiểu đích.
@@ -100,6 +103,17 @@ pub struct Widgets {
     pub calendar: Widget,
     pub tearoff: Widget,
     pub reminder: Widget,
+    pub clock: Widget,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Clock {
+    /// Mặt đồng hồ, độc lập với theme chung.
+    pub face: String,
+    pub second_hand: bool,
+    /// `early` là Tiên Thiên, `later` là Hậu Thiên.
+    pub bagua: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -108,6 +122,7 @@ pub struct Config {
     pub general: General,
     pub appearance: Appearance,
     pub widgets: Widgets,
+    pub clock: Clock,
 }
 
 impl Config {
@@ -116,6 +131,7 @@ impl Config {
             "calendar" => Some(&self.widgets.calendar),
             "tearoff" => Some(&self.widgets.tearoff),
             "reminder" => Some(&self.widgets.reminder),
+            "clock" => Some(&self.widgets.clock),
             _ => None,
         }
     }
@@ -157,6 +173,12 @@ impl Default for Config {
                 calendar: widget(40, 436, 536),
                 tearoff: widget(600, 356, 656),
                 reminder: widget(1060, 376, 576),
+                clock: widget(1460, 336, 448),
+            },
+            clock: Clock {
+                face: FACES[0].into(),
+                second_hand: true,
+                bagua: BAGUA_ORDERS[0].into(),
             },
         }
     }
@@ -225,6 +247,15 @@ fn sanitize_widget(w: Widget) -> Widget {
     }
 }
 
+/// Giá trị ngoài danh sách thì lấy mục đầu (mặc định).
+fn one_of(value: String, known: &[&str]) -> String {
+    if known.contains(&value.as_str()) {
+        value
+    } else {
+        known[0].into()
+    }
+}
+
 fn sanitize(config: Config) -> Config {
     let accent = if is_hex_color(&config.appearance.accent) {
         config.appearance.accent.to_ascii_lowercase()
@@ -254,6 +285,12 @@ fn sanitize(config: Config) -> Config {
             calendar: sanitize_widget(config.widgets.calendar),
             tearoff: sanitize_widget(config.widgets.tearoff),
             reminder: sanitize_widget(config.widgets.reminder),
+            clock: sanitize_widget(config.widgets.clock),
+        },
+        clock: Clock {
+            face: one_of(config.clock.face, &FACES),
+            bagua: one_of(config.clock.bagua, &BAGUA_ORDERS),
+            ..config.clock
         },
     }
 }
@@ -414,6 +451,32 @@ mod tests {
         assert_eq!(c.widgets.tearoff.opacity, 50);
         assert_eq!(c.widgets.tearoff.width, 356);
         assert_eq!(c.widgets.calendar, Config::default().widgets.calendar);
+    }
+
+    #[test]
+    fn settings_saved_before_the_clock_existed_get_its_defaults() {
+        let c = parse(r#"{"widgets":{"calendar":{"x":5}}}"#).unwrap();
+        assert!(WIDGET_KEYS.contains(&"clock"));
+        assert_eq!(c.widget("clock"), Some(&Config::default().widgets.clock));
+        assert_eq!((c.widgets.clock.width, c.widgets.clock.height), (336, 448));
+        assert_eq!(c.clock, Config::default().clock);
+        assert_eq!(
+            (c.clock.face.as_str(), c.clock.bagua.as_str()),
+            ("ink", "early")
+        );
+        assert!(c.clock.second_hand);
+    }
+
+    #[test]
+    fn clock_choices_are_limited_to_the_known_ones() {
+        let c = parse(r#"{"clock":{"face":"luopan","secondHand":false,"bagua":"later"}}"#).unwrap();
+        assert_eq!(
+            (c.clock.face.as_str(), c.clock.bagua.as_str()),
+            ("luopan", "later")
+        );
+        assert!(!c.clock.second_hand);
+        let c = parse(r#"{"clock":{"face":"<img>","bagua":"x"}}"#).unwrap();
+        assert_eq!(c.clock, Config::default().clock);
     }
 
     #[test]
