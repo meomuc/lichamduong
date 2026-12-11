@@ -37,8 +37,7 @@ export default async function (widgets) {
         await page.shot(`theme-${skin}-${theme}-${name}.png`);
       }
     }
-    // Thủy Mặc có chế độ tối ở ticket 3.
-    if (skin !== "inkwash") check(`${skin}: hai chế độ có nền khác nhau`, papers.size === MODES.length, [...papers].join(" / "));
+    check(`${skin}: hai chế độ có nền khác nhau`, papers.size === MODES.length, [...papers].join(" / "));
   }
   await scaled(100);
   for (const skin of SKINS.toReversed()) {

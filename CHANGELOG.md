@@ -3,6 +3,7 @@
 ## [Unreleased]
 ### Added
 - Lịch Bloc có thêm chế độ **Giấy đêm**; Đạo Giáo có thêm chế độ **Hoàng chỉ** (giấy vàng, mực đen, chu sa).
+- Thủy Mặc theo hướng đen trắng tương phản mạnh, có **Giấy trắng** và **Mực đêm**; son đỏ chỉ còn ở ấn, Chủ nhật, ngày lễ và ngày xấu.
 
 ### Added
 - Theme nào cũng chọn được màu nhấn (4 đến 6 màu soạn sẵn hoặc mã màu riêng), và mỗi theme nhớ chế độ màu, màu nhấn của nó. Cài đặt đang dùng giữ nguyên vẻ sau khi nâng cấp.

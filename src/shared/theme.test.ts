@@ -130,7 +130,7 @@ describe("themes", () => {
     }
   });
 
-  it.each(["bloc", "taoist"] as const)("%s has a light and a dark mode with artwork of its own", (id) => {
+  it.each(["bloc", "taoist", "inkwash"] as const)("%s has a light and a dark mode with artwork of its own", (id) => {
     const skin = THEMES[id];
     expect(skin.modes).toEqual(expect.arrayContaining(["light", "dark"]));
     expect(overlayOf(skin, "light").watermark!.image).not.toBe(overlayOf(skin, "dark").watermark!.image);
@@ -141,9 +141,19 @@ describe("themes", () => {
     expect([t["--color-paper"], t["--color-band"], t["--color-on-band"], t["--color-red"], t["--color-solar"], t["--color-ink"]]).toEqual(["#eae0c8", "#b54434", "#f7f0df", "#a62c21", "#2a4b6c", "#4a3525"]);
   });
 
-  it("keeps the ink wash colors", () => {
-    const t = tokens("dark", "#080808", undefined, "inkwash");
-    expect([t["--color-paper"], t["--color-ink"], t["--color-muted"], t["--color-accent"], t["--color-red"], t["--color-solar"]]).toEqual(["#f4f0e6", "#1c1c1c", "#595959", "#080808", "#b83b2a", "#1c1c1c"]);
+  it.each(["light", "dark"] as const)("draws the ink wash in black and white in %s mode, red kept for the seal", (mode) => {
+    const t = tokens(mode, "#080808", undefined, "inkwash");
+    // Xám trung tính: ba kênh gần bằng nhau, không ngả vàng như giấy cũ.
+    const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    for (const name of ["paper", "surface", "line", "edge", "ink", "muted", "solar"]) {
+      const rgb = channels(t[`--color-${name}`]);
+      expect(Math.max(...rgb) - Math.min(...rgb), name).toBeLessThanOrEqual(8);
+    }
+    expect(contrast(t["--color-ink"], t["--color-paper"])).toBeGreaterThanOrEqual(17);
+    for (const name of ["red", "band"]) {
+      const [r, g, b] = channels(t[`--color-${name}`]);
+      expect(r - Math.max(g, b), name).toBeGreaterThan(80);
+    }
   });
 
   it("keeps the Taoist ebony, ivory and old gold", () => {

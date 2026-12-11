@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 11:45] - Task: Giao diện 1.1.0, ticket 3: Thủy Mặc đen trắng (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src/shared/themes`
+  - File tạo/sửa: `inkwash.ts` (hai bảng màu xám trung tính; sợi giấy, núi, nét cọ đổi màu theo chế độ)
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** `band` vẫn là son vì ấn và nút thêm lấy màu từ đó (khác bản mockup để dải đen).
+* **3. Kiểm chứng:** `npm run check` đạt (vitest 137, cargo 132); `npm run e2e` 0 FAIL, 0 lỗi console; đã xem ảnh hai chế độ.
+* **4. Rủi ro / cần review:** người đang dùng Thủy Mặc sẽ thấy nền đổi từ giấy ngà sang trắng (đúng yêu cầu). Mặt đồng hồ mực chờ ticket 4.
+
 ### [11/12/2026 - 11:43] - Task: Giao diện 1.1.0, ticket 2: Bloc tối, Đạo Giáo sáng (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src/shared/themes`, `src/shared/theme.ts`, `src/settings/ThemePicker.tsx`
