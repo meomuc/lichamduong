@@ -43,7 +43,7 @@ export function Dial({ face: Face, quiet, hasSecond, hourMs, drag, digits, info,
       <time dateTime={text} style={digits} className="pointer-events-none absolute inset-x-0 top-[63%] text-center text-[26px] leading-8 lining-nums tabular-nums text-(--clock-ink)">
         {text}
       </time>
-      <Hands hasSecond={hasSecond} hourMs={hourMs} />
+      <Hands now={now} hasSecond={hasSecond} hourMs={hourMs} />
       <svg aria-hidden viewBox={VIEW} className={LAYER}>
         <circle cx={CENTER} cy={CENTER} r={5} fill="var(--clock-second)" />
         <circle cx={CENTER} cy={CENTER} r={1.8} fill="var(--clock-dial)" />

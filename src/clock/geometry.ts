@@ -37,6 +37,16 @@ export function handPhases(now: Date, hourMs: number = HAND_PERIODS.hour): Recor
   };
 }
 
+/** 60 nhịp mỗi giây: mắt thấy trôi liền mà không phải vẽ theo tần số quét của màn hình. */
+export const SECOND_EASING = "steps(3600, end)";
+
+/** Góc kim giờ và phút, làm tròn nửa độ để chỉ vẽ lại khi mắt thấy được kim dời. */
+export function handAngles(now: Date, hourMs: number = HAND_PERIODS.hour): { hour: number; minute: number } {
+  const phases = handPhases(now, hourMs);
+  const angle = (phase: number, period: number) => Math.floor((phase / period) * 720) / 2;
+  return { hour: angle(phases.hour, hourMs), minute: angle(phases.minute, HAND_PERIODS.minute) };
+}
+
 export function timeText(now: Date): string {
   return [now.getHours(), now.getMinutes(), now.getSeconds()].map((part) => String(part).padStart(2, "0")).join(":");
 }

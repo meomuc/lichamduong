@@ -174,6 +174,8 @@ async function clockFace(clock) {
   await sleep(120);
   const second = await clock.evaluate(angle);
   check("kim giây trôi liên tục, không đợi đủ giây", first !== second, `${first} -> ${second}`);
+  const moving = await clock.evaluate(`document.getAnimations().map((a) => a.effect.target.dataset.hand).filter(Boolean)`);
+  check("chỉ kim giây chạy hoạt ảnh; kim giờ, phút đặt góc trực tiếp", moving.join() === "second", moving.join());
   const fits = await clock.evaluate(`(() => { const s = document.querySelector('section'); return [s.scrollHeight, s.clientHeight]; })()`);
   check("bảng thông tin không bị cắt", fits[0] <= fits[1], fits.join("/"));
 }

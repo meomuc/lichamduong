@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BAGUA_RINGS, branchTurn, HAND_PERIODS, handPhases, hourPeriod, moonPath, point, pointedSector, refreshDelay, timeText, trigramLines } from "./geometry";
+import { BAGUA_RINGS, branchTurn, HAND_PERIODS, handAngles, handPhases, SECOND_EASING, hourPeriod, moonPath, point, pointedSector, refreshDelay, timeText, trigramLines } from "./geometry";
 
 const noon = new Date(2026, 11, 11, 12, 0, 0, 0);
 
@@ -28,6 +28,15 @@ describe("clock geometry", () => {
 
   it("keeps the twelve-hour dial on every other face", () => {
     expect([hourPeriod("minimal"), hourPeriod("luopan")]).toEqual([HAND_PERIODS.hour, HAND_PERIODS.hour]);
+  });
+
+  it("sets the hour and minute hands in half-degree steps, so they repaint only when they visibly move", () => {
+    expect(handAngles(new Date(2026, 11, 11, 15, 20, 30))).toEqual({ hour: 100, minute: 123 });
+    expect(handAngles(new Date(2026, 11, 11, 8, 0, 0), hourPeriod("zodiac"))).toEqual({ hour: 120, minute: 0 });
+  });
+
+  it("moves the second hand sixty times a second: smooth to the eye, not once per screen refresh", () => {
+    expect(SECOND_EASING).toBe("steps(3600, end)");
   });
 
   it("writes the time with two digits", () => {
