@@ -1,5 +1,23 @@
 # Devlog
 
+### [11/12/2026 - 11:33] - Task: Cửa sổ báo bị Windows từ chối "luôn trên cùng" (Cấp: S)
+* **1. Thay đổi:**
+  - Module/thư mục: `src-tauri/src`
+  - File tạo/sửa: `win32.rs` — `raise_topmost` gỡ cờ rồi đặt lại khi Windows lờ yêu cầu
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** đo được ở một số tiến trình `SetWindowPos(HWND_TOPMOST)` trả thành công nhưng không đặt cờ (~95% lần gọi, gọi lại cũng vậy); `HWND_NOTOPMOST` rồi `HWND_TOPMOST` thành công 100%.
+* **3. Kiểm chứng:** test thứ tự cửa sổ trước đỏ 3/30, sau sửa 100/100 đạt.
+* **4. Rủi ro / cần review:** chưa biết điều kiện khiến Windows từ chối.
+
+### [11/12/2026 - 11:25] - Task: Đặc tả chế độ màu và hai theme mới (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `.scratch/specs`
+  - File tạo/sửa: `themes-v2-spec.md` — đặc tả và 7 ticket; `themes-v2-mockup.html` — xem trước 6 theme × 2 chế độ; `themes-v2-architecture.html` — sơ đồ
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** mỗi theme nhớ riêng chế độ và màu nhấn, để thêm chế độ mới không đổi vẻ người dùng đang thấy.
+* **3. Kiểm chứng:** 252 cặp màu đề xuất đạt WCAG; Archify `finalize` đạt 4/4 cổng; chưa sửa mã nguồn.
+* **4. Rủi ro / cần review:** chờ người dùng duyệt.
+
 ### [11/12/2026 - 11:05] - Task: Sửa theo review trước khi chốt 1.0.0 (Cấp: M)
 * **1. Thay đổi:**
   - Module/thư mục: `src-tauri/src`, `tests/e2e`

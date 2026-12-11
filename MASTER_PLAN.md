@@ -28,6 +28,8 @@
 - [ ] Test giao diện tự động trong repo, ký số bộ cài
 
 ## 4. Current Active Focus
+Đang chờ duyệt (STOP GATE 1): đợt 1.1.0, chế độ màu và hai theme mới. Đặc tả: `.scratch/specs/themes-v2-spec.md`; xem trước: `.scratch/specs/themes-v2-mockup.html`.
+
 Phase 2: bản 1.0.0 đã đóng gói, chờ người dùng nghiệm thu (STOP GATE 2). Trước khi công bố: quét thử mã QR; xác nhận quyền dùng nội dung xemngay.com và thuật toán âm lịch Hồ Ngọc Đức. Đặc tả: `.scratch/specs/release-spec.md`.
 
 ## 5. Progress Log

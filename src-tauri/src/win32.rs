@@ -7,9 +7,10 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows_sys::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, GetClassNameW, GetForegroundWindow, GetSystemMetrics, SetWindowLongPtrW,
-    SetWindowPos, GWLP_HWNDPARENT, HWND_BOTTOM, HWND_TOPMOST, MB_ICONEXCLAMATION, SC_KEYMENU,
-    SM_SWAPBUTTON, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, WM_SYSCOMMAND,
+    FindWindowW, GetClassNameW, GetForegroundWindow, GetSystemMetrics, GetWindowLongPtrW,
+    SetWindowLongPtrW, SetWindowPos, GWLP_HWNDPARENT, GWL_EXSTYLE, HWND_BOTTOM, HWND_NOTOPMOST,
+    HWND_TOPMOST, MB_ICONEXCLAMATION, SC_KEYMENU, SM_SWAPBUTTON, SWP_NOACTIVATE, SWP_NOMOVE,
+    SWP_NOSIZE, WM_SYSCOMMAND, WS_EX_TOPMOST,
 };
 
 fn key_down(key: u16) -> bool {
@@ -84,13 +85,12 @@ pub fn foreground_is_task_manager() -> bool {
     String::from_utf16_lossy(&name[..length.max(0) as usize]) == "TaskManagerWindow"
 }
 
-/// Đưa cửa sổ luôn-trên-cùng lên đầu nhóm mà không lấy focus.
-pub fn raise_topmost(window: isize) {
+fn order(window: isize, after: HWND) {
     // SAFETY: handle không còn sống thì lời gọi chỉ thất bại, không đụng bộ nhớ.
     unsafe {
         SetWindowPos(
             window as HWND,
-            HWND_TOPMOST,
+            after,
             0,
             0,
             0,
@@ -98,6 +98,22 @@ pub fn raise_topmost(window: isize) {
             SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
         )
     };
+}
+
+fn is_topmost(window: isize) -> bool {
+    // SAFETY: chỉ đọc kiểu của cửa sổ; handle không hợp lệ trả 0.
+    let style = unsafe { GetWindowLongPtrW(window as HWND, GWL_EXSTYLE) };
+    style as u32 & WS_EX_TOPMOST != 0
+}
+
+/// Đưa cửa sổ luôn-trên-cùng lên đầu nhóm mà không lấy focus.
+pub fn raise_topmost(window: isize) {
+    order(window, HWND_TOPMOST);
+    // Có lúc Windows báo thành công nhưng lờ đi, gọi lại cũng vậy; gỡ cờ rồi đặt lại thì được.
+    if !is_topmost(window) {
+        order(window, HWND_NOTOPMOST);
+        order(window, HWND_TOPMOST);
+    }
 }
 
 /// Đặt cửa sổ ngay dưới `other`; cửa sổ đang luôn-trên-cùng sẽ mất trạng thái đó.
@@ -163,8 +179,7 @@ mod tests {
     }
 
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        CreateWindowExW, DestroyWindow, GetWindow, GetWindowLongPtrW, GWL_EXSTYLE, GW_HWNDNEXT,
-        WS_EX_TOPMOST, WS_POPUP,
+        CreateWindowExW, DestroyWindow, GetWindow, GW_HWNDNEXT, WS_POPUP,
     };
 
     fn hidden_window() -> isize {
@@ -191,12 +206,6 @@ mod tests {
     fn destroy(window: isize) {
         // SAFETY: cửa sổ do chính luồng test tạo.
         unsafe { DestroyWindow(window as HWND) };
-    }
-
-    fn is_topmost(window: isize) -> bool {
-        // SAFETY: chỉ đọc kiểu của cửa sổ đang sống.
-        let style = unsafe { GetWindowLongPtrW(window as HWND, GWL_EXSTYLE) };
-        style as u32 & WS_EX_TOPMOST != 0
     }
 
     fn is_above(upper: isize, lower: isize) -> bool {

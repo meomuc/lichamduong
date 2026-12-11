@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+### Fixed
+- Cửa sổ báo hẹn đôi khi không quay lại được lên trên cùng (ví dụ sau khi mở Task Manager).
 
 ## [1.0.0] - 2026-12-11
 Bản phát hành đầu tiên.
