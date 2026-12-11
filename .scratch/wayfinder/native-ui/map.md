@@ -50,6 +50,6 @@ Không còn: mọi ticket đã đóng ngày 11/12/2026, sẵn cho `/to-spec`.
 ## Out of scope
 
 - Sáu theme còn lại (Lịch Bloc, Thủy Mặc, Đạo Giáo, Mật Tông, Âm Dương, Thiền): làm sau bản native đầu.
-- Tính năng mới, gồm yêu cầu ngày lễ đang tạm dừng và sao lưu nhắc nhở.
+- Tính năng mới, gồm sao lưu nhắc nhở. (Sửa 12/12/2026: ngày lễ, kỷ niệm đã có trong app hiện tại nên thuộc bản đầu.)
 - Nền tảng ngoài Windows.
 - Viết mã app mới: thuộc bước sau đặc tả.

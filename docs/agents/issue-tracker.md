@@ -1,6 +1,6 @@
 # Issue tracker
 
-Chưa có remote. Ticket ghi tại `.scratch/specs/lunar-widget-spec.md`.
+Chưa có remote. Ticket triển khai của đặc tả cũ ghi trong file đặc tả (ví dụ `.scratch/specs/lunar-widget-spec.md`). Đặc tả giao diện native: mỗi ticket một file `.scratch/native-ui/issues/NN-<slug>.md`, đầu file có `Status`, `Blocked by`, `Blocks`; làm theo số thứ tự, ticket chỉ bắt đầu khi mọi ticket trong `Blocked by` đã xong.
 
 ## Wayfinding operations
 

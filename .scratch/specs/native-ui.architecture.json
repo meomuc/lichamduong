@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Giao diện native: Slint trên lõi lunar-core",
+    "output": ".scratch/specs/native-ui-architecture.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "ui", "type": "frontend", "label": "Giao diện Slint", "sublabel": "Widget, Cài đặt, báo", "pos": [40, 60], "size": [180, 60] },
+    { "id": "shell", "type": "backend", "label": "lunar-native", "sublabel": "cửa sổ, khay, chuột", "pos": [380, 60], "size": [180, 60] },
+    { "id": "windows", "type": "external", "label": "Windows", "sublabel": "Win32, toast, registry", "pos": [720, 60], "size": [180, 60] },
+    { "id": "face", "type": "backend", "label": "resvg", "sublabel": "ảnh mặt đồng hồ", "pos": [40, 240], "size": [180, 60] },
+    { "id": "state", "type": "backend", "label": "Trạng thái lõi", "sublabel": "điểm test chính", "pos": [380, 240], "size": [180, 60] },
+    { "id": "worker", "type": "backend", "label": "Luồng nền", "sublabel": "tải mạng, đếm giờ", "pos": [720, 240], "size": [180, 60] },
+    { "id": "web", "type": "external", "label": "xemngay.com", "sublabel": "chi tiết ngày", "pos": [1060, 240], "size": [180, 60] },
+    { "id": "tauri", "type": "frontend", "label": "App Tauri + React", "sublabel": "tạm giữ, rồi xóa", "pos": [40, 420], "size": [180, 60] },
+    { "id": "core", "type": "backend", "label": "lunar-core", "sublabel": "lịch, nhắc, cấu hình", "pos": [380, 420], "size": [180, 60] },
+    { "id": "files", "type": "database", "label": "Dữ liệu người dùng", "sublabel": "giữ nguyên định dạng", "pos": [720, 420], "size": [180, 60] }
+  ],
+  "connections": [
+    { "id": "shell-ui", "from": "shell", "to": "ui", "label": "đổ dữ liệu" },
+    { "id": "shell-windows", "from": "shell", "to": "windows", "label": "gọi hệ thống" },
+    { "id": "shell-state", "from": "shell", "to": "state", "label": "thao tác", "variant": "emphasis" },
+    { "id": "shell-face", "from": "shell", "to": "face", "label": "dựng mặt" },
+    { "id": "face-ui", "from": "face", "to": "ui", "label": "ảnh" },
+    { "id": "worker-state", "from": "worker", "to": "state", "label": "kết quả" },
+    { "id": "worker-web", "from": "worker", "to": "web", "label": "tải trang" },
+    { "id": "state-core", "from": "state", "to": "core", "label": "quy tắc", "variant": "emphasis" },
+    { "id": "tauri-core", "from": "tauri", "to": "core", "label": "dùng chung" },
+    { "id": "core-files", "from": "core", "to": "files", "label": "đọc, ghi" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Thay cho IPC", "items": ["Một trạng thái trên luồng giao diện", "Thao tác trả về 'đã đổi gì'", "revision bỏ kết quả đến muộn"] },
+    { "dot": "emerald", "title": "Điều kiện nghiệm thu", "items": ["Dưới 30MB, 4 Widget, rảnh 1 phút", "Âm lịch khớp bản chuẩn 1900–2199", "Nâng cấp đè giữ dữ liệu, tự khởi động"] },
+    { "dot": "rose", "title": "Thứ tự", "items": ["Rút lõi, Tauri dùng ngay", "Viết vỏ Slint, nghiệm thu", "Xóa Tauri và React một lần"] }
+  ]
+}
