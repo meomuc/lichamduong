@@ -23,11 +23,9 @@ Mặt đồng hồ độc lập với theme chung của app (Mặc định, Lị
 
 ```
 src-tauri/src/fengshui/
-  mod.rs        ClockInfo, hàm info(thời điểm)
-  hour.rs       Can Chi giờ, Hoàng Đạo / Hắc Đạo
-  element.rs    Ngũ Hành địa chi, nạp âm 60 hoa giáp
+  mod.rs        ClockInfo, Can Chi giờ, Hoàng Đạo, Ngũ Hành, nạp âm, trăng, tiết khí
   hexagram.rs   lập quẻ, bảng 64 quẻ (số, tên, câu luận, 6 hào)
-  sky.rs        tuổi trăng, hoàng kinh Mặt Trời, tiết khí
+  tests.rs
 src/clock/
   main.tsx  App.tsx  useClockInfo.ts
   Dial.tsx  Hands.tsx  InfoPlate.tsx  QuickDrawer.tsx
@@ -56,7 +54,7 @@ Mỗi mặt khai báo cùng một bộ trong `tokens.ts`: `dial`, `rim`, `ink`, 
 1. **Quẻ:** Mai Hoa Dịch Số, lập theo thời gian âm lịch. Số chi năm (Tý = 1) + tháng + ngày, chia 8 lấy dư ra quẻ trên; cộng thêm số chi giờ, chia 8 ra quẻ dưới, chia 6 ra hào động. Dư 0 tính là 8 (hoặc 6). Số quái Tiên Thiên: 1 Càn, 2 Đoài, 3 Ly, 4 Chấn, 5 Tốn, 6 Khảm, 7 Cấn, 8 Khôn. Quẻ đổi theo canh giờ.
 2. **Câu luận 3–5 chữ:** do tôi soạn cho 64 quẻ, không có chuẩn chung. Bạn rà lại ở ticket 1.
 3. **Ngũ Hành:** hành của **giờ** lấy theo địa chi (quyết định màu mặt Ngũ Hành); hành của **ngày** lấy theo nạp âm.
-4. **Giờ Tý:** lúc 23:00–23:59, Can của giờ tính theo ngày hôm sau; ngày dương, ngày âm và quẻ vẫn theo ngày hiện tại.
+4. **Giờ Tý:** lúc 23:00–23:59, Can của giờ và Hoàng/Hắc Đạo tính theo ngày hôm sau; ngày dương, ngày âm và quẻ vẫn theo ngày hiện tại.
 5. **Bát Quái:** kim giờ chỉ vào một trong 8 quái trên vòng ngoài (chỉ dẫn theo hình học). Quẻ ở giữa là quẻ lập theo quy tắc 1, hai thứ này độc lập. Nút Tiên Thiên / Hậu Thiên chỉ đổi thứ tự vòng ngoài.
 6. **La Kinh:** vòng 12 chi quay một vòng mỗi 24 giờ, vòng 24 tiết khí quay theo hoàng kinh Mặt Trời; mục hiện tại nằm dưới vạch chỉ ở đỉnh.
 

@@ -78,7 +78,7 @@ const LUCKY_HOUR_MASKS: [&str; 6] = [
     "010010110011",
 ];
 
-fn julian_day(date: NaiveDate) -> i64 {
+pub(crate) fn julian_day(date: NaiveDate) -> i64 {
     i64::from(date.num_days_from_ce()) + JDN_OFFSET
 }
 
@@ -116,7 +116,12 @@ fn new_moon_day(k: i64) -> i64 {
 
 /// Kinh độ mặt trời (radian, 0..2π) lúc 0h giờ Việt Nam của ngày `jdn`.
 fn sun_longitude(jdn: i64) -> f64 {
-    let t = (jdn as f64 - 2_451_545.5 - TIMEZONE / 24.0) / 36_525.0;
+    sun_longitude_at(jdn as f64)
+}
+
+/// Như `sun_longitude`, phần lẻ của `jdn` là giờ trong ngày (0.5 = giữa trưa).
+pub(crate) fn sun_longitude_at(jdn: f64) -> f64 {
+    let t = (jdn - 2_451_545.5 - TIMEZONE / 24.0) / 36_525.0;
     let t2 = t * t;
     let dr = std::f64::consts::PI / 180.0;
     let m = 357.529_10 + 35_999.050_30 * t - 0.000_155_9 * t2 - 0.000_000_48 * t * t2;
@@ -232,12 +237,18 @@ pub fn lunar_to_solar(lunar: LunarDate) -> Option<NaiveDate> {
     (solar_to_lunar(date) == lunar).then_some(date)
 }
 
-fn can_chi(can: i64, chi: i64) -> String {
+pub(crate) fn can_chi(can: i64, chi: i64) -> String {
     format!(
         "{} {}",
         CAN[can.rem_euclid(10) as usize],
         CHI[chi.rem_euclid(12) as usize]
     )
+}
+
+/// Canh giờ `branch` (0 = Tý) của ngày `jdn` có phải Hoàng Đạo không.
+pub(crate) fn is_lucky_hour(jdn: i64, branch: usize) -> bool {
+    let day_chi = (jdn + 1).rem_euclid(12) as usize;
+    LUCKY_HOUR_MASKS[day_chi % 6].as_bytes()[branch % 12] == b'1'
 }
 
 fn lucky_hours(jdn: i64) -> Vec<String> {

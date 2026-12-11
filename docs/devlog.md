@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 08:01] - Task: Đồng hồ phong thủy, T1 bộ tính (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src-tauri/src/fengshui`
+  - File tạo/sửa: `fengshui/{mod,hexagram,tests}.rs` — giờ, hành, nạp âm, trăng, 64 quẻ; `lunar.rs` — mở hàm dùng chung; `commands.rs`, `lib.rs` — lệnh `get_clock_info`
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** quẻ theo Mai Hoa Dịch Số; từ 23h, Can giờ và Hoàng Đạo theo ngày hôm sau; người dùng duyệt đặc tả
+* **3. Kiểm chứng:** cargo test --lib: 115 passed, 3 ignored (3 lần); clippy sạch
+* **4. Rủi ro / cần review:** 64 câu luận chờ người dùng rà (`.scratch/specs/clock-hexagrams.md`); `win32::tests::an_alarm_window_can_step_below_another_window` hỏng 1 lần rồi đạt 3 lần (phụ thuộc màn hình)
+
 ### [11/12/2026 - 02:04] - Task: Đặc tả widget Đồng hồ phong thủy (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `.scratch/specs`

@@ -1,5 +1,6 @@
 //! Lệnh IPC cho 3 widget. Mọi đầu vào được kiểm tra tại đây hoặc ở tầng dưới.
 
+use crate::fengshui::{clock_info, ClockInfo};
 use crate::lunar::{day_info, DayInfo, LunarDate};
 use crate::reminders::{agenda, Agenda, ReminderInput, ReminderStore};
 use crate::state::{parse_date, AppState};
@@ -28,6 +29,12 @@ pub fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 fn now() -> chrono::NaiveDateTime {
     chrono::Local::now().naive_local()
+}
+
+/// Dữ liệu cho widget Đồng hồ tại giờ máy hiện tại.
+#[tauri::command]
+pub fn get_clock_info() -> ClockInfo {
+    clock_info(now())
 }
 
 #[derive(Debug, Clone, Serialize)]

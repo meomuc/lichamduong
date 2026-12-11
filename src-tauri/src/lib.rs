@@ -2,6 +2,7 @@ mod alarm;
 mod behavior;
 mod commands;
 mod config;
+pub mod fengshui;
 mod input;
 pub mod lunar;
 mod menu;
@@ -127,6 +128,7 @@ pub fn run() {
             commands::get_good_days,
             commands::get_age_days,
             commands::get_calendar,
+            commands::get_clock_info,
             commands::get_agenda,
             commands::add_reminder,
             commands::update_reminder,
