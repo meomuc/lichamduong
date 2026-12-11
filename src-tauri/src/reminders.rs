@@ -272,7 +272,7 @@ impl ReminderStore {
             return Err(reason.clone());
         }
         let bytes = serde_json::to_vec_pretty(&items).map_err(|e| e.to_string())?;
-        write_atomic(&self.path, &bytes).map_err(|e| format!("Không lưu được nhắc nhở: {e}"))?;
+        write_atomic(&self.path, &bytes).map_err(|e| format!("Không lưu được lịch hẹn: {e}"))?;
         self.items = items;
         Ok(())
     }
@@ -286,7 +286,7 @@ impl ReminderStore {
             .items
             .iter()
             .position(|r| r.id == id)
-            .ok_or("Không tìm thấy nhắc nhở")?;
+            .ok_or("Không tìm thấy lịch hẹn")?;
         let updated = change(self.items[index].clone());
         let mut items = self.items.clone();
         items[index] = updated.clone();
@@ -306,7 +306,7 @@ impl ReminderStore {
     pub fn add(&mut self, input: ReminderInput, now: NaiveDateTime) -> Result<Reminder, String> {
         let valid = validate(input)?;
         if self.items.len() >= MAX_REMINDERS {
-            return Err(format!("Đã đạt tối đa {MAX_REMINDERS} nhắc nhở"));
+            return Err(format!("Đã đạt tối đa {MAX_REMINDERS} lịch hẹn"));
         }
         let reminder = Reminder {
             id: new_id(now),
@@ -349,7 +349,7 @@ impl ReminderStore {
     pub fn delete(&mut self, id: &str) -> Result<(), String> {
         let items: Vec<Reminder> = self.items.iter().filter(|r| r.id != id).cloned().collect();
         if items.len() == self.items.len() {
-            return Err("Không tìm thấy nhắc nhở".into());
+            return Err("Không tìm thấy lịch hẹn".into());
         }
         self.commit(items)
     }

@@ -37,7 +37,7 @@ export const bloc: ThemeDefinition = {
   radius: { sm: "2px", md: "4px", lg: "4px" },
   shadow: "0 0 0 1px var(--widget-ring), 0 3px 6px rgb(60 35 15 / 0.45)",
   header: "band",
-  marks: { selected: "pencil", today: "underline", good: "flower", bad: "slash", reminder: "flag" },
+  marks: { selected: "pencil", today: "underline", good: "flower", bad: "slash", reminder: "flag", check: "tick", add: "stamp", section: "tab" },
   overlay: { texture: grain, watermark: { image: folk, ink: "#2a4b6c", opacity: 0.07 } },
   rule: { color: "var(--color-band)" },
   sheet: "bloc",

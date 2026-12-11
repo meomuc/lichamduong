@@ -20,7 +20,7 @@ export function dayStyle(day: CalendarDay, isSelected: boolean, isToday: boolean
       `âm lịch ${lunar.day} tháng ${lunar.month}${lunar.leap ? " nhuận" : ""}`,
       day.holiday,
       bad && `ngày ${bad}`,
-      day.hasReminder ? "có nhắc nhở" : null,
+      day.hasReminder ? "có lịch hẹn" : null,
     ]
       .filter(Boolean)
       .join(", "),

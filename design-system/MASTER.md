@@ -47,6 +47,13 @@ Theme khai tên hình trong `ThemeDefinition.marks`; hình vẽ ở `src/shared/
 | Ngày tốt | sao | hoa 4 cánh | hoa mai 5 cánh | hình thoi |
 | Ngày xấu | ✕ | gạch chéo bút | nét mực | hào âm |
 | Lịch hẹn | chấm | cờ | giọt mực | hạt vàng |
+| Ô tích | vuông bo | ô in, tích bút đỏ | khoanh mực hở | hình thoi vàng |
+| Nút thêm | viền `accent` | con dấu đỏ đặc | ấn son viền trong | viền đôi vàng |
+| Dấu mục / thu gọn | mũi tên | thẻ đánh dấu đỏ | ấn son nhỏ | quẻ ba hào |
+
+- "Nên làm / Nên tránh" dùng dấu ngày tốt và ngày xấu của theme.
+- Tiêu đề đầu widget, tab chế độ xem và tiêu đề mục: phông serif của theme, đậm.
+- Tên widget thống nhất: "Lịch tổng quan", "Tờ lịch", "Lịch hẹn", "Đồng hồ".
 
 ## Xem ngày theo tuổi
 

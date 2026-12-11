@@ -36,7 +36,7 @@ export const inkwash: ThemeDefinition = {
   radius: { sm: "2px", md: "4px", lg: "8px" },
   shadow: "0 0 0 1px var(--widget-ring), 0 2px 8px rgb(28 28 28 / 0.28)",
   header: "plain",
-  marks: { selected: "brush", today: "dot", good: "plum", bad: "stroke", reminder: "drop" },
+  marks: { selected: "brush", today: "dot", good: "plum", bad: "stroke", reminder: "drop", check: "brush", add: "seal", section: "seal" },
   overlay: { texture: fiber, watermark: { image: mountains, ink: "#595959", opacity: 0.07, position: "bottom center", size: "100% auto" } },
   rule: { color: "#8d877a", image: brush },
   seal: true,

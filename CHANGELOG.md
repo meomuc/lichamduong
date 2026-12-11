@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Added
+- Lịch hẹn và Tờ lịch đồng bộ với theme: ô tích, nút thêm, tiêu đề mục, dấu thu gọn và biểu tượng "Nên làm / Nên tránh". Widget "Nhắc nhở" đổi tên thành "Lịch hẹn" ở khay và Cài đặt.
 - Mỗi theme có bộ ký hiệu riêng trên lịch: vòng ngày đang chọn, dấu hôm nay, ngày tốt, ngày xấu và dấu có lịch hẹn. Dấu lịch hẹn chuyển xuống góc dưới phải ô ngày.
 - Mặt đồng hồ "Theo theme" (mặc định cho bản cài mới): đổi theme thì đồng hồ đổi theo. Số giờ mỗi mặt một kiểu chữ riêng. Ai đã dùng bản trước chọn "Theo theme" ở nút bánh răng.
 - Đồng hồ ẩn được bảng thông tin phong thủy: mặc định chỉ còn mặt tròn, bật lại bằng công tắc "Thông tin phong thủy" ở nút bánh răng hoặc trong Cài đặt. Đồng hồ cũng không còn bị kéo giãn nhầm ở mép cửa sổ.

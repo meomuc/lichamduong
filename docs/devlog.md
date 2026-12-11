@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 10:50] - Task: Lịch hẹn và Tờ lịch theo theme, ticket 5 (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src/shared`, `src/reminder`, `src/tearoff`
+  - File tạo/sửa: `FoldSummary.tsx` — dấu thu gọn theo theme; `marks.tsx` — `SectionShape`; `themes/*.ts` — `check`, `add`, `section`; `styles.css` — kiểu ô tích và nút thêm
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** ô tích và nút thêm là lớp CSS đặt theo tên hình của theme, không rẽ nhánh theo tên theme.
+* **3. Kiểm chứng:** vitest 123 passed; cargo test 124 passed; `npm run e2e`: 4 theme đúng ô tích và tiêu đề, không tràn ở chữ 130%, 0 FAIL; đã xem ảnh 4 theme
+* **4. Rủi ro / cần review:** khoanh mực của ô tích Thủy Mặc nhìn giống chữ "C" khi chưa tích.
+
 ### [11/12/2026 - 10:45] - Task: Bộ ký hiệu theo theme, ticket 4 (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src/shared`, `src/calendar`, `src/tearoff`

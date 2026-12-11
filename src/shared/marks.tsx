@@ -3,7 +3,7 @@
  * thành phần lấy tên từ theme đang dùng rồi vẽ, không cần biết đó là theme nào.
  * Mỗi theme dùng hình khác nhau, không chỉ khác màu.
  */
-import { Diamond, Droplet, Flag, Star, X } from "lucide-react";
+import { ChevronRight, Diamond, Droplet, Flag, Star, X } from "lucide-react";
 import type { MarkSet } from "./themes";
 
 type Mark = { size?: number; className?: string };
@@ -105,6 +105,26 @@ export function BadShape({ shape, size = 9, className }: Mark & { shape: MarkSet
       {shape === "slash" && <path d="M3 21C8 17 13 10 21 3" fill="none" stroke="currentColor" strokeWidth={4.5} strokeLinecap="round" />}
       {shape === "stroke" && <path d="M2 4C10 6 18 13 22 22C14 18 6 12 2 4Z" fill="currentColor" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round" />}
       {shape === "yao" && <path d="M2 9H10V15H2ZM14 9H22V15H14Z" fill="currentColor" />}
+    </svg>
+  );
+}
+
+/**
+ * Dấu trước tiêu đề mục. `isFold`: mục gập được, dấu xoay khi mở (xem `.fold` trong styles.css).
+ * Tiêu đề không gập được thì bỏ mũi tên của theme mặc định.
+ */
+export function SectionShape({ shape, isFold }: { shape: MarkSet["section"]; isFold: boolean }) {
+  if (shape === "chevron") return isFold ? <ChevronRight size={14} className="fold shrink-0 text-muted" aria-hidden /> : null;
+  return (
+    <svg width={12} height={12} viewBox="0 0 12 12" className={`fold fold-${shape} shrink-0 ${shape === "trigram" ? "text-gold" : "text-red"}`} aria-hidden>
+      {shape === "tab" && <path d="M2 1H10V11L6 8L2 11Z" fill="currentColor" />}
+      {shape === "seal" && (
+        <>
+          <rect x="1.5" y="1.5" width="9" height="9" rx="1" fill="currentColor" />
+          <rect x="3.5" y="3.5" width="5" height="5" fill="none" stroke="var(--color-paper)" strokeWidth="0.8" />
+        </>
+      )}
+      {shape === "trigram" && <path d="M1 1.5H11V3H1ZM1 5.25H5V6.75H1ZM7 5.25H11V6.75H7ZM1 9H11V10.5H1Z" fill="currentColor" />}
     </svg>
   );
 }

@@ -1,14 +1,14 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import { BadShape, GoodShape, ReminderShape, RingShape, TodayShape } from "./marks";
+import { BadShape, GoodShape, ReminderShape, RingShape, SectionShape, TodayShape } from "./marks";
 import { THEMES } from "./themes";
 
 const sets = Object.values(THEMES).map((theme) => theme.marks);
 const draw = renderToStaticMarkup;
 
 describe("theme mark sets", () => {
-  test.each(["selected", "today", "good", "bad", "reminder"] as const)("every theme has its own %s mark", (slot) => {
+  test.each(["selected", "today", "good", "bad", "reminder", "check", "add", "section"] as const)("every theme has its own %s mark", (slot) => {
     expect(new Set(sets.map((marks) => marks[slot])).size).toBe(sets.length);
   });
 
@@ -20,6 +20,14 @@ describe("theme mark sets", () => {
     unique(sets.map((m) => draw(createElement(GoodShape, { shape: m.good, isTop: true }))));
     unique(sets.map((m) => draw(createElement(BadShape, { shape: m.bad }))));
     unique(sets.map((m) => draw(createElement(ReminderShape, { shape: m.reminder }))));
+  });
+
+  test("section headings carry the theme's mark, folding or not", () => {
+    const folding = sets.map((m) => draw(createElement(SectionShape, { shape: m.section, isFold: true })).replace(/class="[^"]*"/g, ""));
+    expect(new Set(folding).size).toBe(sets.length);
+    // Mặc định không thêm gì trước tiêu đề không gập được.
+    expect(draw(createElement(SectionShape, { shape: "chevron", isFold: false }))).toBe("");
+    expect(draw(createElement(SectionShape, { shape: "seal", isFold: false }))).toContain("<svg");
   });
 
   test("the best days are filled and the other good days outlined", () => {

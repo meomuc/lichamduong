@@ -2,6 +2,7 @@ import { RotateCw } from "lucide-react";
 import { useState } from "react";
 import { parts } from "../shared/dates";
 import { ErrorNote } from "../shared/ErrorNote";
+import { FoldSummary } from "../shared/FoldSummary";
 import { monthKey } from "../shared/goodDays";
 import { useGoodDays } from "../shared/useGoodDays";
 import { useSelection } from "../shared/useSelection";
@@ -68,9 +69,9 @@ export function App() {
               saveOpen(localStorage, open);
             }}
           >
-            <summary className="mb-1 pr-8 font-serif text-title font-bold">
+            <FoldSummary className="mb-1 pr-8 font-serif text-title font-bold">
               <h2 className="m-0 inline text-title">Phong thủy</h2>
-            </summary>
+            </FoldSummary>
 
             {selectionError && <ErrorNote message={selectionError} />}
             {error && (

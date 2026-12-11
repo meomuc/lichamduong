@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { parts } from "../shared/dates";
 import { ErrorNote } from "../shared/ErrorNote";
+import { FoldSummary } from "../shared/FoldSummary";
 import type { GoodDay } from "../shared/goodDays";
 import { GoodDayList } from "./GoodDayList";
 import { readOpen, saveOpen } from "./openState";
@@ -30,11 +31,11 @@ export function BestDays({ date, today, days, state, error, onRetry, onSelect }:
           saveOpen(localStorage, open, "bestDays");
         }}
       >
-        <summary className="mb-1 font-serif text-title font-bold">
+        <FoldSummary className="mb-1 font-serif text-title font-bold">
           <h3 className="m-0 inline text-title">
             Ngày tốt nhất tháng {month}/{year}
           </h3>
-        </summary>
+        </FoldSummary>
         {state === "error" && <ErrorNote message={error} onRetry={onRetry} />}
         {state === "loading" && !days.length && <div className="skeleton h-24" aria-label="Đang tải ngày tốt" />}
         <GoodDayList days={days} selected={date} today={today} onSelect={onSelect} />

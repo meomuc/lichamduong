@@ -11,7 +11,7 @@ import type { Patch } from "./latest";
 export const WIDGET_NAMES: { value: WidgetKey; label: string }[] = [
   { value: "calendar", label: "Lịch tổng quan" },
   { value: "tearoff", label: "Tờ lịch" },
-  { value: "reminder", label: "Nhắc nhở" },
+  { value: "reminder", label: "Lịch hẹn" },
   { value: "clock", label: "Đồng hồ" },
 ];
 

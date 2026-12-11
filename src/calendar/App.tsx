@@ -125,7 +125,7 @@ export function App() {
               type="button"
               role="tab"
               aria-selected={mode === m.id}
-              className={`h-6 rounded-md px-3 font-semibold ${mode === m.id ? "bg-accent text-on-accent" : "text-muted hover:bg-line hover:text-ink"}`}
+              className={`h-6 rounded-md px-3 font-serif font-bold ${mode === m.id ? "bg-accent text-on-accent" : "text-muted hover:bg-line hover:text-ink"}`}
               onClick={() => setMode(m.id)}
             >
               {m.label}

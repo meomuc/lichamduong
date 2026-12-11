@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { Settings } from "lucide-react";
+import { FoldSummary } from "../shared/FoldSummary";
 import { BadShape } from "../shared/marks";
 import { useSkin } from "../shared/useSkin";
 import { useState } from "react";
@@ -85,9 +86,9 @@ export function AgeDays({ date, today, onSelect }: ListProps) {
           saveOpen(localStorage, open, "age");
         }}
       >
-        <summary className="mb-1 font-serif text-title font-bold">
+        <FoldSummary className="mb-1 font-serif text-title font-bold">
           <h2 className="m-0 inline text-title">Xem ngày theo tuổi</h2>
-        </summary>
+        </FoldSummary>
         {status === "unset" && (
           <div className="flex flex-col items-start gap-2">
             <p className="m-0 text-muted">Nhập ngày sinh để xem ngày tốt, xấu hợp với tuổi bạn.</p>

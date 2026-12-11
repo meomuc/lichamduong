@@ -14,7 +14,7 @@ use tauri_plugin_autostart::ManagerExt;
 const ID: &str = "main";
 const APP_NAME: &str = "Lịch Âm Dương";
 /// Tên widget trong menu, cùng thứ tự với `WIDGET_KEYS`.
-const NAMES: [&str; WIDGET_KEYS.len()] = ["Lịch tổng quan", "Tờ lịch", "Nhắc nhở", "Đồng hồ"];
+const NAMES: [&str; WIDGET_KEYS.len()] = ["Lịch tổng quan", "Tờ lịch", "Lịch hẹn", "Đồng hồ"];
 const TITLE_CHARS: usize = 40;
 const TODAY_SHOWN: usize = 10;
 

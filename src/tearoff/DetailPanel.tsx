@@ -1,6 +1,8 @@
-import { Check, X } from "lucide-react";
 import type { ReactNode } from "react";
+import { FoldSummary } from "../shared/FoldSummary";
+import { BadShape, GoodShape } from "../shared/marks";
 import type { DayDetail, Star } from "../shared/types";
+import { useSkin } from "../shared/useSkin";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -12,11 +14,12 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function ActivityList({ title, items, isGood }: { title: string; items: string[]; isGood: boolean }) {
-  const Icon = isGood ? Check : X;
+  const marks = useSkin().marks;
   return (
     <div>
-      <h3 className={`m-0 flex items-center gap-1 text-body font-bold ${isGood ? "text-green" : "text-red"}`}>
-        <Icon size={14} aria-hidden /> {title}
+      <h3 className={`m-0 flex items-center gap-1.5 font-serif text-body font-bold ${isGood ? "text-green" : "text-red"}`}>
+        {/* Cùng dấu với ngày tốt, ngày xấu trên lịch. */}
+        {isGood ? <GoodShape shape={marks.good} isTop size={12} /> : <BadShape shape={marks.bad} size={12} />} {title}
       </h3>
       <p className="m-0 text-meta">{items.length ? items.join(" · ") : "Không có"}</p>
     </div>
@@ -70,7 +73,7 @@ export function DetailPanel({ detail }: { detail: DayDetail }) {
         </Row>
       </dl>
       <details>
-        <summary className="font-semibold">Điểm từng việc (thang 5)</summary>
+        <FoldSummary className="font-semibold">Điểm từng việc (thang 5)</FoldSummary>
         <ul className="m-0 list-none p-0 text-meta">
           {detail.activities.map((a) => (
             <li key={a.name} className="flex justify-between gap-2 border-t border-line py-0.5">
@@ -81,7 +84,7 @@ export function DetailPanel({ detail }: { detail: DayDetail }) {
         </ul>
       </details>
       <details>
-        <summary className="font-semibold">Sao tốt / sao xấu</summary>
+        <FoldSummary className="font-semibold">Sao tốt / sao xấu</FoldSummary>
         <Stars title="Sao tốt" stars={detail.goodStars} color="text-green" />
         <Stars title="Sao xấu" stars={detail.badStars} color="text-red" />
       </details>

@@ -58,6 +58,12 @@ export type MarkSet = {
   good: "star" | "flower" | "plum" | "diamond";
   bad: "cross" | "slash" | "stroke" | "yao";
   reminder: "dot" | "flag" | "drop" | "bead";
+  /** Ô tích hoàn thành lịch hẹn. */
+  check: "square" | "tick" | "brush" | "diamond";
+  /** Nút thêm lịch hẹn. */
+  add: "outline" | "stamp" | "seal" | "double";
+  /** Dấu trước tiêu đề mục, kiêm dấu thu gọn. */
+  section: "chevron" | "tab" | "seal" | "trigram";
 };
 
 export type ThemeDefinition = {

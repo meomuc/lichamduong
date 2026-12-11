@@ -80,7 +80,7 @@ async function reminders(w) {
   check("danh sách ghi các mức đã chọn", await waitText(reminder, "đúng giờ, 30 phút, 1 ngày"));
   await sleep(600);
   const s = await state(w);
-  check("chấm nhắc nhở hiện trên lịch", s.calendar?.includes("có nhắc nhở"), s.calendar);
+  check("dấu lịch hẹn hiện trên lịch", s.calendar?.includes("có lịch hẹn"), s.calendar);
   await click(reminder, `button[aria-label="Sửa: ${title}"]`);
   await sleep(200);
   const checked = await reminder.evaluate(`[...document.querySelectorAll('form fieldset label')].filter(l => l.querySelector('input[type="checkbox"]:checked')).map(l => l.textContent).join("|")`);
@@ -237,6 +237,30 @@ async function sizes(clock) {
   await clock.evaluate(`document.documentElement.style.background = ''`);
 }
 
+/** Lịch hẹn và Tờ lịch ở bốn theme, chữ 130%. */
+async function themedSections({ reminder, tearoff }, now) {
+  const marks = { modern: ["square", "chevron"], bloc: ["tick", "tab"], inkwash: ["brush", "seal"], taoist: ["diamond", "trigram"] };
+  const title = `Giỗ ông nội ${Date.now()}`;
+  await reminder.invoke("add_reminder", { input: { title, date: now.today, time: "23:55", repeat: "lunarYearly", note: "Mua hoa", warnings: [0, 1440] } });
+  await reminder.invoke("update_config", { patch: { widgets: { reminder: { fontScale: 130 }, tearoff: { fontScale: 130 } } } });
+  await tearoff.evaluate(`[...document.querySelectorAll('summary')].slice(0, 1).forEach(s => s.parentElement.open || s.click())`);
+  for (const [skin, [box, section]] of Object.entries(marks)) {
+    await reminder.invoke("update_config", { patch: { appearance: { skin } } });
+    await sleep(1200);
+    const look = await reminder.evaluate(`[document.querySelector('input[type="checkbox"].check')?.className ?? '', document.querySelectorAll('h2 .fold-${section}').length]`);
+    // Theme mặc định không đặt dấu trước tiêu đề tĩnh.
+    check(`theme ${skin}: ô tích và tiêu đề theo theme`, look[0].includes(`check-${box}`) && (section === "chevron" ? look[1] === 0 : look[1] >= 1), JSON.stringify(look));
+    for (const [name, page] of [["reminder", reminder], ["tearoff", tearoff]]) {
+      const over = await page.evaluate(`document.querySelector('main').scrollWidth - document.querySelector('main').clientWidth`);
+      check(`theme ${skin}: ${name} chữ 130% không tràn ngang`, over <= 0, String(over));
+      await page.shot(`themed-${name}-${skin}.png`);
+    }
+  }
+  const agenda = await reminder.invoke("get_agenda");
+  for (const item of agenda.today) if (item.title === title) await reminder.invoke("delete_reminder", { id: item.id });
+  await reminder.invoke("update_config", { patch: { appearance: { skin: "modern" }, widgets: { reminder: { fontScale: 100 }, tearoff: { fontScale: 100 } } } });
+}
+
 export default async function (w) {
   const now = calendarNow();
   await goodDays(w, now);
@@ -246,4 +270,5 @@ export default async function (w) {
   await quickSettings(w.clock);
   await faces(w.clock);
   await sizes(w.clock);
+  await themedSections(w, now);
 }

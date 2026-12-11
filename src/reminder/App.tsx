@@ -3,6 +3,8 @@ import { Bell, Check, Moon, Pencil, Plus, Sun, Trash2, Undo2, X } from "lucide-r
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatDate, weekdayName } from "../shared/dates";
 import { ErrorNote } from "../shared/ErrorNote";
+import { SectionShape } from "../shared/marks";
+import { useSkin } from "../shared/useSkin";
 import type { Agenda, ReminderItem } from "../shared/types";
 import { useRemindersVersion, useSelection, useTauriEvent } from "../shared/useSelection";
 import { WidgetFrame } from "../shared/WidgetFrame";
@@ -48,6 +50,7 @@ type ItemProps = {
 
 function ReminderRow({ item, today, onEdit, onError }: ItemProps) {
   const [isConfirming, setConfirming] = useState(false);
+  const marks = useSkin().marks;
   const call = (command: string, args: Record<string, unknown>) => {
     invoke(command, args).then(
       () => onError(""),
@@ -63,7 +66,7 @@ function ReminderRow({ item, today, onEdit, onError }: ItemProps) {
       <label className="-mx-1 flex size-6 shrink-0 cursor-pointer items-center justify-center">
         <input
           type="checkbox"
-          className="size-4 cursor-pointer accent-accent"
+          className={`check check-${marks.check}`}
           checked={item.done}
           aria-label={`Đánh dấu hoàn thành: ${item.title}`}
           onChange={(e) => call("set_reminder_done", { id: item.id, date: item.occurs, done: e.target.checked })}
@@ -94,7 +97,7 @@ function ReminderRow({ item, today, onEdit, onError }: ItemProps) {
         {item.note && <p className="m-0 text-meta break-words whitespace-pre-wrap text-muted">{item.note}</p>}
         {isConfirming && (
           <div className="mt-1 flex items-center gap-2">
-            <span className="text-meta text-red">{item.repeat === "none" ? "Xóa nhắc nhở này?" : "Xóa cả chuỗi lặp?"}</span>
+            <span className="text-meta text-red">{item.repeat === "none" ? "Xóa lịch hẹn này?" : "Xóa cả chuỗi lặp?"}</span>
             <button type="button" className="btn btn-sm border-red text-red" aria-label="Xóa" title="Xóa" onClick={() => call("delete_reminder", { id: item.id })}>
               <Trash2 size={14} aria-hidden />
             </button>
@@ -128,11 +131,13 @@ function Section({ title, items, empty, today, onEdit, onError }: SectionProps) 
   // Chỉ danh sách sắp tới mới dài vô hạn nên mới gập.
   const shown = today && !isAll ? items.slice(0, UPCOMING_SHOWN) : items;
   const hidden = items.length - shown.length;
+  const marks = useSkin().marks;
   return (
     <section className="pt-2">
-      <h2 className="ruled-below m-0 flex items-baseline gap-2 text-body font-semibold">
+      <h2 className="ruled-below m-0 flex items-center gap-1.5 font-serif text-title font-bold">
+        <SectionShape shape={marks.section} isFold={false} />
         {title}
-        {items.length > 0 && <span className="text-meta font-normal text-muted tabular-nums">{items.length}</span>}
+        {items.length > 0 && <span className="font-sans text-meta font-normal text-muted tabular-nums">{items.length}</span>}
       </h2>
       {items.length === 0 ? (
         <p className="m-0 py-2 text-muted">{empty}</p>
@@ -199,6 +204,7 @@ export function App() {
   };
 
   const info = selection?.info;
+  const marks = useSkin().marks;
   // Ghi chú chỉ mở ra khi đã bắt đầu nhập, để danh sách có thêm chỗ.
   const showNote = draft.editing !== null || draft.title !== "" || draft.note !== "";
 
@@ -238,9 +244,9 @@ export function App() {
           )}
           <button
             type="submit"
-            className="btn w-10 shrink-0 border-accent bg-transparent px-0 text-accent hover:bg-surface active:bg-line"
+            className={`btn add-${marks.add} w-10 shrink-0 px-0`}
             aria-label={draft.editing ? "Lưu" : "Thêm"}
-            title={draft.editing ? "Lưu thay đổi" : "Thêm nhắc nhở"}
+            title={draft.editing ? "Lưu thay đổi" : "Thêm lịch hẹn"}
             disabled={!date || isSaving}
           >
             {draft.editing ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
