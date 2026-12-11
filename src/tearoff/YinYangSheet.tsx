@@ -23,7 +23,7 @@ function Wheel({ dayCanChi }: { dayCanChi: string }) {
       </g>
       {BAGUA_RINGS.later.map((number, index) => (
         <g key={number} transform={`rotate(${index * 45} ${CENTER} ${CENTER})`}>
-          <Yao lines={trigramLines(number)} cx={CENTER} y={CENTER - 63} width={24} height={4} gap={3} fill="var(--color-ink)" />
+          <Yao lines={trigramLines(number)} cx={CENTER} y={CENTER - 63} width={24} height={4} gap={3} split={4} fill="var(--color-ink)" />
         </g>
       ))}
       <Taiji cx={CENTER} cy={CENTER} r={42} rim="var(--color-edge)" />

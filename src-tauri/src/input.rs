@@ -76,12 +76,14 @@ fn watch_sleep(app: &AppHandle, tick: u32, sleeping: &mut bool) {
         win32::foreground_cover(),
         rect,
     );
-    if next != *sleeping || (next && tick.is_multiple_of(SLEEP_REPEAT)) {
-        if let Err(e) = app.emit_to(behavior::label("clock"), "asleep", next) {
-            eprintln!("asleep: {e}");
-        }
+    if next == *sleeping && !(next && tick.is_multiple_of(SLEEP_REPEAT)) {
+        return;
     }
-    *sleeping = next;
+    // Gửi lỗi thì giữ trạng thái cũ để lượt sau gửi lại.
+    match app.emit_to(behavior::label("clock"), "asleep", next) {
+        Ok(()) => *sleeping = next,
+        Err(e) => eprintln!("asleep: {e}"),
+    }
 }
 
 fn read(app: &AppHandle, window: &WebviewWindow, widget: &Widget) -> tauri::Result<Pointer> {
@@ -140,7 +142,8 @@ pub fn start(app: AppHandle) {
             std::thread::sleep(TICK);
             update(&app, &mut seen);
             tick = tick.wrapping_add(1);
-            if tick.is_multiple_of(SLEEP_CHECK) {
+            // Đang ngủ thì xem mỗi nhịp, để đồng hồ hiện ra là đúng giờ ngay.
+            if sleeping || tick.is_multiple_of(SLEEP_CHECK) {
                 watch_sleep(&app, tick, &mut sleeping);
             }
             behavior::settle(&app);

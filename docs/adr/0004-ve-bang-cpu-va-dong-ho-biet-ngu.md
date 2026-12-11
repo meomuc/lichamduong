@@ -23,5 +23,5 @@ Không GPU còn bớt khoảng 85 MB bộ nhớ riêng.
 
 ## Hệ quả
 - `--disable-gpu` chỉ có lợi khi lớp chuyển động nhỏ. Thêm hoạt ảnh phủ rộng (cả mặt đồng hồ, cả widget) sẽ đắt hơn so với có GPU: đo lại trước khi thêm.
-- "Bị che" chỉ xét cửa sổ đang làm việc. Bị che bởi cửa sổ khác thì đồng hồ vẫn chạy. Lớp phủ trong suốt và desktop không tính là che.
+- "Bị che" chỉ xét cửa sổ đang làm việc. Bị che bởi cửa sổ khác thì đồng hồ vẫn chạy. Desktop và cửa sổ phủ kiểu layered hoặc bấm xuyên không tính là che. Cửa sổ trong suốt kiểu khác (DirectComposition) vẫn bị tính là che, nên đồng hồ có thể đứng khi còn nhìn thấy.
 - Đo lại khi đổi cách vẽ đồng hồ.

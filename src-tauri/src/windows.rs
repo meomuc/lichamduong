@@ -3,7 +3,6 @@
 use crate::win32;
 use tauri::{AppHandle, WebviewWindow, WebviewWindowBuilder};
 
-/// Chặn menu Alt của một cửa sổ (xem `win32::block_alt_menu`).
 /// Biến mà WebView2 đọc để thêm tham số cho trình duyệt, áp cho mọi cửa sổ.
 const BROWSER_ARGUMENTS: &str = "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS";
 const SOFTWARE_RENDERING: &str = "--disable-gpu";
@@ -23,6 +22,7 @@ pub fn use_software_rendering() {
     std::env::set_var(BROWSER_ARGUMENTS, browser_arguments(existing.as_deref()));
 }
 
+/// Chặn menu Alt của một cửa sổ (xem `win32::block_alt_menu`).
 pub fn block_alt_menu(window: &WebviewWindow) -> tauri::Result<()> {
     let target = window.clone();
     window.run_on_main_thread(move || {
