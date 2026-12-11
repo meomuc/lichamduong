@@ -1,10 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
-import { AlarmClockOff, BellRing, Clock } from "lucide-react";
+import { AlarmClockOff, Clock } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { formatDate, weekdayName } from "../shared/dates";
+import { BellGlyph } from "../shared/glyphs";
 import { applyTheme } from "../shared/theme";
 import type { ConfigView } from "../shared/types";
 import { useTauriEvent } from "../shared/useSelection";
+import { useSkin } from "../shared/useSkin";
 
 type AlarmItem = { id: string; date: string; offset: number; lead: string; title: string; time: string; note: string; lunarDay: number; lunarMonth: number; lunarLeap: boolean };
 
@@ -72,6 +74,7 @@ function Several({ items, locked }: { items: AlarmItem[]; locked: boolean }) {
 
 export function App() {
   const items = useAlarm();
+  const { glyphs } = useSkin();
   const isPrimary = new URLSearchParams(location.search).get("primary") === "1";
   // Mỗi lịch mới hiện đều khóa nút lại một nhịp.
   const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
@@ -101,7 +104,7 @@ export function App() {
     <div className="flex h-full items-center justify-center bg-[rgb(8_12_24/0.72)] p-4" onContextMenu={(e) => e.preventDefault()}>
       <div role="alertdialog" aria-modal="true" aria-labelledby="alarm-title" className="alarm-card w-full max-w-md rounded-lg bg-paper p-6 shadow-widget">
         <p className="m-0 mb-2 flex items-center justify-center gap-2 font-semibold text-muted">
-          <BellRing size={16} aria-hidden /> {items.every((item) => item.lead) ? "Sắp đến giờ" : "Đến giờ nhắc"}
+          <BellGlyph set={glyphs} size={16} ringing /> {items.every((item) => item.lead) ? "Sắp đến giờ" : "Đến giờ nhắc"}
         </p>
         {!isPrimary ? (
           <p id="alarm-title" className="m-0 text-center">

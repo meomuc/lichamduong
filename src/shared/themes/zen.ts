@@ -86,4 +86,5 @@ export const zen: ThemeDefinition = {
   overlay: art("#a8945c", 0.06),
   rule: { color: "#ded8c9" },
   sheet: "zen",
+  glyphs: "zen",
 };

@@ -1,9 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
-import { Bell, Check, Moon, Pencil, Plus, Sun, Trash2, Undo2, X, Repeat } from "lucide-react";
+import { Check, Moon, Pencil, Plus, Sun, Trash2, Undo2, X, Repeat } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatDate, weekdayName } from "../shared/dates";
 import { ErrorNote } from "../shared/ErrorNote";
 import { SectionShape } from "../shared/marks";
+import { BellGlyph } from "../shared/glyphs";
 import { useSkin } from "../shared/useSkin";
 import type { Agenda, ReminderItem } from "../shared/types";
 import { useRemindersVersion, useSelection, useTauriEvent } from "../shared/useSelection";
@@ -50,7 +51,7 @@ type ItemProps = {
 
 function ReminderRow({ item, today, onEdit, onError }: ItemProps) {
   const [isConfirming, setConfirming] = useState(false);
-  const marks = useSkin().marks;
+  const { marks, glyphs } = useSkin();
   const call = (command: string, args: Record<string, unknown>) => {
     invoke(command, args).then(
       () => onError(""),
@@ -86,7 +87,7 @@ function ReminderRow({ item, today, onEdit, onError }: ItemProps) {
         </p>
         {warnings && (
           <p className="m-0 flex items-center gap-1 text-meta text-muted">
-            <Bell size={11} className="shrink-0" aria-hidden />
+            <BellGlyph set={glyphs} size={11} className="shrink-0" />
             <span className="sr-only">Báo trước: </span>
             {warnings}
           </p>

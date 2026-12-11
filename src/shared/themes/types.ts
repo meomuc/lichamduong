@@ -71,6 +71,8 @@ export type MarkSet = {
 
 export type ThemeDefinition = {
   marks: MarkSet;
+  /** Bộ biểu tượng riêng cho chuông và nút cài đặt; bỏ trống thì dùng Lucide. */
+  glyphs?: "zen";
   id: SkinId;
   name: string;
   description: string;

@@ -1,5 +1,6 @@
-import { Settings2, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
+import { SettingsGlyph } from "../shared/glyphs";
 import type { ClockSettings } from "../shared/types";
 import { useSkin } from "../shared/useSkin";
 import { ClockFrame } from "./ClockFrame";
@@ -31,7 +32,7 @@ export function App() {
   const { info, error, reload } = useClockInfo(now);
   const [isOpen, setOpen] = useState(false);
   const gear = useRef<HTMLButtonElement>(null);
-  const skin = useSkin().id;
+  const { id: skin, glyphs } = useSkin();
 
   const close = () => {
     setOpen(false);
@@ -58,7 +59,7 @@ export function App() {
               onClick={() => (isOpen ? close() : setOpen(true))}
               className={`absolute top-0 right-0 flex size-7 items-center justify-center rounded-full border border-(--clock-rim) bg-(--clock-dial) text-(--clock-ink) group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-(--clock-accent) ${isOpen ? "opacity-100" : "opacity-0"}`}
             >
-              {isOpen ? <X size={14} aria-hidden /> : <Settings2 size={14} aria-hidden />}
+              {isOpen ? <X size={14} aria-hidden /> : <SettingsGlyph set={glyphs} size={14} />}
             </button>
             {isOpen && <QuickDrawer settings={clock} opacity={widget?.opacity ?? 100} onClose={close} />}
             {!isOpen && clock.showInfo && (
