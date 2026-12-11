@@ -15,11 +15,12 @@ import { ClassicSheet } from "./ClassicSheet";
 import { TaoistSheet } from "./TaoistSheet";
 import { VajraSheet } from "./VajraSheet";
 import { YinYangSheet } from "./YinYangSheet";
+import { ZenSheet } from "./ZenSheet";
 import { DetailPanel } from "./DetailPanel";
 import { readOpen, saveOpen } from "./openState";
 import { useDayDetail } from "./useDayDetail";
 
-const SHEETS = { classic: ClassicSheet, bloc: BlocSheet, taoist: TaoistSheet, vajrayana: VajraSheet, yinyang: YinYangSheet };
+const SHEETS = { classic: ClassicSheet, bloc: BlocSheet, taoist: TaoistSheet, vajrayana: VajraSheet, yinyang: YinYangSheet, zen: ZenSheet };
 
 export function App() {
   const skin = useSkin();

@@ -96,5 +96,5 @@ export type ThemeDefinition = {
   /** Đóng ấn cho ngày Rằm, Mùng 1 và ngày bắt đầu tiết khí. */
   seal?: boolean;
   /** Bố cục tờ lịch ngày. */
-  sheet: "classic" | "bloc" | "taoist" | "vajrayana" | "yinyang";
+  sheet: "classic" | "bloc" | "taoist" | "vajrayana" | "yinyang" | "zen";
 };
