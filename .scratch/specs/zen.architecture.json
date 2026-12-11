@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Theme Thiền: khai báo, thư viện nét đơn, mặt Pháp luân",
+    "output": ".scratch/specs/zen-architecture.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "menus", "type": "frontend", "label": "Cài đặt, menu", "sublabel": "chọn Thiền", "pos": [40, 60], "size": [170, 60] },
+    { "id": "config", "type": "backend", "label": "config.rs", "sublabel": "nhận zen, dharma", "pos": [370, 60], "size": [170, 60] },
+    { "id": "file", "type": "database", "label": "settings.json", "sublabel": "vẻ theo theme", "pos": [700, 60], "size": [170, 60] },
+    { "id": "zen", "type": "frontend", "label": "themes/zen.ts", "sublabel": "màu, chữ, dấu", "pos": [40, 240], "size": [170, 60] },
+    { "id": "engine", "type": "frontend", "label": "Theme Engine", "sublabel": "ép đủ tương phản", "pos": [370, 240], "size": [170, 60] },
+    { "id": "icons", "type": "frontend", "label": "zen/icons", "sublabel": "SVG nét đơn", "pos": [700, 240], "size": [170, 60] },
+    { "id": "widgets", "type": "frontend", "label": "Lịch, tờ, nhắc", "sublabel": "ZenSheet, dấu", "pos": [370, 420], "size": [170, 60] },
+    { "id": "clock", "type": "frontend", "label": "Mặt Pháp luân", "sublabel": "nhích mỗi giây", "pos": [700, 420], "size": [170, 60] }
+  ],
+  "connections": [
+    { "id": "menus-config", "from": "menus", "to": "config", "label": "đổi", "variant": "emphasis" },
+    { "id": "config-file", "from": "config", "to": "file", "label": "đọc, ghi" },
+    { "id": "config-engine", "from": "config", "to": "engine", "label": "chế độ, màu", "variant": "emphasis" },
+    { "id": "zen-engine", "from": "zen", "to": "engine", "label": "khai báo" },
+    { "id": "engine-widgets", "from": "engine", "to": "widgets", "label": "biến CSS", "variant": "emphasis" },
+    { "id": "icons-widgets", "from": "icons", "to": "widgets", "label": "dấu, họa tiết" },
+    { "id": "icons-clock", "from": "icons", "to": "clock", "label": "bánh xe" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Một nguồn", "items": ["Theme là khai báo dữ liệu", "Icon nhận size, màu, độ dày"] },
+    { "dot": "rose", "title": "Ràng buộc", "items": ["Không hoạt ảnh liên tục (ADR 0004)", "Chữ đạt WCAG AA mọi chế độ"] }
+  ]
+}
