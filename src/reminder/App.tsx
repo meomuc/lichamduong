@@ -6,10 +6,12 @@ import { ErrorNote } from "../shared/ErrorNote";
 import { SectionShape } from "../shared/marks";
 import { BellGlyph } from "../shared/glyphs";
 import { useSkin } from "../shared/useSkin";
-import type { Agenda, ReminderItem } from "../shared/types";
+import type { Agenda, ReminderItem, UpcomingObservance } from "../shared/types";
+import { useObservanceSettings } from "../shared/useObservanceSettings";
 import { useRemindersVersion, useSelection, useTauriEvent } from "../shared/useSelection";
 import { WidgetFrame } from "../shared/WidgetFrame";
 import { CYCLES, hasCalendarChoice, repeatParts, warningsFor, REPEAT_LABELS, draftAfterDateChange, draftFor, dueLabel, emptyDraft, normalizeTime, toInput, validateDraft, warningSummary, type Draft } from "./form";
+import { ObservanceList, ReminderTabs, tabsFor, type TabId } from "./Observances";
 import { RepeatPicker } from "./RepeatPicker";
 import { WarningPicker } from "./WarningPicker";
 
@@ -160,11 +162,39 @@ function Section({ title, items, empty, today, onEdit, onError }: SectionProps) 
   );
 }
 
+/** Ngày lễ sắp tới; tính lại khi sang ngày mới. */
+function useUpcoming(today: string) {
+  const [items, setItems] = useState<UpcomingObservance[] | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (!today) return;
+    invoke<UpcomingObservance[]>("get_observances").then(
+      (next) => {
+        setItems(next);
+        setError("");
+      },
+      (e) => setError(String(e)),
+    );
+  }, [today]);
+  return { items, error };
+}
+
+const TAB_KEY = "reminder-tab";
+
 export function App() {
-  const { selection, error: selectionError } = useSelection();
+  const { selection, error: selectionError, select } = useSelection();
   const date = selection?.info.date ?? "";
   const today = selection?.today ?? "";
   const { agenda, error, retry } = useAgenda(today);
+  const upcoming = useUpcoming(today);
+  const tabs = tabsFor(useObservanceSettings());
+  const [savedTab, setSavedTab] = useState(() => localStorage.getItem(TAB_KEY));
+  // Tab đã nhớ có thể vừa bị tắt trong Cài đặt.
+  const tab = tabs.find((t) => t.id === savedTab)?.id ?? "personal";
+  const openTab = (id: TabId) => {
+    localStorage.setItem(TAB_KEY, id);
+    setSavedTab(id);
+  };
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [formError, setFormError] = useState("");
   const [isSaving, setSaving] = useState(false);
@@ -180,10 +210,18 @@ export function App() {
 
   // "Thêm nhắc nhở…" từ menu khay.
   const titleInput = useRef<HTMLInputElement>(null);
+  const [wantsNew, setWantsNew] = useState(false);
   useTauriEvent("new-appointment", () => {
     setDraft(emptyDraft);
-    titleInput.current?.focus();
+    openTab("personal");
+    setWantsNew(true);
   });
+  // Ô nhập chỉ có ở tab Cá nhân nên đợi tab mở xong mới đặt con trỏ.
+  useEffect(() => {
+    if (!wantsNew) return;
+    titleInput.current?.focus();
+    setWantsNew(false);
+  }, [wantsNew]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -213,71 +251,87 @@ export function App() {
 
   return (
     <WidgetFrame title="Nhắc nhở">
-      {info && (
-        <p className="m-0 shrink-0 px-3 pt-2 text-meta text-muted">
-          {draft.editing ? (
-            `Đang sửa nhắc nhở ngày ${formatDate(draft.editing.occurs)}`
-          ) : (
-            <>
-              Thêm cho <b className="text-ink">{weekdayName(info.date)}, {formatDate(info.date)}</b> · âm {info.lunar.day}/{info.lunar.month}
-              {info.lunar.leap ? " nhuận" : ""}
-            </>
-          )}
-        </p>
-      )}
-
-      <form className="ruled flex shrink-0 flex-col gap-2 border-b border-line px-3 pt-1 pb-3" onSubmit={submit} noValidate>
-        <div className="flex gap-2">
-          <input ref={titleInput} className="field min-w-0 flex-1" aria-label="Tiêu đề sự kiện" placeholder="Thêm nhắc nhở…" maxLength={120} value={draft.title} onChange={(e) => change({ title: e.target.value })} />
-          {draft.editing && (
-            <button type="button" className="btn w-8 shrink-0 px-0" aria-label="Hủy sửa" title="Hủy sửa" onClick={() => setDraft(emptyDraft)}>
-              <X size={16} aria-hidden />
-            </button>
-          )}
-          <button
-            type="submit"
-            className={`btn add-${marks.add} w-10 shrink-0 px-0`}
-            aria-label={draft.editing ? "Lưu" : "Thêm"}
-            title={draft.editing ? "Lưu thay đổi" : "Thêm nhắc nhở"}
-            disabled={!date || isSaving}
-          >
-            {draft.editing ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
-          </button>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <input
-            className="field w-16 shrink-0 tabular-nums"
-            aria-label="Giờ nhắc (HH:MM)"
-            placeholder="HH:MM"
-            maxLength={5}
-            value={draft.time}
-            onChange={(e) => change({ time: e.target.value })}
-            onBlur={() => change({ time: normalizeTime(draft.time) ?? draft.time })}
-          />
-          <RepeatPicker key={draft.editing?.id ?? "new"} value={draft.repeat} onChange={(repeat) => change({ repeat })} />
-        </div>
-        {showNote && (
+      {tabs.length > 1 && <ReminderTabs tabs={tabs} current={tab} onSelect={openTab} />}
+      <div id="reminder-panel" role={tabs.length > 1 ? "tabpanel" : undefined} aria-labelledby={tabs.length > 1 ? `tab-${tab}` : undefined} className="flex min-h-0 flex-1 flex-col">
+        {tab === "personal" ? (
           <>
-            <WarningPicker value={warningsFor(draft.repeat, draft.warnings)} repeat={draft.repeat} onChange={(warnings) => change({ warnings })} />
-            <textarea className="field h-14 resize-none py-1" aria-label="Ghi chú" placeholder="Ghi chú" maxLength={1000} value={draft.note} onChange={(e) => change({ note: e.target.value })} />
-          </>
-        )}
-        {formError && (
-          <p role="alert" className="m-0 text-red">
-            {formError}
-          </p>
-        )}
-      </form>
+          {info && (
+            <p className="m-0 shrink-0 px-3 pt-2 text-meta text-muted">
+              {draft.editing ? (
+                `Đang sửa nhắc nhở ngày ${formatDate(draft.editing.occurs)}`
+              ) : (
+                <>
+                  Thêm cho <b className="text-ink">{weekdayName(info.date)}, {formatDate(info.date)}</b> · âm {info.lunar.day}/{info.lunar.month}
+                  {info.lunar.leap ? " nhuận" : ""}
+                </>
+              )}
+            </p>
+          )}
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
-        {(error || selectionError) && <ErrorNote message={error || selectionError} onRetry={retry} />}
-        {!agenda ? (
-          !error && <div className="skeleton mt-2 h-12" aria-label="Đang tải danh sách" />
+          <form className="ruled flex shrink-0 flex-col gap-2 border-b border-line px-3 pt-1 pb-3" onSubmit={submit} noValidate>
+            <div className="flex gap-2">
+              <input ref={titleInput} className="field min-w-0 flex-1" aria-label="Tiêu đề sự kiện" placeholder="Thêm nhắc nhở…" maxLength={120} value={draft.title} onChange={(e) => change({ title: e.target.value })} />
+              {draft.editing && (
+                <button type="button" className="btn w-8 shrink-0 px-0" aria-label="Hủy sửa" title="Hủy sửa" onClick={() => setDraft(emptyDraft)}>
+                  <X size={16} aria-hidden />
+                </button>
+              )}
+              <button
+                type="submit"
+                className={`btn add-${marks.add} w-10 shrink-0 px-0`}
+                aria-label={draft.editing ? "Lưu" : "Thêm"}
+                title={draft.editing ? "Lưu thay đổi" : "Thêm nhắc nhở"}
+                disabled={!date || isSaving}
+              >
+                {draft.editing ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <input
+                className="field w-16 shrink-0 tabular-nums"
+                aria-label="Giờ nhắc (HH:MM)"
+                placeholder="HH:MM"
+                maxLength={5}
+                value={draft.time}
+                onChange={(e) => change({ time: e.target.value })}
+                onBlur={() => change({ time: normalizeTime(draft.time) ?? draft.time })}
+              />
+              <RepeatPicker key={draft.editing?.id ?? "new"} value={draft.repeat} onChange={(repeat) => change({ repeat })} />
+            </div>
+            {showNote && (
+              <>
+                <WarningPicker value={warningsFor(draft.repeat, draft.warnings)} repeat={draft.repeat} onChange={(warnings) => change({ warnings })} />
+                <textarea className="field h-14 resize-none py-1" aria-label="Ghi chú" placeholder="Ghi chú" maxLength={1000} value={draft.note} onChange={(e) => change({ note: e.target.value })} />
+              </>
+            )}
+            {formError && (
+              <p role="alert" className="m-0 text-red">
+                {formError}
+              </p>
+            )}
+          </form>
+
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
+            {(error || selectionError) && <ErrorNote message={error || selectionError} onRetry={retry} />}
+            {!agenda ? (
+              !error && <div className="skeleton mt-2 h-12" aria-label="Đang tải danh sách" />
+            ) : (
+              <>
+                <Section title="Hôm nay" items={agenda.today} empty="Hôm nay không có nhắc nhở." onEdit={(item) => setDraft(draftFor(item))} onError={setFormError} />
+                <Section title="Sắp tới" items={agenda.upcoming} today={today} empty="Chưa có nhắc nhở sắp tới." onEdit={(item) => setDraft(draftFor(item))} onError={setFormError} />
+              </>
+            )}
+          </div>
+          </>
         ) : (
-          <>
-            <Section title="Hôm nay" items={agenda.today} empty="Hôm nay không có nhắc nhở." onEdit={(item) => setDraft(draftFor(item))} onError={setFormError} />
-            <Section title="Sắp tới" items={agenda.upcoming} today={today} empty="Chưa có nhắc nhở sắp tới." onEdit={(item) => setDraft(draftFor(item))} onError={setFormError} />
-          </>
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
+            {(upcoming.error || selectionError) && <ErrorNote message={upcoming.error || selectionError} />}
+            {upcoming.items ? (
+              <ObservanceList key={tab} items={upcoming.items.filter((item) => item.group === tab)} today={today} onSelect={select} />
+            ) : (
+              !upcoming.error && <div className="skeleton mt-2 h-12" aria-label="Đang tải danh sách" />
+            )}
+          </div>
         )}
       </div>
     </WidgetFrame>

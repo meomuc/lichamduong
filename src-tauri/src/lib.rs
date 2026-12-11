@@ -133,6 +133,7 @@ pub fn run() {
             commands::get_calendar,
             commands::get_clock_info,
             commands::get_agenda,
+            commands::get_observances,
             commands::add_reminder,
             commands::update_reminder,
             commands::delete_reminder,

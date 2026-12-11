@@ -4,7 +4,7 @@
 // KHÔNG bấm "Khởi động cùng Windows": mục registry dùng chung tên với app đã cài.
 import { connect, failures, launch, WIDGETS } from "./lib.mjs";
 
-const SCENARIOS = ["./core.e2e.mjs", "./age.e2e.mjs", "./about.e2e.mjs", "./themes.e2e.mjs"];
+const SCENARIOS = ["./core.e2e.mjs", "./age.e2e.mjs", "./about.e2e.mjs", "./observances.e2e.mjs", "./themes.e2e.mjs"];
 
 const app = await launch();
 

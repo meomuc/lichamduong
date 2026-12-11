@@ -1,9 +1,10 @@
 //! Ngày lễ truyền thống và ngày kỷ niệm của Việt Nam.
 //! Danh mục ở `data/holidays.json`, đóng kèm app; không tải mạng lúc chạy.
 
-use crate::lunar::LunarDate;
+use crate::lunar::{day_info, LunarDate};
 use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use std::sync::OnceLock;
 
 const CATALOGUE: &str = include_str!("../data/holidays.json");
@@ -107,10 +108,40 @@ pub fn on(
     found
 }
 
+/// Lần tới của một ngày lễ.
+#[derive(Debug, Clone, Serialize)]
+pub struct Upcoming {
+    pub date: NaiveDate,
+    pub lunar: LunarDate,
+    #[serde(flatten)]
+    pub observance: Observance,
+}
+
+/// Năm âm lịch nhuận dài tới 384 ngày: quét đủ để mục nào cũng gặp một lần.
+const AHEAD: usize = 400;
+
+/// Mỗi ngày lễ một lần, tính từ `from`, theo thứ tự thời gian.
+pub fn upcoming(from: NaiveDate) -> Vec<Upcoming> {
+    let mut seen = HashSet::new();
+    let mut list = Vec::new();
+    for date in from.iter_days().take(AHEAD) {
+        let info = day_info(date);
+        for observance in info.observances {
+            if seen.insert(observance.id) {
+                list.push(Upcoming {
+                    date,
+                    lunar: info.lunar,
+                    observance,
+                });
+            }
+        }
+    }
+    list
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lunar::day_info;
 
     fn date(year: i32, month: u32, day: u32) -> NaiveDate {
         NaiveDate::from_ymd_opt(year, month, day).unwrap()
@@ -150,6 +181,20 @@ mod tests {
         assert_eq!(ids(2026, 4, 5), ["tet_thanh_minh"]);
         // Tháng Chạp năm Ất Tỵ thiếu: Tất Niên rơi vào ngày 29.
         assert_eq!(ids(2026, 2, 16), ["tat_nien"]);
+    }
+
+    #[test]
+    fn lists_every_observance_once_in_the_order_it_comes() {
+        let list = upcoming(date(2026, 12, 11));
+        assert_eq!(list.len(), catalogue().len());
+        assert_eq!(list[0].observance.id, "quan_doi_nhan_dan");
+        assert!(list.windows(2).all(|pair| pair[0].date <= pair[1].date));
+        // Tết kéo ba ngày nhưng chỉ liệt kê mùng một.
+        let tet = list
+            .iter()
+            .find(|d| d.observance.id == "tet_nguyen_dan")
+            .unwrap();
+        assert_eq!((tet.date, tet.lunar.day), (date(2027, 2, 6), 1));
     }
 
     #[test]

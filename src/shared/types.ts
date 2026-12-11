@@ -51,6 +51,8 @@ export type DayInfo = {
 
 export type ObservanceGroup = "traditional" | "modern";
 export type Observance = { id: string; group: ObservanceGroup; name: string; short: string; description: string; dayOff: boolean };
+/** Lần tới của một ngày lễ. */
+export type UpcomingObservance = Observance & { date: string; lunar: LunarDate };
 /** Hiện một nhóm ngày lễ ở đâu. */
 export type Shown = { sheet: boolean; list: boolean };
 

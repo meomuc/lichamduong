@@ -2,6 +2,7 @@
 
 use crate::fengshui::{clock_info, ClockInfo};
 use crate::lunar::{day_info, DayInfo, LunarDate};
+use crate::observances;
 use crate::reminders::{agenda, Agenda, ReminderInput, ReminderStore};
 use crate::state::{parse_date, AppState};
 use crate::xemngay::age::{self, AgeMonth};
@@ -209,6 +210,12 @@ pub fn get_calendar(
             }
         })
         .collect())
+}
+
+/// Danh sách cho hai tab ngày lễ của widget Nhắc nhở.
+#[tauri::command]
+pub fn get_observances() -> Vec<observances::Upcoming> {
+    observances::upcoming(now().date())
 }
 
 #[tauri::command]
