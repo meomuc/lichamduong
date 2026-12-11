@@ -16,7 +16,9 @@ Chỉ ghi phần khác `design-system/MASTER.md`.
 
 ## Chuyển động (ngoại lệ so với MASTER)
 
-- Kim trôi liên tục, mỗi kim một lớp riêng, chỉ xoay `transform`.
+- Kim giây trôi 60 nhịp mỗi giây trên lớp chỉ rộng bằng cây kim; kim giờ và phút đặt góc theo nửa độ, không chạy hoạt ảnh (ADR 0004).
+- Đồng hồ bị tắt hoặc bị cửa sổ đang làm việc che hết thì dừng mọi chuyển động.
+- Không thêm hoạt ảnh phủ rộng: app vẽ bằng CPU.
 - Đổi màu 600ms `cubic-bezier(0.25, 1, 0.5, 1)`.
 - Máy bật "giảm chuyển động": kim giây nhảy từng giây, không chuyển màu.
 

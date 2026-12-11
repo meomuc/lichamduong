@@ -30,11 +30,14 @@
 ## 4. Current Active Focus
 Đợt 1.1.0 (chế độ màu, Thủy Mặc đen trắng, theme Mật Tông và Âm Dương) đã xong mã, còn đóng gói bộ cài và nghiệm thu. Đặc tả: `.scratch/specs/themes-v2-spec.md`.
 
-Đang chờ duyệt: kế hoạch kiểm toán hiệu năng (Giai đoạn 1, chỉ đọc).
+Đợt tối ưu hiệu năng đã xong (ADR 0004); bản 1.1.0 chờ người dùng nghiệm thu.
 
 Phase 2: bản 1.0.0 đã đóng gói, chờ người dùng nghiệm thu (STOP GATE 2). Trước khi công bố: quét thử mã QR; xác nhận quyền dùng nội dung xemngay.com và thuật toán âm lịch Hồ Ngọc Đức. Đặc tả: `.scratch/specs/release-spec.md`.
 
 ## 5. Progress Log
+* [11/12/2026 - 14:37] | Phase: Optimization | Status: tối ưu hiệu năng
+  - Hoàn thành: CPU lúc rảnh còn khoảng một phần ba, bộ cài và file chạy nhỏ hơn.
+  - Tiếp theo: người dùng nghiệm thu bản 1.1.0.
 * [11/12/2026 - 13:32] | Phase: Expansion | Status: hoàn thành 7 ticket giao diện 1.1.0
   - Hoàn thành: 6 theme, mỗi theme hai chế độ và màu nhấn riêng; sửa các lỗi review.
   - Tiếp theo: kiểm toán hiệu năng, đóng gói 1.1.0.

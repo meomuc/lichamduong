@@ -11,6 +11,9 @@
 - Theme mới **Âm Dương** (Bát Quái) với hai chế độ **Dương** và **Âm**; tờ lịch có Thái Cực, Bát Quái Hậu Thiên và vòng 12 con giáp, tô chi của ngày và đánh dấu chi xung; mặt đồng hồ **Con giáp**.
 - Theme nào cũng chọn được màu nhấn (4 đến 6 màu soạn sẵn hoặc mã màu riêng), và mỗi theme nhớ chế độ màu, màu nhấn của nó. Cài đặt đang dùng giữ nguyên vẻ sau khi nâng cấp.
 
+### Changed
+- App nhẹ hơn nhiều: CPU lúc rảnh còn khoảng một phần ba, gần bằng không khi đồng hồ bị ẩn hoặc bị cửa sổ khác che hết; bớt khoảng 100 MB bộ nhớ; bộ cài và file chạy nhỏ hơn. Kim giây vẫn chạy mượt.
+
 ### Fixed
 - Cửa sổ báo hẹn đôi khi không quay lại được lên trên cùng (ví dụ sau khi mở Task Manager).
 

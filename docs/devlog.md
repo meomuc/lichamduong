@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 14:37] - Task: Kiểm toán và tối ưu hiệu năng (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src/clock`, `src/shared`, `src-tauri/src`, `src-tauri/Cargo.toml`
+  - File tạo/sửa: `Hands.tsx`, `input.rs` (đồng hồ ngủ), `win32.rs` (`foreground_cover`), `windows.rs` (`--disable-gpu`), `Dial.tsx`, `shared/polar.ts`, `shared/Yao.tsx`
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** đo trước rồi mới chọn; ADR 0004. Không làm việc tạo cửa sổ theo nhu cầu (người dùng đang bật cả 4 widget).
+* **3. Kiểm chứng:** `npm run check` đạt (vitest 181, cargo 134); `npm run e2e` 0 FAIL, 0 lỗi console; thử cửa sổ che thật: kim dừng rồi chạy lại. CPU đang hiện 12–15% → 4,9%, ẩn 12,5% → 0,7%, bộ nhớ riêng 390–450 → 300–315 MB; file chạy 15,8 → 10,9 MB, bộ cài 3,94 → 3,17 MB.
+* **4. Rủi ro / cần review:** số đo trên một máy (màn hình 164 Hz), bản preview. "Bị che" chỉ xét cửa sổ đang làm việc.
+
 ### [11/12/2026 - 13:32] - Task: Giao diện 1.1.0, ticket 7: sửa theo review, tài liệu, số phiên bản (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src/clock`, `src/shared`, `src/tearoff`, `src/settings`, tài liệu
