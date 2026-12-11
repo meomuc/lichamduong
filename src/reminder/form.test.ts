@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { ReminderItem } from "../shared/types";
-import { draftAfterDateChange, draftFor, dueLabel, emptyDraft, normalizeTime, toInput, validateDraft } from "./form";
+import { draftAfterDateChange, draftFor, dueLabel, emptyDraft, normalizeTime, toInput, toggleWarning, validateDraft, warningChoices, warningSummary } from "./form";
 
 const saved: ReminderItem = {
   id: "a",
@@ -10,7 +10,7 @@ const saved: ReminderItem = {
   repeat: "lunarYearly",
   note: "",
   done: false,
-  remindBefore: 10,
+  warnings: [10, 1440],
   occurs: "2026-04-26",
 };
 
@@ -40,9 +40,27 @@ describe("reminder form", () => {
     expect(draftAfterDateChange(typing)).toEqual(typing);
   });
 
-  test("keeps the early warning through an edit", () => {
-    expect(toInput(draftFor(saved), "2027-04-16").remindBefore).toBe(10);
-    expect(toInput({ ...emptyDraft, title: "Họp" }, "2026-12-10").remindBefore).toBe(0);
+  test("keeps the early warnings through an edit", () => {
+    expect(toInput(draftFor(saved), "2027-04-16").warnings).toEqual([10, 1440]);
+    expect(toInput({ ...emptyDraft, title: "Họp" }, "2026-12-10").warnings).toEqual([0]);
+  });
+
+  test("picks several warning levels but never none", () => {
+    expect(toggleWarning([0], 1440)).toEqual([0, 1440]);
+    expect(toggleWarning([0, 1440], 30)).toEqual([0, 30, 1440]);
+    expect(toggleWarning([0, 30], 0)).toEqual([30]);
+    expect(toggleWarning([30], 30)).toEqual([30]);
+  });
+
+  test("offers five minutes only to appointments that already use it", () => {
+    expect(warningChoices([0]).map((c) => c.value)).toEqual([0, 10, 30, 60, 1440, 2880]);
+    expect(warningChoices([5]).map((c) => c.value)).toEqual([0, 5, 10, 30, 60, 1440, 2880]);
+  });
+
+  test("summarises the warnings unless it is only on time", () => {
+    expect(warningSummary([0])).toBeNull();
+    expect(warningSummary([30])).toBe("30 phút");
+    expect(warningSummary([0, 60, 2880])).toBe("đúng giờ, 1 giờ, 2 ngày");
   });
 
   test("editing keeps the original anchor date of a repeating reminder", () => {

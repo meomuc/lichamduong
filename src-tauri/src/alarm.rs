@@ -5,6 +5,7 @@
 //! Lịch chỉ được ghi là đã báo khi người dùng tắt, để thoát app không làm mất lịch.
 
 use crate::commands::{lock, Reminders};
+use crate::reminders::parse_time;
 use crate::{win32, windows};
 use chrono::{NaiveDate, NaiveDateTime};
 use serde::Serialize;
@@ -26,6 +27,10 @@ const WATCH: Duration = Duration::from_millis(500);
 pub struct AlarmItem {
     pub id: String,
     pub date: NaiveDate,
+    /// Mức báo: số phút trước giờ hẹn.
+    pub offset: u32,
+    /// "còn 1 ngày", "còn 30 phút"; rỗng khi đã đến giờ.
+    pub lead: String,
     pub title: String,
     pub time: String,
     pub note: String,
@@ -37,6 +42,31 @@ pub struct AlarmItem {
 impl AlarmItem {
     fn same(&self, other: &AlarmItem) -> bool {
         self.id == other.id && self.date == other.date
+    }
+
+    /// Cùng lần hẹn và gần giờ hẹn ít nhất bằng `other`.
+    fn covers(&self, other: &AlarmItem) -> bool {
+        self.same(other) && self.offset <= other.offset
+    }
+}
+
+/// Thời gian còn lại tới giờ hẹn, làm tròn lên theo phút.
+pub fn lead(date: NaiveDate, time: &str, now: NaiveDateTime) -> String {
+    let Ok(time) = parse_time(time) else {
+        return String::new();
+    };
+    let seconds = (date.and_time(time) - now).num_seconds();
+    if seconds <= 0 {
+        return String::new();
+    }
+    let minutes = (seconds + 59) / 60;
+    let (days, hours, rest) = (minutes / 1440, minutes % 1440 / 60, minutes % 60);
+    match (days, hours, rest) {
+        (0, 0, m) => format!("còn {m} phút"),
+        (0, h, 0) => format!("còn {h} giờ"),
+        (0, h, m) => format!("còn {h} giờ {m} phút"),
+        (d, 0, _) => format!("còn {d} ngày"),
+        (d, h, _) => format!("còn {d} ngày {h} giờ"),
     }
 }
 
@@ -52,16 +82,18 @@ impl Queue {
         &self.active
     }
 
-    /// `false` khi lịch này đang được báo hoặc đang hoãn. Giờ hẹn đã đổi thì báo theo giờ mới.
+    /// `false` khi lịch này đang được báo hoặc đang hoãn ở mức bằng hay gần hơn.
+    /// Giờ hẹn đã đổi hoặc tới mức gần hơn thì báo lại.
     pub fn push(&mut self, item: AlarmItem) -> bool {
         let is_waiting = self
             .snoozed
             .iter()
-            .any(|(_, s)| s.same(&item) && s.time == item.time);
-        if is_waiting || self.active.iter().any(|a| a.same(&item)) {
+            .any(|(_, s)| s.covers(&item) && s.time == item.time);
+        if is_waiting || self.active.iter().any(|a| a.covers(&item)) {
             return false;
         }
         self.snoozed.retain(|(_, s)| !s.same(&item));
+        self.active.retain(|a| !a.same(&item));
         self.active.push(item);
         true
     }
@@ -141,7 +173,9 @@ pub type Alarm = Mutex<AlarmState>;
 /// Thông báo Windows thường (khi tắt "bắt buộc tắt" hoặc cửa sổ báo lỗi).
 pub fn toast(app: &AppHandle, item: &AlarmItem) -> Result<(), String> {
     let mut body = format!(
-        "{} · {} (âm {}/{}{})",
+        "{}{}{} · {} (âm {}/{}{})",
+        item.lead,
+        if item.lead.is_empty() { "" } else { " · " },
         item.time,
         item.date.format("%d/%m/%Y"),
         item.lunar_day,
@@ -190,7 +224,9 @@ fn close_if_idle(app: &AppHandle) -> bool {
 /// Ghi lại là đã báo, để luồng nền không báo lại.
 fn mark_done_alerting(app: &AppHandle, items: &[AlarmItem]) {
     for item in items {
-        if let Err(e) = lock(&app.state::<Reminders>()).mark_notified(&item.id, item.date) {
+        let marked =
+            lock(&app.state::<Reminders>()).mark_notified(&item.id, item.date, item.offset);
+        if let Err(e) = marked {
             eprintln!("nhắc nhở \"{}\": {e}", item.title);
         }
     }
@@ -371,6 +407,7 @@ pub fn wake(app: &AppHandle, now: NaiveDateTime) {
                 r.occurs_on(item.date) && r.time == item.time && !r.done_dates.contains(&item.date)
             })
             .map(|r| AlarmItem {
+                lead: lead(item.date, &item.time, now),
                 title: r.title.clone(),
                 note: r.note.clone(),
                 ..item.clone()
@@ -417,6 +454,8 @@ mod tests {
         AlarmItem {
             id: id.into(),
             date: NaiveDate::from_ymd_opt(2026, 12, 10).unwrap(),
+            offset: 0,
+            lead: String::new(),
             title: id.into(),
             time: "09:00".into(),
             note: String::new(),
@@ -522,6 +561,48 @@ mod tests {
         };
         assert!(queue.wake(at(5), renamed));
         assert_eq!(queue.active()[0].title, "mới");
+    }
+
+    fn level(offset: u32) -> AlarmItem {
+        AlarmItem {
+            offset,
+            ..item("a")
+        }
+    }
+
+    #[test]
+    fn a_nearer_warning_replaces_the_one_still_waiting() {
+        let mut queue = Queue::default();
+        queue.push(level(1440));
+        assert!(queue.push(level(30)));
+        assert_eq!(queue.active(), [level(30)]);
+        // Mức xa hơn đến sau thì bỏ qua.
+        assert!(!queue.push(level(1440)));
+        queue.snooze(at(0));
+        assert!(!queue.push(level(30)));
+        assert!(queue.push(level(0)));
+        assert_eq!(queue.active(), [level(0)]);
+        assert!(!queue.wake(at(30), keep));
+    }
+
+    #[test]
+    fn the_lead_says_how_long_is_left() {
+        let appointment = NaiveDate::from_ymd_opt(2026, 12, 12).unwrap();
+        let from = |day: u32, hour: u32, minute: u32| {
+            let now = NaiveDate::from_ymd_opt(2026, 12, day)
+                .unwrap()
+                .and_hms_opt(hour, minute, 20)
+                .unwrap();
+            lead(appointment, "09:00", now)
+        };
+        assert_eq!(from(10, 9, 0), "còn 2 ngày");
+        assert_eq!(from(11, 9, 0), "còn 1 ngày");
+        assert_eq!(from(11, 6, 0), "còn 1 ngày 3 giờ");
+        assert_eq!(from(12, 8, 0), "còn 1 giờ");
+        assert_eq!(from(12, 7, 45), "còn 1 giờ 15 phút");
+        assert_eq!(from(12, 8, 30), "còn 30 phút");
+        assert_eq!(from(12, 9, 0), "");
+        assert_eq!(from(12, 11, 0), "");
     }
 
     #[test]

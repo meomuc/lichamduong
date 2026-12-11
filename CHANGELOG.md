@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Added
+- Lịch hẹn chọn được nhiều mức báo: đúng giờ, trước 10 phút, 30 phút, 1 giờ, 1 ngày, 2 ngày. Cửa sổ báo ghi rõ còn bao lâu; máy tắt lúc đến mốc thì mở lại chỉ báo bù một lần. Lịch hẹn cũ giữ nguyên mức đã đặt. Mức báo trước rơi qua nửa đêm giờ báo vào tối hôm trước thay vì dồn về 00:00.
 - Widget mới "Đồng hồ": đồng hồ kim trôi mượt với 4 mặt (Thủy Mặc, Ngũ Hành, Bát Quái, La Kinh), kèm canh giờ Hoàng/Hắc Đạo, ngũ hành, quẻ Kinh Dịch, âm lịch, tiết khí và pha trăng. Nút bánh răng trên đồng hồ đổi nhanh mặt, kim giây, hệ Bát Quái và độ đậm.
 - Xem ngày theo tuổi: nhập ngày sinh trong Cài đặt (ngày/tháng/năm), tờ lịch hiện ngày xung tuổi nên tránh, ngày tốt hợp tuổi và tháng, năm xung của tháng đang xem. Ngày sinh được gửi tới xemngay.com để tra cứu.
 - Lịch đánh dấu ngày xấu (Tam Nương, Nguyệt Kỵ) bằng dấu ✕ đỏ, có chú giải và tên trong chú thích khi rê chuột.

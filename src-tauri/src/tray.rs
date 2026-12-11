@@ -225,8 +225,8 @@ mod tests {
             repeat: Repeat::None,
             note: String::new(),
             done_dates: if done { vec![day(d)] } else { vec![] },
-            notified_on: None,
-            remind_before: 0,
+            warnings: vec![0],
+            notified: vec![],
             updated_at: day(1).and_hms_opt(0, 0, 0).unwrap(),
         }
     }

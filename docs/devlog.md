@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 10:20] - Task: Báo trước nhiều mức, ticket 1 (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src-tauri/src`, `src/reminder`, `src/alarm`
+  - File tạo/sửa: `reminders.rs` — `warnings`, `notified`, chuyển đổi dữ liệu cũ; `worker.rs` — `due` xét lần hẹn từ hôm nay đến 2 ngày tới; `alarm.rs` — mức gần hơn thay mức đang chờ, dòng "còn …"; `WarningPicker.tsx` — chọn nhiều mức
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** mỗi lần hẹn chỉ nhớ mức gần giờ hẹn nhất đã báo, nên các mức xa hơn tự coi là xong. Bỏ quy tắc "báo trước không lùi qua 00:00" vì mức 1, 2 ngày cần qua ngày.
+* **3. Kiểm chứng:** `npm run check`: vitest 104 passed, cargo test 124 passed, clippy sạch; `npm run e2e`: 0 FAIL, 0 lỗi console
+* **4. Rủi ro / cần review:** cửa sổ báo chưa được xem bằng mắt (chạy thật sẽ phủ kín màn hình), để lượt rà soát ticket 8. Bản cũ đọc file mới sẽ coi mọi lịch hẹn là báo đúng giờ.
+
 ### [11/12/2026 - 09:55] - Task: Đặc tả đồng bộ theme, báo trước và phát hành 1.0.0 (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `.scratch/specs`

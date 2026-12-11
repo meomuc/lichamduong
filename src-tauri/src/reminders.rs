@@ -30,12 +30,44 @@ pub struct Reminder {
     pub note: String,
     #[serde(default)]
     pub done_dates: Vec<NaiveDate>,
+    /// Các mức báo, tính bằng phút trước giờ hẹn.
     #[serde(default)]
-    pub notified_on: Option<NaiveDate>,
-    /// Số phút báo trước giờ hẹn.
+    pub warnings: Vec<u32>,
     #[serde(default)]
-    pub remind_before: u32,
+    pub notified: Vec<Notice>,
     pub updated_at: NaiveDateTime,
+}
+
+/// Mức gần giờ hẹn nhất đã báo cho lần xảy ra ngày `date`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Notice {
+    pub date: NaiveDate,
+    pub offset: u32,
+}
+
+/// Bản ghi trên đĩa, gồm cả hai trường của thời chỉ có một mức báo.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Stored {
+    #[serde(flatten)]
+    reminder: Reminder,
+    #[serde(default)]
+    remind_before: u32,
+    #[serde(default)]
+    notified_on: Option<NaiveDate>,
+}
+
+impl From<Stored> for Reminder {
+    fn from(stored: Stored) -> Self {
+        let mut reminder = stored.reminder;
+        if reminder.warnings.is_empty() {
+            reminder.warnings = vec![stored.remind_before];
+        }
+        if let (true, Some(date)) = (reminder.notified.is_empty(), stored.notified_on) {
+            reminder.notified = vec![Notice { date, offset: 0 }];
+        }
+        reminder
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -46,11 +78,16 @@ pub struct ReminderInput {
     pub repeat: Repeat,
     #[serde(default)]
     pub note: String,
-    #[serde(default, rename = "remindBefore")]
-    pub remind_before: u32,
+    #[serde(default)]
+    pub warnings: Vec<u32>,
 }
 
-const WARNING_MINUTES: [u32; 5] = [0, 5, 10, 30, 60];
+/// 5 phút không còn trong danh sách chọn nhưng lịch hẹn cũ vẫn giữ được.
+const WARNING_MINUTES: [u32; 7] = [0, 5, 10, 30, 60, 1440, 2880];
+/// Lần xảy ra xa nhất cần xét: mức báo lớn nhất, tính bằng ngày.
+pub const WARNING_DAYS_AHEAD: u64 = 2;
+/// Ghi chú "đã báo" cũ hơn từng này ngày thì bỏ.
+const NOTICE_KEEP_DAYS: i64 = 7;
 const MAX_TITLE_CHARS: usize = 120;
 const MAX_NOTE_CHARS: usize = 1000;
 const MAX_REMINDERS: usize = 2000;
@@ -153,7 +190,20 @@ struct ValidInput {
     time: String,
     repeat: Repeat,
     note: String,
-    remind_before: u32,
+    warnings: Vec<u32>,
+}
+
+/// Sắp xếp, bỏ trùng; không chọn gì thì báo đúng giờ.
+fn valid_warnings(mut warnings: Vec<u32>) -> Result<Vec<u32>, String> {
+    if warnings.iter().any(|w| !WARNING_MINUTES.contains(w)) {
+        return Err("Thời gian báo trước không hợp lệ".into());
+    }
+    warnings.sort_unstable();
+    warnings.dedup();
+    if warnings.is_empty() {
+        warnings.push(0);
+    }
+    Ok(warnings)
 }
 
 fn validate(input: ReminderInput) -> Result<ValidInput, String> {
@@ -166,16 +216,13 @@ fn validate(input: ReminderInput) -> Result<ValidInput, String> {
         return Err(format!("Ghi chú tối đa {MAX_NOTE_CHARS} ký tự"));
     }
     parse_time(&input.time)?;
-    if !WARNING_MINUTES.contains(&input.remind_before) {
-        return Err("Thời gian báo trước không hợp lệ".into());
-    }
     Ok(ValidInput {
         title,
         date: parse_date(&input.date)?,
         time: input.time,
         repeat: input.repeat,
         note,
-        remind_before: input.remind_before,
+        warnings: valid_warnings(input.warnings)?,
     })
 }
 
@@ -202,8 +249,8 @@ impl ReminderStore {
     pub fn load(path: PathBuf) -> Self {
         // Đọc dạng byte: file sai mã hóa cũng là file hỏng, không phải lỗi đọc.
         let (items, blocked) = match std::fs::read(&path) {
-            Ok(bytes) => match serde_json::from_slice(&bytes) {
-                Ok(items) => (items, None),
+            Ok(bytes) => match serde_json::from_slice::<Vec<Stored>>(&bytes) {
+                Ok(items) => (items.into_iter().map(Reminder::from).collect(), None),
                 Err(_) => (Vec::new(), set_aside(&path).err()),
             },
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Vec::new(), None),
@@ -269,8 +316,8 @@ impl ReminderStore {
             repeat: valid.repeat,
             note: valid.note,
             done_dates: Vec::new(),
-            notified_on: None,
-            remind_before: valid.remind_before,
+            warnings: valid.warnings,
+            notified: Vec::new(),
             updated_at: now,
         };
         let mut items = self.items.clone();
@@ -292,8 +339,8 @@ impl ReminderStore {
             time: valid.time,
             repeat: valid.repeat,
             note: valid.note,
-            notified_on: None,
-            remind_before: valid.remind_before,
+            warnings: valid.warnings,
+            notified: Vec::new(),
             updated_at: now,
             ..old
         })
@@ -326,15 +373,15 @@ impl ReminderStore {
 
     /// Thông báo đã hiện rồi, nên bộ nhớ phải ghi nhận kể cả khi ghi đĩa lỗi,
     /// nếu không nó sẽ báo lại mỗi 30 giây.
-    pub fn mark_notified(&mut self, id: &str, date: NaiveDate) -> Result<(), String> {
+    pub fn mark_notified(&mut self, id: &str, date: NaiveDate, offset: u32) -> Result<(), String> {
         let items: Vec<Reminder> = self
             .items
             .iter()
             .map(|r| Reminder {
-                notified_on: if r.id == id {
-                    Some(date)
+                notified: if r.id == id {
+                    delivered(&r.notified, date, offset)
                 } else {
-                    r.notified_on
+                    r.notified.clone()
                 },
                 ..r.clone()
             })
@@ -343,6 +390,23 @@ impl ReminderStore {
         self.items = items;
         saved
     }
+}
+
+fn delivered(notices: &[Notice], date: NaiveDate, offset: u32) -> Vec<Notice> {
+    let nearest = notices
+        .iter()
+        .filter(|n| n.date == date)
+        .fold(offset, |least, n| least.min(n.offset));
+    let mut kept: Vec<Notice> = notices
+        .iter()
+        .filter(|n| n.date != date && (date - n.date).num_days() <= NOTICE_KEEP_DAYS)
+        .cloned()
+        .collect();
+    kept.push(Notice {
+        date,
+        offset: nearest,
+    });
+    kept
 }
 
 /// Giữ lại file hỏng với tên khác trước khi cho phép ghi file mới.
@@ -382,7 +446,7 @@ mod tests {
             time: "09:30".into(),
             repeat,
             note: String::new(),
-            remind_before: 0,
+            warnings: vec![0],
         }
     }
 
@@ -395,8 +459,8 @@ mod tests {
             repeat,
             note: String::new(),
             done_dates: vec![],
-            notified_on: None,
-            remind_before: 0,
+            warnings: vec![0],
+            notified: vec![],
             updated_at: now(),
         }
     }
@@ -456,21 +520,54 @@ mod tests {
     }
 
     #[test]
-    fn warning_time_must_be_one_of_the_offered_choices() {
+    fn warning_levels_are_checked_and_tidied() {
         let (_dir, mut store) = store();
-        let asked = |minutes| ReminderInput {
-            remind_before: minutes,
+        let asked = |warnings: &[u32]| ReminderInput {
+            warnings: warnings.to_vec(),
             ..input("Họp", "2026-12-11", Repeat::None)
         };
-        assert!(store.add(asked(7), now()).is_err());
-        assert_eq!(store.add(asked(30), now()).unwrap().remind_before, 30);
+        assert!(store.add(asked(&[0, 7]), now()).is_err());
+        let saved = store.add(asked(&[2880, 0, 30, 30]), now()).unwrap();
+        assert_eq!(saved.warnings, [0, 30, 2880]);
+        // Không chọn mức nào thì báo đúng giờ.
+        assert_eq!(store.add(asked(&[]), now()).unwrap().warnings, [0]);
     }
 
     #[test]
-    fn files_saved_before_the_warning_existed_still_load() {
-        let old = r#"[{"id":"1","title":"Cũ","date":"2026-12-11","time":"08:00","repeat":"none","updatedAt":"2026-12-01T08:00:00"}]"#;
-        let items: Vec<Reminder> = serde_json::from_str(old).unwrap();
-        assert_eq!(items[0].remind_before, 0);
+    fn files_saved_by_the_single_warning_version_keep_their_meaning() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("reminders.json");
+        let base = r#""date":"2026-12-11","time":"08:00","repeat":"none","updatedAt":"2026-12-01T08:00:00""#;
+        let old = format!(
+            r#"[{{"id":"1","title":"Cũ nhất",{base}}},{{"id":"2","title":"Báo trước",{base},"remindBefore":30,"notifiedOn":"2026-12-11"}}]"#
+        );
+        std::fs::write(&path, old).unwrap();
+        let store = ReminderStore::load(path);
+        assert_eq!(store.items()[0].warnings, [0]);
+        assert!(store.items()[0].notified.is_empty());
+        assert_eq!(store.items()[1].warnings, [30]);
+        // Đã báo theo kiểu cũ nghĩa là không còn gì để báo cho ngày đó.
+        let delivered = Notice {
+            date: date(2026, 12, 11),
+            offset: 0,
+        };
+        assert_eq!(store.items()[1].notified, [delivered]);
+    }
+
+    #[test]
+    fn delivery_keeps_the_nearest_level_and_forgets_old_dates() {
+        let (_dir, mut s) = store();
+        let r = s
+            .add(input("Họp", "2026-12-10", Repeat::SolarYearly), now())
+            .unwrap();
+        s.mark_notified(&r.id, date(2026, 12, 10), 1440).unwrap();
+        s.mark_notified(&r.id, date(2026, 12, 10), 30).unwrap();
+        s.mark_notified(&r.id, date(2026, 12, 10), 60).unwrap();
+        assert_eq!(s.items()[0].notified.len(), 1);
+        assert_eq!(s.items()[0].notified[0].offset, 30);
+        s.mark_notified(&r.id, date(2027, 12, 10), 0).unwrap();
+        assert_eq!(s.items()[0].notified.len(), 1);
+        assert_eq!(s.items()[0].notified[0].date, date(2027, 12, 10));
     }
 
     #[test]
@@ -603,8 +700,8 @@ mod tests {
         let path = dir.path().join("reminders.json");
         std::fs::remove_file(&path).unwrap();
         std::fs::create_dir(&path).unwrap();
-        assert!(s.mark_notified(&r.id, date(2026, 12, 10)).is_err());
-        assert_eq!(s.items()[0].notified_on, Some(date(2026, 12, 10)));
+        assert!(s.mark_notified(&r.id, date(2026, 12, 10), 0).is_err());
+        assert_eq!(s.items()[0].notified[0].date, date(2026, 12, 10));
     }
 
     #[test]

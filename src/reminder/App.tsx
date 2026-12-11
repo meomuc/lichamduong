@@ -6,8 +6,9 @@ import { ErrorNote } from "../shared/ErrorNote";
 import type { Agenda, ReminderItem } from "../shared/types";
 import { useRemindersVersion, useSelection, useTauriEvent } from "../shared/useSelection";
 import { WidgetFrame } from "../shared/WidgetFrame";
-import { REPEAT_LABELS, WARNING_OPTIONS, draftAfterDateChange, draftFor, dueLabel, emptyDraft, normalizeTime, toInput, validateDraft, type Draft } from "./form";
+import { REPEAT_LABELS, draftAfterDateChange, draftFor, dueLabel, emptyDraft, normalizeTime, toInput, validateDraft, warningSummary, type Draft } from "./form";
 import { RepeatPicker } from "./RepeatPicker";
+import { WarningPicker } from "./WarningPicker";
 
 /** Số mục sắp tới hiện sẵn; phần còn lại mở bằng nút. */
 const UPCOMING_SHOWN = 5;
@@ -55,6 +56,7 @@ function ReminderRow({ item, today, onEdit, onError }: ItemProps) {
   };
 
   const RepeatMark = item.repeat === "lunarYearly" ? Moon : Sun;
+  const warnings = warningSummary(item.warnings);
 
   return (
     <li className="ruled flex items-start gap-2 border-b border-line py-2">
@@ -76,14 +78,14 @@ function ReminderRow({ item, today, onEdit, onError }: ItemProps) {
             </span>
           )}
           {item.title}
-          {item.remindBefore > 0 && (
-            <span className="ml-1 inline-flex items-center gap-0.5 align-[-1px] text-meta text-muted" title={`Báo trước ${item.remindBefore} phút`}>
-              <Bell size={11} aria-hidden />
-              <span className="sr-only">Báo trước </span>
-              {item.remindBefore}′
-            </span>
-          )}
         </p>
+        {warnings && (
+          <p className="m-0 flex items-center gap-1 text-meta text-muted">
+            <Bell size={11} className="shrink-0" aria-hidden />
+            <span className="sr-only">Báo trước: </span>
+            {warnings}
+          </p>
+        )}
         {today && (
           <p className="m-0 text-meta text-muted">
             {weekdayName(item.occurs)}, {formatDate(item.occurs)} · {dueLabel(today, item.occurs)}
@@ -246,17 +248,7 @@ export function App() {
         </div>
         {showNote && (
           <>
-            <label className="flex items-center gap-2 text-muted">
-              <Bell size={14} aria-hidden />
-              <span className="sr-only">Báo trước</span>
-              <select className="field" value={draft.remindBefore} onChange={(e) => change({ remindBefore: Number(e.target.value) })}>
-                {WARNING_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <WarningPicker value={draft.warnings} onChange={(warnings) => change({ warnings })} />
             <textarea className="field h-14 resize-none py-1" aria-label="Ghi chú" placeholder="Ghi chú" maxLength={1000} value={draft.note} onChange={(e) => change({ note: e.target.value })} />
           </>
         )}

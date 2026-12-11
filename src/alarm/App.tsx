@@ -6,7 +6,7 @@ import { applyTheme } from "../shared/theme";
 import type { ConfigView } from "../shared/types";
 import { useTauriEvent } from "../shared/useSelection";
 
-type AlarmItem = { id: string; date: string; title: string; time: string; note: string; lunarDay: number; lunarMonth: number; lunarLeap: boolean };
+type AlarmItem = { id: string; date: string; offset: number; lead: string; title: string; time: string; note: string; lunarDay: number; lunarMonth: number; lunarLeap: boolean };
 
 /** Khóa nút lúc mới hiện để phím đang gõ dở không tắt nhầm. */
 const GRACE_MS = 1000;
@@ -15,7 +15,7 @@ const dismiss = (id: string) => invoke("dismiss_alarm", { id });
 
 const when = (item: AlarmItem) => `${weekdayName(item.date)}, ${formatDate(item.date)} · âm ${item.lunarDay}/${item.lunarMonth}${item.lunarLeap ? " nhuận" : ""}`;
 
-const keyOf = (item: AlarmItem) => `${item.id}-${item.date}-${item.time}`;
+const keyOf = (item: AlarmItem) => `${item.id}-${item.date}-${item.time}-${item.offset}`;
 
 function useAlarm() {
   const [items, setItems] = useState<AlarmItem[]>([]);
@@ -38,6 +38,7 @@ function Single({ item }: { item: AlarmItem }) {
       <h1 id="alarm-title" className="m-0 font-serif text-day font-bold break-words">
         {item.title}
       </h1>
+      {item.lead && <p className="m-0 mt-1 font-semibold first-letter:uppercase">{item.lead}</p>}
       <p className="m-0 mt-1 text-muted">{when(item)}</p>
       {item.note && <p className="m-0 mt-3 max-h-40 overflow-y-auto border-t border-line pt-3 text-left break-words whitespace-pre-wrap">{item.note}</p>}
     </div>
@@ -48,7 +49,7 @@ function Several({ items, locked }: { items: AlarmItem[]; locked: boolean }) {
   return (
     <>
       <h1 id="alarm-title" className="m-0 font-serif text-day font-bold">
-        {items.length} lịch hẹn đến giờ
+        {items.length} lịch hẹn
       </h1>
       <ul className="m-0 mt-2 max-h-[50vh] list-none overflow-y-auto p-0">
         {items.map((item) => (
@@ -56,6 +57,7 @@ function Several({ items, locked }: { items: AlarmItem[]; locked: boolean }) {
             <b className="font-serif text-day text-accent tabular-nums">{item.time}</b>
             <span className="min-w-0 flex-1">
               <span className="block font-semibold break-words">{item.title}</span>
+              {item.lead && <span className="block text-meta first-letter:uppercase">{item.lead}</span>}
               {item.note && <span className="block text-meta break-words text-muted">{item.note}</span>}
             </span>
             <button type="button" className="btn btn-sm" aria-label={`Tắt: ${item.title}`} disabled={locked} onClick={() => void dismiss(item.id)}>
@@ -99,7 +101,7 @@ export function App() {
     <div className="flex h-full items-center justify-center bg-[rgb(8_12_24/0.72)] p-4" onContextMenu={(e) => e.preventDefault()}>
       <div role="alertdialog" aria-modal="true" aria-labelledby="alarm-title" className="alarm-card w-full max-w-md rounded-lg bg-paper p-6 shadow-widget">
         <p className="m-0 mb-2 flex items-center justify-center gap-2 font-semibold text-muted">
-          <BellRing size={16} aria-hidden /> Đến giờ hẹn
+          <BellRing size={16} aria-hidden /> {items.every((item) => item.lead) ? "Sắp đến hẹn" : "Đến giờ hẹn"}
         </p>
         {!isPrimary ? (
           <p id="alarm-title" className="m-0 text-center">

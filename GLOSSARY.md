@@ -22,7 +22,7 @@
 | Chiều cao theo nội dung | `autoHeight`: cửa sổ cao đúng bằng nội dung, chỉ kéo được bề ngang |
 | Cỡ chữ | `fontScale`, chỉ phóng chữ; khác Kích thước (`scale`) phóng cả widget |
 | Cửa sổ báo | `alarm-*`: cửa sổ phủ màn hình khi đến hẹn |
-| Báo trước | `remindBefore`: số phút báo sớm, không lùi qua 00:00 |
+| Báo trước | `warnings`: các mức báo (phút trước giờ hẹn), chọn được nhiều; `notified` ghi mức gần nhất đã báo cho từng lần hẹn |
 
 ## Đa theme
 - **Theme** (mã: `skin`): bộ chất liệu của widget gồm màu, chữ, viền, bóng, họa tiết và bố cục tờ lịch.
