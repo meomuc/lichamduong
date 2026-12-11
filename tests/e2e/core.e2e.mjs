@@ -60,17 +60,32 @@ async function syncing(w, now) {
   check("bấm nhanh liên tiếp vẫn khớp ngày cuối", s.tearoff === now.iso(21) && s.calendar?.startsWith(now.vi(21)) && (await waitText(tearoff, SOURCE)), JSON.stringify(s));
 }
 
+/** Đổi ô "Lặp lại" như người dùng chọn trong danh sách. */
+function choose(page, value) {
+  return page.evaluate(`(() => { const s = document.querySelector('select[aria-label="Lặp lại"]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, '${value}'); s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+}
+
 async function reminders(w) {
   const { reminder } = w;
-  const radios = await reminder.evaluate(`[...document.querySelectorAll('input[name="repeat"]')].map(r => r.getAttribute('aria-label'))`);
-  check("chọn kiểu lặp bằng icon có nhãn", radios.length === 3 && radios.every(Boolean), radios.join(" | "));
+  const cycles = await reminder.evaluate(`[...document.querySelectorAll('select[aria-label="Lặp lại"] option')].map(o => o.textContent).join("|")`);
+  check("đủ các chu kỳ lặp", cycles === "Không lặp|Hằng ngày|Hằng tuần|Hằng tháng|Hằng năm", cycles);
+  const calendars = () => reminder.evaluate(`document.querySelectorAll('input[name="calendar"]').length`);
+  const warningLabels = (filter = "true") => reminder.evaluate(`[...document.querySelectorAll('form fieldset label')].filter(l => { const box = l.querySelector('input[type="checkbox"]'); return box && ${filter}; }).map(l => l.textContent).join("|")`);
   const title = `Kiểm thử tự động ${Date.now()}`;
   const edited = `${title} (đã sửa)`;
   await type(reminder, 'input[aria-label="Tiêu đề sự kiện"]', title);
   await type(reminder, 'input[aria-label="Giờ nhắc (HH:MM)"]', "23:50");
   await type(reminder, 'textarea[aria-label="Ghi chú"]', "Ghi chú có dấu: giỗ tổ");
-  const choices = await reminder.evaluate(`[...document.querySelectorAll('form fieldset label')].map(l => l.textContent).filter(Boolean)`);
-  check("có đủ 6 mức báo", choices.join("|") === "Đúng giờ|10 phút|30 phút|1 giờ|1 ngày|2 ngày", choices.join("|"));
+  const choices = await warningLabels();
+  check("có đủ 6 mức báo", choices === "Đúng giờ|10 phút|30 phút|1 giờ|1 ngày|2 ngày", choices);
+  await choose(reminder, "daily");
+  await sleep(200);
+  const daily = await warningLabels();
+  check("lặp hằng ngày: chỉ báo trước tối đa 1 giờ, không hỏi âm dương", daily === "Đúng giờ|10 phút|30 phút|1 giờ" && (await calendars()) === 0, daily);
+  await choose(reminder, "monthly");
+  await sleep(200);
+  check("lặp hằng tháng: chọn được dương hoặc âm", (await calendars()) === 2);
+  await click(reminder, 'input[name="calendar"][value="lunar"]');
   await clickText(reminder, "form fieldset label", "30 phút");
   await clickText(reminder, "form fieldset label", "1 ngày");
   await sleep(300);
@@ -78,13 +93,16 @@ async function reminders(w) {
   await click(reminder, 'button[type="submit"]');
   check("thêm nhắc nhở", await waitText(reminder, title));
   check("danh sách ghi các mức đã chọn", await waitText(reminder, "đúng giờ, 30 phút, 1 ngày"));
+  check("danh sách ghi lặp hằng tháng âm lịch", await reminder.evaluate(`!!document.querySelector('li [aria-label="Hằng tháng (âm lịch)"]')`));
   await sleep(600);
   const s = await state(w);
   check("dấu nhắc nhở hiện trên lịch", s.calendar?.includes("có nhắc nhở"), s.calendar);
   await click(reminder, `button[aria-label="Sửa: ${title}"]`);
   await sleep(200);
-  const checked = await reminder.evaluate(`[...document.querySelectorAll('form fieldset label')].filter(l => l.querySelector('input[type="checkbox"]:checked')).map(l => l.textContent).join("|")`);
+  const checked = await warningLabels("box.checked");
   check("sửa lại thấy đúng các mức đã lưu", checked === "Đúng giờ|30 phút|1 ngày", checked);
+  const repeat = await reminder.evaluate(`[document.querySelector('select[aria-label="Lặp lại"]').value, document.querySelector('input[name="calendar"]:checked')?.value].join(" ")`);
+  check("sửa lại thấy đúng kiểu lặp đã lưu", repeat === "monthly lunar", repeat);
   await type(reminder, 'input[aria-label="Tiêu đề sự kiện"]', edited);
   await click(reminder, 'button[type="submit"]');
   check("sửa nhắc nhở", await waitText(reminder, "(đã sửa)"));
@@ -131,20 +149,27 @@ async function narrowest(w) {
   const names = ["calendar", "tearoff", "reminder"];
   const before = (await w.calendar.invoke("get_config")).config.widgets;
   const set = (change) => w.calendar.invoke("update_config", { patch: { widgets: Object.fromEntries(names.map((n) => [n, change(n)])) } });
+  await choose(w.reminder, "monthly");
   for (const fontScale of [100, 130]) {
     await set(() => ({ width: 316, fontScale }));
     await sleep(1500);
     for (const name of names) {
       const [width, outside] = await w[name].evaluate(`(() => {
-        const out = [...document.querySelectorAll('button, input, label, h1, h2, [role=gridcell]')]
+        const out = [...document.querySelectorAll('button, input, select, label, h1, h2, [role=gridcell]')]
           .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 1 && (r.left < 7 || r.right > innerWidth - 7); })
           .map((el) => el.getAttribute('aria-label') ?? el.textContent.slice(0, 20));
         return [innerWidth, out];
       })()`);
       check(`${name} hẹp 316, chữ ${fontScale}%: không gì tràn mép`, Math.abs(width - 316) <= 1 && outside.length === 0, `${width} ${outside.slice(0, 4).join(" | ")}`);
       await w[name].shot(`narrow-${name}-${fontScale}.png`);
+      if (name === "reminder") {
+        // Chữ đang chọn cộng mũi tên và lề của hệ thống phải lọt trong ô.
+        const [need, room] = await w[name].evaluate(`(() => { const s = document.querySelector('select'); const c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(s).font; return [Math.ceil(c.measureText(s.selectedOptions[0].textContent).width) + 36, s.clientWidth]; })()`);
+        check(`chữ ${fontScale}%: ô chọn kiểu lặp đọc đủ chữ`, need <= room, `${need}/${room}`);
+      }
     }
   }
+  await choose(w.reminder, "none");
   await set((n) => ({ width: before[n].width, fontScale: before[n].fontScale }));
   await sleep(900);
 }

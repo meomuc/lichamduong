@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+### Added
+- Nhắc nhở lặp hằng ngày, hằng tuần, hằng tháng; tháng chọn theo dương lịch hoặc âm lịch (mùng 1, ngày rằm…). Việc hằng ngày không chấm dấu lên lịch.
+
 ### Changed
 - Widget "Lịch hẹn" đổi tên thành "Nhắc nhở".
 - Lịch tổng quan, Nhắc nhở và Đồng hồ thu nhỏ được bằng Tờ lịch, xếp thành một cột thẳng hàng.

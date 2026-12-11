@@ -22,7 +22,8 @@
 | Chiều cao theo nội dung | `autoHeight`: cửa sổ cao đúng bằng nội dung, chỉ kéo được bề ngang |
 | Cỡ chữ | `fontScale`, chỉ phóng chữ; khác Kích thước (`scale`) phóng cả widget |
 | Cửa sổ báo | `alarm-*`: cửa sổ phủ màn hình khi đến giờ nhắc |
-| Báo trước | `warnings`: các mức báo (phút trước giờ hẹn), chọn được nhiều; `notified` ghi mức gần nhất đã báo cho từng lần hẹn |
+| Báo trước | `warnings`: các mức báo (phút trước giờ nhắc), chọn được nhiều; `notified` ghi mức gần nhất đã báo cho từng lần nhắc |
+| Kiểu lặp | `repeat`: không lặp, hằng ngày, hằng tuần, hằng tháng, hằng năm; tháng và năm theo dương lịch hoặc âm lịch. Tháng thiếu ngày thì nhắc vào ngày cuối; tháng âm tính cả tháng nhuận, năm âm thì không |
 
 ## Đa theme
 - **Theme** (mã: `skin`): bộ chất liệu của widget gồm màu, chữ, viền, bóng, họa tiết và bố cục tờ lịch.

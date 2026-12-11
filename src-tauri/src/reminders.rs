@@ -12,6 +12,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 #[serde(rename_all = "camelCase")]
 pub enum Repeat {
     None,
+    Daily,
+    Weekly,
+    SolarMonthly,
+    LunarMonthly,
     SolarYearly,
     LunarYearly,
 }
@@ -88,6 +92,7 @@ const WARNING_MINUTES: [u32; 7] = [0, 5, 10, 30, 60, 1440, 2880];
 pub const WARNING_DAYS_AHEAD: u64 = 2;
 /// Ghi chú "đã báo" cũ hơn từng này ngày thì bỏ.
 const NOTICE_KEEP_DAYS: i64 = 7;
+const MINUTES_PER_DAY: u32 = 1440;
 const MAX_TITLE_CHARS: usize = 120;
 const MAX_NOTE_CHARS: usize = 1000;
 const MAX_REMINDERS: usize = 2000;
@@ -103,7 +108,7 @@ impl Reminder {
     /// Lần đầu tiên sau ngày `day`.
     pub fn next_occurrence(&self, day: NaiveDate) -> Option<NaiveDate> {
         let start = day.succ_opt()?.max(self.date);
-        // Lịch lặp hàng năm âm lịch cách nhau tối đa 13 tháng âm.
+        // Kiểu thưa nhất (hằng năm âm lịch) cách nhau tối đa 13 tháng âm.
         start
             .iter_days()
             .take(400)
@@ -119,6 +124,16 @@ impl Reminder {
         }
         match self.repeat {
             Repeat::None => false,
+            Repeat::Daily => true,
+            Repeat::Weekly => date.weekday() == self.date.weekday(),
+            // Tháng không có ngày đó thì báo vào ngày cuối tháng.
+            Repeat::SolarMonthly => {
+                let anchor = self.date.day();
+                date.day() == anchor
+                    || (anchor > date.day() && date.succ_opt().is_some_and(|n| n.day() == 1))
+            }
+            // Mùng 1, ngày rằm… có cả ở tháng nhuận.
+            Repeat::LunarMonthly => same_lunar_day(solar_to_lunar(self.date).day, date),
             Repeat::SolarYearly => {
                 let anchor = (self.date.month(), self.date.day());
                 let current = (date.month(), date.day());
@@ -128,19 +143,26 @@ impl Reminder {
             Repeat::LunarYearly => {
                 let anchor = solar_to_lunar(self.date);
                 let current = solar_to_lunar(date);
-                if current.leap || current.month != anchor.month {
-                    return false;
-                }
-                // Ngày 30 rơi vào 29 ở tháng thiếu.
-                current.day == anchor.day
-                    || (anchor.day == 30
-                        && current.day == 29
-                        && date
-                            .succ_opt()
-                            .is_some_and(|next| solar_to_lunar(next).day == 1))
+                !current.leap && current.month == anchor.month && same_lunar_day(anchor.day, date)
             }
         }
     }
+
+    /// Có đánh dấu lên ô ngày không: việc hằng ngày thì ngày nào cũng có, nên bỏ.
+    pub fn marks(&self, date: NaiveDate) -> bool {
+        self.repeat != Repeat::Daily && self.occurs_on(date)
+    }
+}
+
+/// Ngày âm của `date` có ứng với ngày `anchor` không; ngày 30 rơi vào 29 ở tháng thiếu.
+fn same_lunar_day(anchor: u32, date: NaiveDate) -> bool {
+    let day = solar_to_lunar(date).day;
+    day == anchor
+        || (anchor == 30
+            && day == 29
+            && date
+                .succ_opt()
+                .is_some_and(|next| solar_to_lunar(next).day == 1))
 }
 
 /// Một lần xảy ra cụ thể của nhắc nhở.
@@ -216,13 +238,17 @@ fn validate(input: ReminderInput) -> Result<ValidInput, String> {
         return Err(format!("Ghi chú tối đa {MAX_NOTE_CHARS} ký tự"));
     }
     parse_time(&input.time)?;
+    let warnings = valid_warnings(input.warnings)?;
+    if input.repeat == Repeat::Daily && warnings.iter().any(|w| *w >= MINUTES_PER_DAY) {
+        return Err("Nhắc hằng ngày chỉ báo trước tối đa 1 giờ".into());
+    }
     Ok(ValidInput {
         title,
         date: parse_date(&input.date)?,
         time: input.time,
         repeat: input.repeat,
         note,
-        warnings: valid_warnings(input.warnings)?,
+        warnings,
     })
 }
 
@@ -644,6 +670,97 @@ mod tests {
         assert!(r.occurs_on(lunar(29, 1, short, false)));
         let next_full = (short + 1..2090).find(|y| has_30(*y)).unwrap();
         assert!(!r.occurs_on(lunar(29, 1, next_full, false)));
+    }
+
+    #[test]
+    fn daily_and_weekly_repeat_forward_from_the_first_day() {
+        let start = date(2026, 12, 11);
+        let daily = reminder(start, Repeat::Daily);
+        assert!(daily.occurs_on(start) && daily.occurs_on(date(2027, 3, 4)));
+        assert!(!daily.occurs_on(date(2026, 12, 10)));
+        let weekly = reminder(start, Repeat::Weekly);
+        assert!(weekly.occurs_on(date(2026, 12, 18)));
+        assert!(!weekly.occurs_on(date(2026, 12, 17)));
+        assert!(!weekly.occurs_on(date(2026, 12, 4)));
+        assert_eq!(weekly.next_occurrence(start), Some(date(2026, 12, 18)));
+    }
+
+    #[test]
+    fn solar_monthly_uses_the_last_day_of_a_shorter_month() {
+        let r = reminder(date(2027, 1, 31), Repeat::SolarMonthly);
+        assert!(r.occurs_on(date(2027, 2, 28)));
+        assert!(r.occurs_on(date(2027, 3, 31)));
+        assert!(r.occurs_on(date(2027, 4, 30)));
+        assert!(!r.occurs_on(date(2027, 3, 28)));
+        assert!(!r.occurs_on(date(2027, 3, 30)));
+        assert!(r.occurs_on(date(2028, 2, 29)));
+        assert!(!r.occurs_on(date(2028, 2, 28)));
+    }
+
+    #[test]
+    fn lunar_monthly_includes_the_leap_month() {
+        let r = reminder(lunar(15, 5, 2025, false), Repeat::LunarMonthly);
+        assert!(r.occurs_on(lunar(15, 6, 2025, false)));
+        assert!(r.occurs_on(lunar(15, 6, 2025, true)));
+        assert!(r.occurs_on(lunar(15, 7, 2025, false)));
+        assert!(!r.occurs_on(lunar(14, 7, 2025, false)));
+    }
+
+    #[test]
+    fn lunar_monthly_on_day_30_rings_once_in_every_month() {
+        let anchor = date(2026, 12, 1)
+            .iter_days()
+            .find(|d| solar_to_lunar(*d).day == 30)
+            .unwrap();
+        let r = reminder(anchor, Repeat::LunarMonthly);
+        let mut months = 0;
+        let mut rings = 0;
+        for day in anchor.succ_opt().unwrap().iter_days().take(400) {
+            let ends_month = solar_to_lunar(day.succ_opt().unwrap()).day == 1;
+            months += u32::from(ends_month);
+            if r.occurs_on(day) {
+                rings += 1;
+                assert!(ends_month, "chỉ báo vào ngày cuối tháng: {day}");
+            }
+        }
+        assert_eq!(rings, months);
+    }
+
+    #[test]
+    fn a_daily_reminder_leaves_the_calendar_unmarked() {
+        let start = date(2026, 12, 11);
+        assert!(!reminder(start, Repeat::Daily).marks(start));
+        assert!(reminder(start, Repeat::Weekly).marks(start));
+        assert!(!reminder(start, Repeat::Weekly).marks(date(2026, 12, 12)));
+    }
+
+    #[test]
+    fn a_daily_reminder_cannot_warn_days_ahead() {
+        let daily = |warnings: Vec<u32>| ReminderInput {
+            warnings,
+            ..input("Thuốc", "2026-12-11", Repeat::Daily)
+        };
+        assert!(validate(daily(vec![0, 60])).is_ok());
+        assert!(validate(daily(vec![1440])).is_err());
+        assert!(validate(daily(vec![0, 2880])).is_err());
+    }
+
+    #[test]
+    fn repeat_names_match_what_the_widget_sends() {
+        let names = ["daily", "weekly", "solarMonthly", "lunarMonthly"];
+        let parsed: Vec<Repeat> = names
+            .iter()
+            .map(|n| serde_json::from_str(&format!("\"{n}\"")).unwrap())
+            .collect();
+        assert_eq!(
+            parsed,
+            [
+                Repeat::Daily,
+                Repeat::Weekly,
+                Repeat::SolarMonthly,
+                Repeat::LunarMonthly
+            ]
+        );
     }
 
     #[test]

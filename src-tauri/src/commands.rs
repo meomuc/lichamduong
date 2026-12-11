@@ -205,7 +205,7 @@ pub fn get_calendar(
                 lunar: info.lunar,
                 holiday: info.holiday,
                 term_start: info.starts_solar_term.then_some(info.solar_term),
-                has_reminder: store.items().iter().any(|r| r.occurs_on(date)),
+                has_reminder: store.items().iter().any(|r| r.marks(date)),
             }
         })
         .collect())

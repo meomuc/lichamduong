@@ -13,6 +13,8 @@ export type Draft = {
 
 export const emptyDraft: Draft = { editing: null, title: "", time: "08:00", repeat: "none", note: "", warnings: [0] };
 
+const MINUTES_PER_DAY = 1440;
+
 const WARNINGS = [
   { value: 0, label: "Đúng giờ" },
   { value: 5, label: "5 phút" },
@@ -24,8 +26,15 @@ const WARNINGS = [
 ];
 
 /** 5 phút là mức cũ: chỉ hiện ở nhắc nhở đang dùng nó. */
-export function warningChoices(selected: number[]) {
-  return WARNINGS.filter((w) => w.value !== 5 || selected.includes(5));
+export function warningChoices(selected: number[], repeat: Repeat = "none") {
+  return WARNINGS.filter((w) => (w.value !== 5 || selected.includes(5)) && (repeat !== "daily" || w.value < MINUTES_PER_DAY));
+}
+
+/** Các mức dùng được với kiểu lặp này: việc hằng ngày không báo trước cả ngày. */
+export function warningsFor(repeat: Repeat, selected: number[]): number[] {
+  if (repeat !== "daily") return selected;
+  const kept = selected.filter((value) => value < MINUTES_PER_DAY);
+  return kept.length ? kept : [0];
 }
 
 /** Bật hoặc tắt một mức; luôn còn ít nhất một mức. */
@@ -44,9 +53,42 @@ export function warningSummary(warnings: number[]): string | null {
 
 export const REPEAT_LABELS: Record<Repeat, string> = {
   none: "Không lặp",
-  solarYearly: "Hàng năm (dương lịch)",
-  lunarYearly: "Hàng năm (âm lịch)",
+  daily: "Hằng ngày",
+  weekly: "Hằng tuần",
+  solarMonthly: "Hằng tháng (dương lịch)",
+  lunarMonthly: "Hằng tháng (âm lịch)",
+  solarYearly: "Hằng năm (dương lịch)",
+  lunarYearly: "Hằng năm (âm lịch)",
 };
+
+export type Cycle = "none" | "daily" | "weekly" | "monthly" | "yearly";
+export type CalendarKind = "solar" | "lunar";
+
+export const CYCLES: { value: Cycle; label: string; short: string }[] = [
+  { value: "none", label: "Không lặp", short: "" },
+  { value: "daily", label: "Hằng ngày", short: "ngày" },
+  { value: "weekly", label: "Hằng tuần", short: "tuần" },
+  { value: "monthly", label: "Hằng tháng", short: "tháng" },
+  { value: "yearly", label: "Hằng năm", short: "năm" },
+];
+
+/** Chỉ tháng và năm khác nhau giữa lịch dương và lịch âm. */
+const BY_CALENDAR = {
+  monthly: { solar: "solarMonthly", lunar: "lunarMonthly" },
+  yearly: { solar: "solarYearly", lunar: "lunarYearly" },
+} as const;
+
+export const hasCalendarChoice = (cycle: Cycle): cycle is keyof typeof BY_CALENDAR => cycle in BY_CALENDAR;
+
+export function repeatOf(cycle: Cycle, calendar: CalendarKind): Repeat {
+  return hasCalendarChoice(cycle) ? BY_CALENDAR[cycle][calendar] : cycle;
+}
+
+export function repeatParts(repeat: Repeat): [Cycle, CalendarKind] {
+  if (repeat === "none" || repeat === "daily" || repeat === "weekly") return [repeat, "solar"];
+  const calendar: CalendarKind = repeat.startsWith("lunar") ? "lunar" : "solar";
+  return [repeat.endsWith("Monthly") ? "monthly" : "yearly", calendar];
+}
 
 /** Khoảng cách tới một ngày sau hôm nay, cả hai dạng `YYYY-MM-DD`. */
 export function dueLabel(today: string, date: string): string {
@@ -86,6 +128,6 @@ export function toInput(draft: Draft, selectedDate: string): ReminderInput {
     time: normalizeTime(draft.time) ?? draft.time,
     repeat: draft.repeat,
     note: draft.note.trim(),
-    warnings: draft.warnings,
+    warnings: warningsFor(draft.repeat, draft.warnings),
   };
 }

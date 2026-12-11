@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import type { ReminderItem } from "../shared/types";
-import { draftAfterDateChange, draftFor, dueLabel, emptyDraft, normalizeTime, toInput, toggleWarning, validateDraft, warningChoices, warningSummary } from "./form";
+import type { Repeat, ReminderItem } from "../shared/types";
+import { draftAfterDateChange, draftFor, dueLabel, emptyDraft, normalizeTime, toInput, toggleWarning, validateDraft, warningChoices, warningSummary, repeatOf, repeatParts, warningsFor } from "./form";
 
 const saved: ReminderItem = {
   id: "a",
@@ -73,5 +73,35 @@ describe("upcoming appointments", () => {
     expect(dueLabel("2026-12-10", "2026-12-11")).toBe("Ngày mai");
     expect(dueLabel("2026-12-30", "2027-01-02")).toBe("Còn 3 ngày");
     expect(dueLabel("2026-12-10", "2027-12-10")).toBe("Còn 365 ngày");
+  });
+});
+
+describe("repeat choice", () => {
+  test("splits a stored repeat into how often and which calendar", () => {
+    expect(["none", "daily", "weekly", "solarMonthly", "lunarMonthly", "solarYearly", "lunarYearly"].map((r) => repeatParts(r as Repeat))).toEqual([
+      ["none", "solar"],
+      ["daily", "solar"],
+      ["weekly", "solar"],
+      ["monthly", "solar"],
+      ["monthly", "lunar"],
+      ["yearly", "solar"],
+      ["yearly", "lunar"],
+    ]);
+  });
+
+  test("only months and years follow the lunar calendar", () => {
+    expect(repeatOf("monthly", "lunar")).toBe("lunarMonthly");
+    expect(repeatOf("yearly", "solar")).toBe("solarYearly");
+    expect(repeatOf("daily", "lunar")).toBe("daily");
+    expect(repeatOf("weekly", "lunar")).toBe("weekly");
+    expect(repeatOf("none", "lunar")).toBe("none");
+  });
+
+  test("a daily reminder drops the warnings measured in days", () => {
+    expect(warningChoices([0], "daily").map((w) => w.value)).toEqual([0, 10, 30, 60]);
+    expect(warningsFor("daily", [0, 60, 1440])).toEqual([0, 60]);
+    expect(warningsFor("daily", [2880])).toEqual([0]);
+    expect(warningsFor("weekly", [2880])).toEqual([2880]);
+    expect(toInput({ ...emptyDraft, title: "Thuốc", repeat: "daily", warnings: [1440] }, "2026-12-11").warnings).toEqual([0]);
   });
 });

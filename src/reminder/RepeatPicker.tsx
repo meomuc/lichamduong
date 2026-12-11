@@ -1,28 +1,38 @@
-import { CalendarOff, Moon, Sun } from "lucide-react";
 import type { Repeat } from "../shared/types";
-import { REPEAT_LABELS } from "./form";
+import { CYCLES, hasCalendarChoice, repeatOf, repeatParts, type CalendarKind, type Cycle } from "./form";
 
-const OPTIONS = [
-  { value: "none", icon: CalendarOff },
-  { value: "solarYearly", icon: Sun },
-  { value: "lunarYearly", icon: Moon },
-] as const;
+const CALENDARS: { value: CalendarKind; label: string; name: string }[] = [
+  { value: "solar", label: "Dương", name: "Theo dương lịch" },
+  { value: "lunar", label: "Âm", name: "Theo âm lịch" },
+];
 
-/** Ba nút liền chọn kiểu lặp; tên hiện khi rê chuột và được đọc bởi trình đọc màn hình. */
+/** Chọn lặp bao lâu một lần; tháng và năm thì chọn thêm theo lịch dương hay âm. */
 export function RepeatPicker({ value, onChange }: { value: Repeat; onChange: (value: Repeat) => void }) {
+  const [cycle, calendar] = repeatParts(value);
   return (
-    <fieldset className="m-0 flex h-8 shrink-0 items-center gap-0.5 rounded-md border border-edge bg-field px-0.5">
-      <legend className="sr-only">Lặp lại</legend>
-      {OPTIONS.map(({ value: option, icon: Icon }) => (
-        <label
-          key={option}
-          title={REPEAT_LABELS[option]}
-          className="flex size-6 cursor-pointer items-center justify-center rounded-sm text-muted hover:bg-line has-checked:bg-accent has-checked:text-on-accent has-focus-visible:outline-2 has-focus-visible:outline-accent"
-        >
-          <input type="radio" name="repeat" className="sr-only" aria-label={REPEAT_LABELS[option]} checked={value === option} onChange={() => onChange(option)} />
-          <Icon size={14} aria-hidden />
-        </label>
-      ))}
-    </fieldset>
+    <>
+      <select className="field min-w-[8.75em] flex-1" aria-label="Lặp lại" value={cycle} onChange={(e) => onChange(repeatOf(e.target.value as Cycle, calendar))}>
+        {CYCLES.map((c) => (
+          <option key={c.value} value={c.value}>
+            {c.label}
+          </option>
+        ))}
+      </select>
+      {hasCalendarChoice(cycle) && (
+        <fieldset className="m-0 ml-auto flex h-8 shrink-0 items-center gap-0.5 rounded-md border border-edge bg-field px-0.5">
+          <legend className="sr-only">Theo lịch</legend>
+          {CALENDARS.map((c) => (
+            <label
+              key={c.value}
+              title={c.name}
+              className="flex h-6 cursor-pointer items-center rounded-sm px-1.5 text-meta text-muted hover:bg-line has-checked:bg-accent has-checked:text-on-accent has-focus-visible:outline-2 has-focus-visible:outline-accent"
+            >
+              <input type="radio" name="calendar" className="sr-only" value={c.value} aria-label={c.name} checked={calendar === c.value} onChange={() => onChange(repeatOf(cycle, c.value))} />
+              {c.label}
+            </label>
+          ))}
+        </fieldset>
+      )}
+    </>
   );
 }

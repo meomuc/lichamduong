@@ -87,7 +87,7 @@ export type DayDetail = {
 
 export type DetailEvent = { revision: number; date: string; detail: DayDetail | null; error: string | null };
 
-export type Repeat = "none" | "solarYearly" | "lunarYearly";
+export type Repeat = "none" | "daily" | "weekly" | "solarMonthly" | "lunarMonthly" | "solarYearly" | "lunarYearly";
 
 export type ReminderInput = { title: string; date: string; time: string; repeat: Repeat; note: string; warnings: number[] };
 

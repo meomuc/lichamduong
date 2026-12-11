@@ -400,6 +400,10 @@ details[open] > summary .fold-seal {
   .field {
     @apply h-8 w-full rounded-md border border-edge bg-field px-2 text-ink;
   }
+  /* Danh sách thả của hệ thống không theo theme nếu không tô riêng. */
+  .field option {
+    @apply bg-field text-ink;
+  }
   .skeleton {
     @apply rounded-md bg-surface auto-height:min-h-40;
   }

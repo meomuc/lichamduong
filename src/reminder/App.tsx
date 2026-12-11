@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { Bell, Check, Moon, Pencil, Plus, Sun, Trash2, Undo2, X } from "lucide-react";
+import { Bell, Check, Moon, Pencil, Plus, Sun, Trash2, Undo2, X, Repeat } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatDate, weekdayName } from "../shared/dates";
 import { ErrorNote } from "../shared/ErrorNote";
@@ -8,7 +8,7 @@ import { useSkin } from "../shared/useSkin";
 import type { Agenda, ReminderItem } from "../shared/types";
 import { useRemindersVersion, useSelection, useTauriEvent } from "../shared/useSelection";
 import { WidgetFrame } from "../shared/WidgetFrame";
-import { REPEAT_LABELS, draftAfterDateChange, draftFor, dueLabel, emptyDraft, normalizeTime, toInput, validateDraft, warningSummary, type Draft } from "./form";
+import { CYCLES, hasCalendarChoice, repeatParts, warningsFor, REPEAT_LABELS, draftAfterDateChange, draftFor, dueLabel, emptyDraft, normalizeTime, toInput, validateDraft, warningSummary, type Draft } from "./form";
 import { RepeatPicker } from "./RepeatPicker";
 import { WarningPicker } from "./WarningPicker";
 
@@ -58,7 +58,8 @@ function ReminderRow({ item, today, onEdit, onError }: ItemProps) {
     );
   };
 
-  const RepeatMark = item.repeat === "lunarYearly" ? Moon : Sun;
+  const [cycle, calendar] = repeatParts(item.repeat);
+  const RepeatMark = !hasCalendarChoice(cycle) ? Repeat : calendar === "lunar" ? Moon : Sun;
   const warnings = warningSummary(item.warnings);
 
   return (
@@ -76,8 +77,9 @@ function ReminderRow({ item, today, onEdit, onError }: ItemProps) {
         <p className={`m-0 break-words ${item.done ? "text-muted line-through" : ""}`}>
           <b className="mr-1 text-accent tabular-nums">{item.time}</b>
           {item.repeat !== "none" && (
-            <span role="img" aria-label={REPEAT_LABELS[item.repeat]} title={REPEAT_LABELS[item.repeat]} className="mr-1 inline-block align-[-2px] text-gold">
+            <span role="img" aria-label={REPEAT_LABELS[item.repeat]} title={REPEAT_LABELS[item.repeat]} className="mr-1 inline-flex items-center gap-0.5 align-[-2px] text-meta text-gold">
               <RepeatMark size={13} aria-hidden />
+              {CYCLES.find((c) => c.value === cycle)?.short}
             </span>
           )}
           {item.title}
@@ -224,19 +226,8 @@ export function App() {
       )}
 
       <form className="ruled flex shrink-0 flex-col gap-2 border-b border-line px-3 pt-1 pb-3" onSubmit={submit} noValidate>
-        <input ref={titleInput} className="field" aria-label="Tiêu đề sự kiện" placeholder="Thêm nhắc nhở…" maxLength={120} value={draft.title} onChange={(e) => change({ title: e.target.value })} />
         <div className="flex gap-2">
-          <input
-            className="field w-16 shrink-0 tabular-nums"
-            aria-label="Giờ nhắc (HH:MM)"
-            placeholder="HH:MM"
-            maxLength={5}
-            value={draft.time}
-            onChange={(e) => change({ time: e.target.value })}
-            onBlur={() => change({ time: normalizeTime(draft.time) ?? draft.time })}
-          />
-          <RepeatPicker value={draft.repeat} onChange={(repeat) => change({ repeat })} />
-          <span className="flex-1" />
+          <input ref={titleInput} className="field min-w-0 flex-1" aria-label="Tiêu đề sự kiện" placeholder="Thêm nhắc nhở…" maxLength={120} value={draft.title} onChange={(e) => change({ title: e.target.value })} />
           {draft.editing && (
             <button type="button" className="btn w-8 shrink-0 px-0" aria-label="Hủy sửa" title="Hủy sửa" onClick={() => setDraft(emptyDraft)}>
               <X size={16} aria-hidden />
@@ -252,9 +243,21 @@ export function App() {
             {draft.editing ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
           </button>
         </div>
+        <div className="flex flex-wrap gap-2">
+          <input
+            className="field w-16 shrink-0 tabular-nums"
+            aria-label="Giờ nhắc (HH:MM)"
+            placeholder="HH:MM"
+            maxLength={5}
+            value={draft.time}
+            onChange={(e) => change({ time: e.target.value })}
+            onBlur={() => change({ time: normalizeTime(draft.time) ?? draft.time })}
+          />
+          <RepeatPicker value={draft.repeat} onChange={(repeat) => change({ repeat, warnings: warningsFor(repeat, draft.warnings) })} />
+        </div>
         {showNote && (
           <>
-            <WarningPicker value={draft.warnings} onChange={(warnings) => change({ warnings })} />
+            <WarningPicker value={draft.warnings} repeat={draft.repeat} onChange={(warnings) => change({ warnings })} />
             <textarea className="field h-14 resize-none py-1" aria-label="Ghi chú" placeholder="Ghi chú" maxLength={1000} value={draft.note} onChange={(e) => change({ note: e.target.value })} />
           </>
         )}
