@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 17:11] - Task: Theme Thiền (Zen & Buddhist Heritage) — bản 1.3.0 (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src/shared`, `src/tearoff`, `src/clock`, `src-tauri/src`, `tests/e2e`
+  - File tạo/sửa: `themes/zen.ts`, `zen/icons.tsx`, `glyphs.tsx`, `ZenSheet.tsx`, `faces/Dharma.tsx`, `config.rs`, `menu.rs`
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** pháp luân nhích theo giây ở lớp riêng, không hoạt ảnh liên tục (ADR 0004); không làm nhòe nền, độ đục tối thiểu 0.9; màu đồng trang trí là token `trim` của palette. Đặc tả: `.scratch/specs/zen-spec.md`.
+* **3. Kiểm chứng:** `npm run check` đạt (vitest 224, cargo 144); `npm run e2e` 183 PASS, 0 FAIL; CPU mặt Pháp luân quay 3,04% so với đứng yên 3,26% (chênh trong nhiễu đo); xem ảnh sáng và tối.
+* **4. Rủi ro / cần review:** `light-dark()` trong CSS bị bộ dựng đổi dạng và mất màu khi `color-scheme` đặt bằng JS: đừng dùng. Chưa bấm tay menu khay.
+
 ### [11/12/2026 - 16:11] - Task: Cỡ nhỏ 316, đổi tên Nhắc nhở, lặp ngày/tuần/tháng — bản 1.2.0 (Cấp: M)
 * **1. Thay đổi:**
   - Module/thư mục: `src-tauri/src`, `src/reminder`, `tests/e2e`

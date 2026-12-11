@@ -40,16 +40,16 @@ Widget nhỏ đặt trên desktop, người dùng liếc nhanh: súc tích, yên
 
 Theme khai tên hình trong `ThemeDefinition.marks`; hình vẽ ở `src/shared/marks.tsx`. Thành phần không rẽ nhánh theo tên theme. Các theme khác nhau bằng hình, không chỉ bằng màu (`marks.test.ts`).
 
-| Ký hiệu | Mặc định | Lịch Bloc | Thủy Mặc | Đạo Giáo | Mật Tông | Âm Dương |
-|---|---|---|---|---|---|---|
-| Đang chọn | vòng tròn `accent` | bút chì đỏ lệch tay | vòng mực hở | bát giác `gold` | vòng sen | vòng nửa đậm nửa mảnh |
-| Hôm nay | vòng đứt | gạch chân đỏ đôi | chấm son | bát giác đứt | chuỗi hạt | bốn góc vuông |
-| Ngày tốt | sao | hoa 4 cánh | hoa mai 5 cánh | hình thoi | bảo châu | hào dương |
-| Ngày xấu | ✕ | gạch chéo bút | nét mực | hào âm | chùy phurba | hai tam giác đối đỉnh |
-| Nhắc nhở | chấm | cờ | giọt mực | hạt vàng | Tam Bảo (ba chấm) | Thái Cực nhỏ |
-| Ô tích | vuông bo | ô in, tích bút đỏ | khoanh mực hở | hình thoi vàng | vòng kép vàng | tròn nửa đen nửa trắng |
-| Nút thêm | viền `accent` | con dấu đỏ đặc | ấn son viền trong | viền đôi vàng | tròn boóc đô viền vàng | tròn viền trong |
-| Dấu mục / thu gọn | mũi tên | thẻ đánh dấu đỏ | ấn son nhỏ | quẻ ba hào | chày kim cương | Thái Cực nhỏ |
+| Ký hiệu | Mặc định | Lịch Bloc | Thủy Mặc | Đạo Giáo | Mật Tông | Âm Dương | Thiền |
+|---|---|---|---|---|---|---|---|
+| Đang chọn | vòng tròn `accent` | bút chì đỏ lệch tay | vòng mực hở | bát giác `gold` | vòng sen | vòng nửa đậm nửa mảnh | vòng ensō |
+| Hôm nay | vòng đứt | gạch chân đỏ đôi | chấm son | bát giác đứt | chuỗi hạt | bốn góc vuông | nụ sen |
+| Ngày tốt | sao | hoa 4 cánh | hoa mai 5 cánh | hình thoi | bảo châu | hào dương | hoa sen |
+| Ngày xấu | ✕ | gạch chéo bút | nét mực | hào âm | chùy phurba | hai tam giác đối đỉnh | hai gợn sóng |
+| Nhắc nhở | chấm | cờ | giọt mực | hạt vàng | Tam Bảo (ba chấm) | Thái Cực nhỏ | chuông chùa |
+| Ô tích | vuông bo | ô in, tích bút đỏ | khoanh mực hở | hình thoi vàng | vòng kép vàng | tròn nửa đen nửa trắng | vòng ensō |
+| Nút thêm | viền `accent` | con dấu đỏ đặc | ấn son viền trong | viền đôi vàng | tròn boóc đô viền vàng | tròn viền trong | tròn viền mảnh |
+| Dấu mục / thu gọn | mũi tên | thẻ đánh dấu đỏ | ấn son nhỏ | quẻ ba hào | chày kim cương | Thái Cực nhỏ | pháp luân |
 
 Ngoại lệ: chế độ Năm dùng chung một kiểu (vòng tròn hôm nay, gạch chân ngày có nhắc nhở) cho mọi theme, vì ô ngày rộng khoảng 14px không đủ chỗ cho nét riêng.
 
@@ -107,6 +107,7 @@ Ngoại lệ: chế độ Năm dùng chung một kiểu (vòng tròn hôm nay, g
 - **Đạo Giáo:** Gỗ mun (mặc định) và Hoàng chỉ; khung hồi văn 9-slice, thái cực bát quái (thứ tự Tiên Thiên), tờ lịch riêng.
 - **Mật Tông** (`vajrayana`): màu khoáng thangka, Vải Thangka và Lưu ly; thanh tiêu đề boóc đô với dải ngũ sắc (`strip`); tờ lịch có số ngày giữa mandala. Chỉ dùng hình học và biểu tượng cát tường, không vẽ thần Phật hay chân ngôn.
 - **Âm Dương** (`yinyang`): Dương và Âm đảo nhau; đối xứng; tờ lịch có Thái Cực, Bát Quái Hậu Thiên (Ly trên, Khảm dưới), vòng 12 chi (Tý dưới, Ngọ trên), tô chi ngày và viền đứt chi xung.
-- Slot của theme: `seal`, `rule.image`, `overlay.frame`, `strip`, `variants`, `sheet`. Nền tối tự đặt thì bỏ nét cọ.
+- **Thiền** (`zen`): Giấy dó (`#F8F6F0`, mực `#2C2C2A`) và Gỗ mun (`#1C1917`, mực `#EFECE6`); rêu và vàng làm màu nhấn, chu sa dùng tiết chế; hình chìm hoa sen góc phải dưới; biểu tượng nét đơn ở `src/shared/zen/icons.tsx` (nét 1.25–1.5px, đầu tròn); chuyển màu 300ms ease-out, không nảy. Tờ lịch thoáng, một nút thắt vô tận ngăn ngày dương với ngày âm, ensō quanh câu nói. Không vẽ tượng Phật hay chân ngôn.
+- Slot của theme: `seal`, `rule.image`, `overlay.frame`, `strip`, `variants`, `sheet`, `glyphs` (biểu tượng riêng cho chuông và nút cài đặt, hiện chỉ Thiền có). Nền tối tự đặt thì bỏ nét cọ.
 - Cửa sổ Cài đặt giữ kiểu Mặc định, theo sáng/tối của theme đang chọn.
 - Vùng bấm tối thiểu 24px.

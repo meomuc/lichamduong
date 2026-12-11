@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-11
+### Added
+- Theme mới **Thiền** với hai chế độ **Giấy dó** và **Gỗ mun** (thêm chế độ Trong mờ), bốn màu nhấn: dấu ensō, hoa sen, chuông chùa và pháp luân trên lịch; tờ lịch có nút thắt vô tận giữa ngày dương và âm, câu nói nằm trong vòng ensō.
+- Mặt đồng hồ **Pháp luân**: bánh xe tám nan nhích một nấc theo mỗi giây, đứng yên khi tắt kim giây, khi đồng hồ bị che hoặc khi máy bật giảm chuyển động.
+
 ## [1.2.0] - 2026-12-11
 ### Added
 - Nhắc nhở lặp hằng ngày, hằng tuần, hằng tháng; tháng chọn theo dương lịch hoặc âm lịch (mùng 1, ngày rằm…). Việc hằng ngày không chấm dấu lên lịch.

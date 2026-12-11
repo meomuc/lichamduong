@@ -28,6 +28,8 @@
 - [ ] Test giao diện tự động trong repo, ký số bộ cài
 
 ## 4. Current Active Focus
+Bản 1.3.0 (theme Thiền) đã đóng gói, chờ người dùng nghiệm thu. Yêu cầu hai nhóm ngày lễ, kỷ niệm (hiện ở Tờ lịch, đưa vào Nhắc nhở chia 3 tab) đang **tạm dừng** theo người dùng; dữ liệu nháp ở `docs/vietnam_holidays.json`.
+
 Đợt 1.1.0 (chế độ màu, Thủy Mặc đen trắng, theme Mật Tông và Âm Dương) đã xong mã, còn đóng gói bộ cài và nghiệm thu. Đặc tả: `.scratch/specs/themes-v2-spec.md`.
 
 Đợt tối ưu hiệu năng đã xong (ADR 0004); bản 1.1.0 chờ người dùng nghiệm thu.
@@ -35,6 +37,9 @@
 Phase 2: bản 1.0.0 đã đóng gói, chờ người dùng nghiệm thu (STOP GATE 2). Trước khi công bố: quét thử mã QR; xác nhận quyền dùng nội dung xemngay.com và thuật toán âm lịch Hồ Ngọc Đức. Đặc tả: `.scratch/specs/release-spec.md`.
 
 ## 5. Progress Log
+* [11/12/2026 - 17:11] | Phase: Expansion | Status: bản 1.3.0
+  - Hoàn thành: theme Thiền và mặt đồng hồ Pháp luân.
+  - Tiếp theo: người dùng nghiệm thu; chờ lệnh mở lại yêu cầu ngày lễ.
 * [11/12/2026 - 16:11] | Phase: Optimization | Status: bản 1.2.0
   - Hoàn thành: widget thu được về 316, đổi tên Nhắc nhở, lặp ngày/tuần/tháng.
   - Tiếp theo: người dùng nghiệm thu bản 1.2.0.

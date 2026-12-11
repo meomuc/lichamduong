@@ -8,13 +8,13 @@ Widget lịch âm dương trên màn hình nền Windows. Miễn phí. Tác gi�
 - **Tờ lịch**: can chi, giờ hoàng đạo, việc nên làm và nên tránh, xem ngày theo tuổi.
 - **Nhắc nhở**: lặp hằng ngày, hằng tuần, hằng tháng, hằng năm (tháng và năm theo dương lịch hoặc âm lịch); báo đúng giờ, trước 10 phút, 30 phút, 1 giờ, 1 ngày, 2 ngày.
 - **Đồng hồ**: kim trôi mượt, nhiều mặt phong thủy, canh giờ, quẻ dịch, pha trăng.
-- **6 theme**: Mặc định, Lịch Bloc Hoài Niệm, Thủy Mặc Trung Hoa, Đạo Giáo Trung Hoa, Mật Tông Tây Tạng, Âm Dương Bát Quái. Mỗi theme có ít nhất hai chế độ màu và màu nhấn riêng.
+- **7 theme**: Mặc định, Lịch Bloc Hoài Niệm, Thủy Mặc Trung Hoa, Đạo Giáo Trung Hoa, Mật Tông Tây Tạng, Âm Dương Bát Quái, Thiền. Mỗi theme có ít nhất hai chế độ màu và màu nhấn riêng.
 
 ## Cài đặt
 
 Cần Windows 10 hoặc 11 bản 64-bit (đã kiểm trên Windows 11).
 
-1. Chạy `LichAmDuong_1.2.0_x64-setup.exe`.
+1. Chạy `LichAmDuong_1.3.0_x64-setup.exe`.
 2. Bộ cài chưa được ký số nên Windows SmartScreen có thể cảnh báo. Nếu bạn lấy bộ cài từ chính tác giả, bấm **More info** rồi **Run anyway**.
 
 ## Dùng nhanh
