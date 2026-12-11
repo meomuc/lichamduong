@@ -16,6 +16,7 @@ crate-type = ["rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+lunar-core = { path = "../crates/core" }
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-notification = "2"
 tauri-plugin-single-instance = "2"
@@ -37,10 +38,3 @@ windows-sys = { version = "0.61", features = [
 
 [dev-dependencies]
 tempfile = "3"
-
-# Bản phát hành: tối ưu xuyên crate và bỏ ký hiệu gỡ lỗi cho file nhỏ hơn.
-[profile.release]
-lto = true
-codegen-units = 1
-strip = true
-opt-level = "s"

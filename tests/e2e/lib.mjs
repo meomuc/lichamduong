@@ -104,7 +104,7 @@ let launched = null;
 export const stillRunning = () => launched?.exitCode === null;
 
 /** Mở app lần nữa: bản đang chạy hiện lại mọi widget, tiến trình mới tự thoát. */
-export const openAgain = () => spawn(`${ROOT}src-tauri/target/debug/lunar-widget.exe`, [], { stdio: "ignore" });
+export const openAgain = () => spawn(`${ROOT}target/debug/lunar-widget.exe`, [], { stdio: "ignore" });
 
 // Lần chạy trước có thể để widget tắt; widget tắt thì không có cửa sổ để nối.
 function switchEverythingOn() {
@@ -125,7 +125,7 @@ export async function launch() {
     execSync("npm run tauri build -- --debug --no-bundle --config tests/e2e/preview.conf.json", { cwd: ROOT, stdio: "inherit" });
   }
   switchEverythingOn();
-  const app = spawn(`${ROOT}src-tauri/target/debug/lunar-widget.exe`, [], {
+  const app = spawn(`${ROOT}target/debug/lunar-widget.exe`, [], {
     env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` },
     stdio: "ignore",
   });

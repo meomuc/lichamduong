@@ -30,16 +30,17 @@
 ### Phase 4 - Giao diện native (thay Tauri bằng Slint)
 Quyết định đã chốt: `.scratch/wayfinder/native-ui/map.md`, ADR 0005.
 - [x] Chốt mọi quyết định kỹ thuật (13 ticket wayfinder)
-- [ ] Đặc tả, sơ đồ kiến trúc, chia ticket (STOP GATE 1)
+- [x] Đặc tả `.scratch/specs/native-ui-spec.md`, sơ đồ `.scratch/specs/native-ui-architecture.html`
+- [x] Chia 21 ticket `.scratch/native-ui/issues/` (STOP GATE 1 đã duyệt 12/12/2026)
 - [ ] Ghi bản chuẩn âm lịch 1900–2199, tách `lunar-core`, app Tauri dùng lõi
 - [ ] Vỏ Slint: 4 Widget, Cài đặt, Cửa sổ báo, khay, thông báo; theme Đơn giản, 3 mặt đồng hồ
 - [ ] Kiểm thử, bộ nhớ riêng dưới 30MB, bộ cài NSIS, nâng cấp đè từ 1.3.0
 - [ ] Xóa Tauri và React, phát hành
 
 ## 4. Current Active Focus
-Phase 4: bản đồ giao diện native đã đóng đủ 13 ticket; bước kế tiếp là viết đặc tả (`/to-spec`). Bản Tauri chỉ sửa lỗi, không thêm tính năng.
+Phase 4: đã có đặc tả và 21 ticket giao diện native; ticket làm đầu tiên là 01 (bản chuẩn âm lịch, Cargo workspace). Bản Tauri chỉ sửa lỗi, không thêm tính năng.
 
-Bản 1.3.0 (theme Thiền) đã đóng gói, chờ người dùng nghiệm thu. Yêu cầu hai nhóm ngày lễ, kỷ niệm (hiện ở Tờ lịch, đưa vào Nhắc nhở chia 3 tab) đang **tạm dừng** theo người dùng; dữ liệu nháp ở `docs/vietnam_holidays.json`.
+Bản 1.3.0 (theme Thiền) đã đóng gói, chờ người dùng nghiệm thu. Hai nhóm ngày lễ, kỷ niệm (hiện ở Tờ lịch, Nhắc nhở chia 3 tab) đã làm xong mã, chưa đóng gói; bản native đầu có tính năng này.
 
 Đợt 1.1.0 (chế độ màu, Thủy Mặc đen trắng, theme Mật Tông và Âm Dương) đã xong mã, còn đóng gói bộ cài và nghiệm thu. Đặc tả: `.scratch/specs/themes-v2-spec.md`.
 
@@ -48,6 +49,15 @@ Bản 1.3.0 (theme Thiền) đã đóng gói, chờ người dùng nghiệm thu.
 Phase 2: bản 1.0.0 đã đóng gói, chờ người dùng nghiệm thu (STOP GATE 2). Trước khi công bố: quét thử mã QR; xác nhận quyền dùng nội dung xemngay.com và thuật toán âm lịch Hồ Ngọc Đức. Đặc tả: `.scratch/specs/release-spec.md`.
 
 ## 5. Progress Log
+* [12/12/2026 - 01:07] | Phase: Giao diện native | Status: xong ticket 01
+  - Hoàn thành: Cargo workspace, `lunar-core` giữ âm lịch và ngày lễ, bản chuẩn 1900–2199; app Tauri chạy như cũ. Phát hiện lỗi có sẵn: ngày âm 0 ở 7/5/2054 và 9/4/2062.
+  - Tiếp theo: ticket 02 (lõi nhận phong thủy, nhắc nhở, cấu hình, file).
+* [12/12/2026 - 00:58] | Phase: Giao diện native | Status: chia xong ticket
+  - Hoàn thành: 21 ticket triển khai, phủ đủ 72 user story; mã nguồn app chưa đổi.
+  - Tiếp theo: ticket 01, rồi 03, 04, 05 song song sau 02.
+* [12/12/2026 - 00:36] | Phase: Giao diện native | Status: viết xong đặc tả
+  - Hoàn thành: đặc tả và sơ đồ kiến trúc từ bản đồ wayfinder; mã nguồn app chưa đổi.
+  - Tiếp theo: `/to-tickets`.
 * [11/12/2026 - 23:04] | Phase: Giao diện native | Status: chốt xong quyết định chuyển sang Slint
   - Hoàn thành: 13 ticket wayfinder đã đóng, ADR 0005; mã nguồn app chưa đổi.
   - Tiếp theo: `/to-spec`, sơ đồ kiến trúc, `/to-tickets`.

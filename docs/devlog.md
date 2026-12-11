@@ -1,5 +1,32 @@
 # Devlog
 
+### [12/12/2026 - 01:07] - Task: Ticket 01 — bản chuẩn âm lịch, workspace, lõi giữ âm lịch (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: gốc repo, `crates/core`, `src-tauri`
+  - File tạo/sửa: `Cargo.toml` gốc — workspace và profile release; `crates/core` — `lunar`, `observances`, `holidays.json` chuyển từ `src-tauri`; `crates/core/tests/golden` — bản chuẩn 1900–2199; `src-tauri/src/lib.rs` — `pub use` từ lõi; `package.json`, `.gitignore`, `scripts/third-party-notices.mjs`, `tests/e2e/lib.mjs` — trỏ `target/` ở gốc; `AGENTS.md`
+  - Dependencies: Không (lõi dùng lại serde, serde_json, chrono)
+* **2. Quyết định cốt lõi:** `observances` đi cùng `lunar` vì `DayInfo` chứa ngày lễ, hai module gọi lẫn nhau. Bản chuẩn là mã băm FNV-1a theo năm (300 dòng) thay vì 109.573 dòng; ghi từ mã cũ trước khi di chuyển.
+* **3. Kiểm chứng:** `npm run check` thoát 0 (vitest 234 passed; lõi 14 + 2 test, app 141 passed 3 ignored); `npm run e2e`: 0 FAIL, 0 lỗi console; `npm run notices` không đổi file.
+* **4. Rủi ro / cần review:** lỗi có sẵn: `solar_to_lunar` trả ngày âm 0 cho 7/5/2054 và 9/4/2062 (`lunar_to_solar` không khứ hồi được); chưa sửa, cần ticket riêng.
+
+### [12/12/2026 - 00:58] - Task: Chia ticket giao diện native (Cấp: XL)
+* **1. Thay đổi:**
+  - Module/thư mục: `.scratch/native-ui/issues`, `docs/agents`
+  - File tạo/sửa: `01-…21-*.md` — 21 ticket có Goal, Files changed, Required Tests, Expected Output, Blocked by/Blocks; `docs/agents/issue-tracker.md` — ghi chỗ để ticket; `MASTER_PLAN.md`
+  - Dependencies: Không (mã nguồn app chưa đổi)
+* **2. Quyết định cốt lõi:** ticket 01–04 dựng khung lõi theo kiểu mở rộng rồi thu hẹp để app Tauri luôn xanh; 05 là lát cắt dọc đầu tiên; 19 (bộ cài) làm sớm được sau 07 để kiểm AUMID.
+* **3. Kiểm chứng:** script sinh báo 21 ticket, không thiếu user story nào trong 1–72; thứ tự blocker đã kiểm, không vòng.
+* **4. Rủi ro / cần review:** menu khay động (07), AUMID (14, 19), `ureq` (03), vùng live (10); build bộ cài ở 19, 20, 21 phải hỏi người dùng.
+
+### [12/12/2026 - 00:36] - Task: Đặc tả giao diện native (Cấp: XL)
+* **1. Thay đổi:**
+  - Module/thư mục: `.scratch/specs`
+  - File tạo/sửa: `native-ui-spec.md` — đặc tả; `native-ui.architecture.json`, `native-ui-architecture.html` — sơ đồ; `MASTER_PLAN.md`
+  - Dependencies: Không (mã nguồn app chưa đổi)
+* **2. Quyết định cốt lõi:** điểm test chính là đối tượng trạng thái của lõi. Bốn điểm ngoài bản đồ, người dùng chốt lúc 00:48 ngày 12/12/2026: tính ngày lễ vào bản đầu; bản đầu không có chỗ chọn theme; ẩn cách xếp Bát Quái; chọn màu bằng hộp thoại Windows.
+* **3. Kiểm chứng:** `archify finalize` (showcase): validate, deliver, check, browser-check đều pass; chưa xem hình bằng mắt.
+* **4. Rủi ro / cần review:** xem mục Further Notes của đặc tả.
+
 ### [11/12/2026 - 23:06] - Task: Ghi Phase giao diện native vào MASTER_PLAN và commit (Cấp: S)
 * **1. Thay đổi:**
   - Module/thư mục: gốc repo, `.scratch/wayfinder`

@@ -1,0 +1,10 @@
+[workspace]
+resolver = "2"
+members = ["crates/core", "src-tauri"]
+
+# Bản phát hành: tối ưu xuyên crate và bỏ ký hiệu gỡ lỗi cho file nhỏ hơn.
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+opt-level = "s"

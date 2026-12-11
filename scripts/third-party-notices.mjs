@@ -10,7 +10,7 @@ const LICENSE_FILE = /^(licen[sc]e|copying|notice|unlicense)/i;
 const BOM = String.fromCharCode(0xfeff);
 
 function crates() {
-  const args = ["metadata", "--manifest-path", join(root, "src-tauri/Cargo.toml"), "--format-version", "1", "--filter-platform", "x86_64-pc-windows-msvc"];
+  const args = ["metadata", "--manifest-path", join(root, "Cargo.toml"), "--format-version", "1", "--filter-platform", "x86_64-pc-windows-msvc"];
   const meta = JSON.parse(execFileSync("cargo", args, { maxBuffer: 1 << 28, encoding: "utf8" }));
   const used = new Set(meta.resolve.nodes.map((node) => node.id));
   return meta.packages

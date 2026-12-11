@@ -13,6 +13,10 @@ Tauri v2 (Rust) + React + TypeScript + Tailwind v4. Chỉ nhắm Windows.
 | Test với trang thật (cần mạng) | `cargo test --lib -- --ignored` (trong `src-tauri/`) |
 | Đóng gói bộ cài | `npm run tauri build` |
 
+## Cấu trúc
+
+Cargo workspace ở gốc repo: `crates/core` (`lunar-core`: âm lịch, ngày lễ; không phụ thuộc Tauri, Slint, Win32) và `src-tauri` (app Tauri). `target/` nằm ở gốc. Đang chuyển sang giao diện native: xem `.scratch/specs/native-ui-spec.md`, ticket ở `.scratch/native-ui/issues/`.
+
 ## Quy ước
 
 - Chỉ Rust truy cập mạng và file. Frontend gọi qua lệnh IPC trong `src-tauri/src/commands.rs`, `windows.rs`.

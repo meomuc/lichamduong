@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "node scripts/vitest.mjs",
-    "check": "npm run build && node scripts/vitest.mjs && cargo fmt --manifest-path src-tauri/Cargo.toml --check && cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml --lib",
+    "check": "npm run build && node scripts/vitest.mjs && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace",
     "e2e": "node tests/e2e/run.mjs",
     "measure": "node tests/e2e/measure.mjs",
     "notices": "node scripts/third-party-notices.mjs",
