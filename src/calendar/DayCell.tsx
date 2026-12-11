@@ -1,9 +1,10 @@
-import { X } from "lucide-react";
 import { badDayOf } from "../shared/badDays";
 import { parts } from "../shared/dates";
 import { GoodMark } from "../shared/GoodMark";
+import { BadShape, DayRing, ReminderShape } from "../shared/marks";
 import { occasionOf } from "../shared/occasion";
 import type { CalendarDay } from "../shared/types";
+import { useSkin } from "../shared/useSkin";
 import { dayStyle } from "./dayStyle";
 
 type Props = {
@@ -18,6 +19,7 @@ type Props = {
 
 export function DayCell({ day, isSelected, isToday, isOutside, rating, onSelect }: Props) {
   const { lunar } = day;
+  const marks = useSkin().marks;
   const style = dayStyle(day, isSelected, isToday);
   const occasion = occasionOf(lunar.day, day.termStart);
   // Chỉ đánh dấu ngày thuộc tháng đang xem.
@@ -38,15 +40,15 @@ export function DayCell({ day, isSelected, isToday, isOutside, rating, onSelect 
       title={note || undefined}
       onClick={() => onSelect(day.date)}
     >
-      {/* SVG để vòng luôn tròn dù ô ngày rộng hay cao. */}
-      <svg viewBox="0 0 40 40" className={`pointer-events-none absolute inset-0 size-full ${style.ring}`} aria-hidden>
-        <circle cx="20" cy="20" r="19" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray={isToday && !isSelected ? "4 3" : undefined} vectorEffect="non-scaling-stroke" />
-      </svg>
-      {bad && <X size={9} strokeWidth={3.5} className="absolute top-0.5 left-0.5 text-red" aria-hidden />}
-      {rating && <GoodMark rating={rating} size={9} className="absolute top-0.5 right-0.5 text-gold" />}
+      {/* SVG để vòng giữ đúng hình dù ô ngày rộng hay cao. */}
+      <DayRing marks={marks} isSelected={isSelected} isToday={isToday} />
+      {bad && <BadShape shape={marks.bad} className="absolute top-0.5 left-0.5 text-red" />}
+      {rating && <GoodMark rating={rating} size={10} className="absolute top-0.5 right-0.5 text-gold" />}
       <span className={`font-serif text-day ${solar}`}>{parts(day.date).day}</span>
       <span className={`text-meta leading-3 ${style.lunar} ${occasion && !isOutside ? "occasion" : ""}`}>{lunarText}</span>
-      <span className={`size-1 rounded-full ${style.dot}`} aria-hidden />
+      <span className="h-1" aria-hidden />
+      {/* Góc dưới phải: giữa đáy ô dành cho dấu hôm nay. */}
+      {day.hasReminder && <ReminderShape shape={marks.reminder} className="absolute right-1 bottom-0.5" />}
     </button>
   );
 }

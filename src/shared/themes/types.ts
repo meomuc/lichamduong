@@ -50,7 +50,18 @@ export type Fonts = {
   faces?: FontFaceSource[];
 };
 
+/** Tên hình của các dấu trên lịch; hình vẽ ở `src/shared/marks.tsx`. */
+export type MarkSet = {
+  selected: "circle" | "pencil" | "brush" | "octagon";
+  today: "dashed" | "underline" | "dot" | "dashed-octagon";
+  /** Ngày tốt; hạng cao nhất vẽ đặc. */
+  good: "star" | "flower" | "plum" | "diamond";
+  bad: "cross" | "slash" | "stroke" | "yao";
+  reminder: "dot" | "flag" | "drop" | "bead";
+};
+
 export type ThemeDefinition = {
+  marks: MarkSet;
   id: SkinId;
   name: string;
   description: string;

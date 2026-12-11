@@ -1,5 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
-import { Settings, X } from "lucide-react";
+import { Settings } from "lucide-react";
+import { BadShape } from "../shared/marks";
+import { useSkin } from "../shared/useSkin";
 import { useState } from "react";
 import { parts } from "../shared/dates";
 import { ErrorNote } from "../shared/ErrorNote";
@@ -19,6 +21,7 @@ type ListProps = {
 type ClashProps = { days: ClashDay[]; date: string; onSelect: (date: string) => void };
 
 function ClashDays({ days, date, onSelect }: ClashProps) {
+  const marks = useSkin().marks;
   if (!days.length) return <p className="m-0 text-muted">Tháng này không có ngày xung.</p>;
   return (
     <ul className="m-0 flex list-none flex-wrap gap-1 p-0">
@@ -30,7 +33,7 @@ function ClashDays({ days, date, onSelect }: ClashProps) {
             aria-current={day.date === date ? "date" : undefined}
             onClick={() => onSelect(day.date)}
           >
-            <X size={10} strokeWidth={3} aria-hidden />
+            <BadShape shape={marks.bad} size={10} />
             {parts(day.date).day}/{parts(day.date).month} · {day.canChi}
           </button>
         </li>

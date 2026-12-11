@@ -40,6 +40,7 @@ export const taoist: ThemeDefinition = {
   radius: { sm: "2px", md: "3px", lg: "4px" },
   shadow: "0 0 0 1px var(--widget-ring), 0 3px 8px rgb(0 0 0 / 0.5)",
   header: "plain",
+  marks: { selected: "octagon", today: "dashed-octagon", good: "diamond", bad: "yao", reminder: "bead" },
   overlay: { texture: ebony, frame, watermark: { image: taiji, ink: "#d4af37", opacity: 0.08, position: "center", size: "92% auto" } },
   rule: { color: "#6f6338" },
   sheet: "taoist",

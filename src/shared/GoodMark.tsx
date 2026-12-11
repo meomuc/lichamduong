@@ -1,7 +1,8 @@
-import { Star } from "lucide-react";
 import { tierOf } from "./goodDays";
+import { GoodShape } from "./marks";
+import { useSkin } from "./useSkin";
 
-/** Sao đặc: ba hạng cao nhất; sao rỗng: các hạng còn lại. Phân biệt bằng hình. */
+/** Hình đặc: ba hạng cao nhất; hình rỗng: các hạng còn lại. Hình theo theme. */
 export function GoodMark({ rating, size = 10, className }: { rating: string; size?: number; className?: string }) {
-  return <Star size={size} className={className} fill={tierOf(rating) === "top" ? "currentColor" : "none"} strokeWidth={2.5} aria-hidden />;
+  return <GoodShape shape={useSkin().marks.good} isTop={tierOf(rating) === "top"} size={size} className={className} />;
 }

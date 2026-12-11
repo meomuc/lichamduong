@@ -59,6 +59,7 @@ export const modern: ThemeDefinition = {
   radius: { sm: "4px", md: "8px", lg: "12px" },
   shadow: "0 0 0 1px var(--widget-ring), 0 2px 6px rgb(15 23 42 / 0.32)",
   header: "plain",
+  marks: { selected: "circle", today: "dashed", good: "star", bad: "cross", reminder: "dot" },
   overlay: {},
   sheet: "classic",
 };

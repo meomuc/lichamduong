@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 10:45] - Task: Bộ ký hiệu theo theme, ticket 4 (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src/shared`, `src/calendar`, `src/tearoff`
+  - File tạo/sửa: `marks.tsx` — hình của mọi dấu; `themes/*.ts` — `marks`; `DayCell.tsx`, `WeekView.tsx`, `GoodLegend.tsx`, `GoodMark.tsx`, `AgeDays.tsx` — vẽ theo theme
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** theme chỉ khai tên hình, thành phần không rẽ nhánh theo tên theme. Dấu lịch hẹn ra góc để không đè dấu hôm nay.
+* **3. Kiểm chứng:** vitest 119 passed; `npm run e2e`: 0 FAIL, 0 lỗi console; đã xem ảnh lịch tháng ở 4 theme
+* **4. Rủi ro / cần review:** hình 10px khó phân biệt trên màn hình tỷ lệ 100% hơn trên ảnh chụp; chế độ Tuần chưa xem ảnh.
+
 ### [11/12/2026 - 10:30] - Task: Đồng hồ theo theme và phông số, ticket 3 (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src/clock`

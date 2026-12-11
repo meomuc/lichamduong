@@ -1,12 +1,14 @@
-import { X } from "lucide-react";
 import { badDayOf } from "../shared/badDays";
 import { WEEKDAY_SHORT, parts, weekDays } from "../shared/dates";
 import { GoodMark } from "../shared/GoodMark";
+import { BadShape, ReminderShape } from "../shared/marks";
+import { useSkin } from "../shared/useSkin";
 import { dayStyle } from "./dayStyle";
 import type { GridProps } from "./MonthView";
 
 /** 7 hàng chia đều chiều cao: đủ chỗ cho ngày âm đầy đủ và tên ngày lễ. */
 export function WeekView({ anchor, selected, today, days, good, onSelect }: GridProps) {
+  const marks = useSkin().marks;
   return (
     <div className="grid min-h-0 flex-1 grid-rows-7 gap-1">
       {weekDays(anchor).map((date, index) => {
@@ -38,7 +40,7 @@ export function WeekView({ anchor, selected, today, days, good, onSelect }: Grid
               {day.holiday && <span className="truncate text-red">{day.holiday}</span>}
               {bad && (
                 <span className="flex shrink-0 items-center gap-0.5 font-semibold text-red">
-                  <X size={10} strokeWidth={3} aria-hidden />
+                  <BadShape shape={marks.bad} size={10} />
                   {!day.holiday && !rating && bad}
                 </span>
               )}
@@ -49,7 +51,7 @@ export function WeekView({ anchor, selected, today, days, good, onSelect }: Grid
                 </span>
               )}
             </span>
-            <span className={`size-2 shrink-0 rounded-full ${style.dot}`} aria-hidden />
+            <span className="flex w-3 shrink-0 justify-center">{day.hasReminder && <ReminderShape shape={marks.reminder} size={12} />}</span>
           </button>
         );
       })}

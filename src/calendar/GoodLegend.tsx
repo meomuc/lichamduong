@@ -1,18 +1,22 @@
-import { RotateCw, Star, X } from "lucide-react";
+import { RotateCw } from "lucide-react";
+import { BadShape, GoodShape } from "../shared/marks";
+import { useSkin } from "../shared/useSkin";
 
 type Props = { state: "loading" | "error" | "ready"; error: string; onRetry: () => void };
 
 /** Dấu ngày xấu tính trên máy nên luôn có, kể cả khi mất mạng. */
 function BadKey() {
+  const marks = useSkin().marks;
   return (
     <span className="flex items-center gap-1" title="Tam Nương, Nguyệt Kỵ">
-      <X size={10} className="text-red" strokeWidth={3} aria-hidden /> Ngày xấu
+      <BadShape shape={marks.bad} size={10} className="text-red" /> Ngày xấu
     </span>
   );
 }
 
 /** Chú giải dấu ngày tốt, xấu, kiêm trạng thái tải. */
 export function GoodLegend({ state, error, onRetry }: Props) {
+  const marks = useSkin().marks;
   if (state === "error") {
     return (
       <p role="alert" className="m-0 flex shrink-0 items-center justify-center gap-1 pt-1 text-meta text-muted" title={error}>
@@ -34,10 +38,10 @@ export function GoodLegend({ state, error, onRetry }: Props) {
   return (
     <p className="m-0 flex shrink-0 items-center justify-center gap-3 pt-1 text-meta text-muted" title="Theo xemngay.com">
       <span className="flex items-center gap-1">
-        <Star size={10} className="text-gold" fill="currentColor" aria-hidden /> Ngày rất đẹp
+        <GoodShape shape={marks.good} isTop className="text-gold" /> Ngày rất đẹp
       </span>
       <span className="flex items-center gap-1">
-        <Star size={10} className="text-gold" strokeWidth={2.5} aria-hidden /> Ngày tốt
+        <GoodShape shape={marks.good} isTop={false} className="text-gold" /> Ngày tốt
       </span>
       <BadKey />
     </p>

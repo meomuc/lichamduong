@@ -1,0 +1,33 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, test } from "vitest";
+import { BadShape, GoodShape, ReminderShape, RingShape, TodayShape } from "./marks";
+import { THEMES } from "./themes";
+
+const sets = Object.values(THEMES).map((theme) => theme.marks);
+const draw = renderToStaticMarkup;
+
+describe("theme mark sets", () => {
+  test.each(["selected", "today", "good", "bad", "reminder"] as const)("every theme has its own %s mark", (slot) => {
+    expect(new Set(sets.map((marks) => marks[slot])).size).toBe(sets.length);
+  });
+
+  test("the marks differ in shape, not only in colour", () => {
+    const plain = (markup: string) => markup.replace(/class="[^"]*"/g, "");
+    const unique = (drawings: string[]) => expect(new Set(drawings.map(plain)).size).toBe(sets.length);
+    unique(sets.map((m) => draw(createElement(RingShape, { shape: m.selected }))));
+    unique(sets.map((m) => draw(createElement(TodayShape, { shape: m.today }))));
+    unique(sets.map((m) => draw(createElement(GoodShape, { shape: m.good, isTop: true }))));
+    unique(sets.map((m) => draw(createElement(BadShape, { shape: m.bad }))));
+    unique(sets.map((m) => draw(createElement(ReminderShape, { shape: m.reminder }))));
+  });
+
+  test("the best days are filled and the other good days outlined", () => {
+    for (const { good } of sets) {
+      const filled = draw(createElement(GoodShape, { shape: good, isTop: true }));
+      const outline = draw(createElement(GoodShape, { shape: good, isTop: false }));
+      expect(filled).toContain('fill="currentColor"');
+      expect(outline).not.toContain('fill="currentColor"');
+    }
+  });
+});

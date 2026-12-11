@@ -32,18 +32,31 @@ Widget nhỏ đặt trên desktop, người dùng liếc nhanh: súc tích, yên
 
 ## Ngày tốt
 
-- Sao Lucide màu `gold`: đặc là ngày rất đẹp, rỗng là ngày tốt; luôn kèm chú giải một dòng và tên hạng trong nhãn.
-- Ngày xấu: dấu Lucide X màu `red` ở góc trên trái, chỉ cho ngày trong tháng đang xem; kèm chú giải và tên trong nhãn.
+- Dấu ngày tốt màu `gold` ở góc trên phải: đặc là ngày rất đẹp, rỗng là ngày tốt; luôn kèm chú giải một dòng và tên hạng trong nhãn.
+- Ngày xấu: dấu màu `red` ở góc trên trái, chỉ cho ngày trong tháng đang xem; kèm chú giải và tên trong nhãn.
+- Có lịch hẹn: dấu ở góc dưới phải ô ngày (giữa đáy ô dành cho dấu hôm nay).
+
+## Bộ ký hiệu theo theme
+
+Theme khai tên hình trong `ThemeDefinition.marks`; hình vẽ ở `src/shared/marks.tsx`. Thành phần không rẽ nhánh theo tên theme. Các theme khác nhau bằng hình, không chỉ bằng màu (`marks.test.ts`).
+
+| Ký hiệu | Mặc định | Lịch Bloc | Thủy Mặc | Đạo Giáo |
+|---|---|---|---|---|
+| Đang chọn | vòng tròn `accent` | bút chì đỏ lệch tay | vòng mực hở | bát giác `gold` |
+| Hôm nay | vòng đứt | gạch chân đỏ đôi | chấm son | bát giác đứt |
+| Ngày tốt | sao | hoa 4 cánh | hoa mai 5 cánh | hình thoi |
+| Ngày xấu | ✕ | gạch chéo bút | nét mực | hào âm |
+| Lịch hẹn | chấm | cờ | giọt mực | hạt vàng |
 
 ## Xem ngày theo tuổi
 
-- Nằm dưới Phong thủy, thu gọn được. Ngày xung là chip viền `red` kèm Lucide X; đang chọn thêm vòng `accent` 2px.
+- Nằm dưới Phong thủy, thu gọn được. Ngày xung là chip viền `red` kèm dấu ngày xấu của theme; đang chọn thêm vòng `accent` 2px.
 - Ngày tháng người dùng nhập luôn theo thứ tự ngày/tháng/năm.
 
 ## Đánh dấu đang chọn
 
 - Không tô nền cho ngày, dòng hay nút phụ đang chọn; dùng viền.
-- Ô ngày: vòng tròn 40px, đang chọn viền liền `accent`, hôm nay viền đứt `gold`. Dòng danh sách và tuần: viền `accent`.
+- Ô ngày: vòng và dấu hôm nay theo bộ ký hiệu của theme. Dòng danh sách và tuần: viền `accent`.
 
 ## Cửa sổ Cài đặt
 
