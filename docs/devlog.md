@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 10:30] - Task: Đồng hồ theo theme và phông số, ticket 3 (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src/clock`
+  - File tạo/sửa: `tokens.ts` — `resolveFace`, `digitStyle`, bảng màu tối giản và Bloc; `faces/Minimal.tsx`, `faces/Bloc.tsx` — hai mặt mới; `config.rs` — thêm `theme` đầu danh sách mặt
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** `theme` là lựa chọn lưu trong cấu hình, mặt thực vẽ tính ở giao diện theo `data-skin`. Không tự đổi `ink` đã lưu của bản trước vì không phân biệt được với lựa chọn của người dùng.
+* **3. Kiểm chứng:** vitest 112 passed; cargo test 124 passed; `npm run e2e`: 4 theme đúng mặt và phông, 0 FAIL, 0 lỗi console; đã xem ảnh 4 mặt
+* **4. Rủi ro / cần review:** máy thiếu phông (Windows bản rút gọn) sẽ dùng phông dự phòng.
+
 ### [11/12/2026 - 10:27] - Task: Ẩn mô tả đồng hồ, ticket 2 (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src/clock`, `src/settings`, `src-tauri/src`

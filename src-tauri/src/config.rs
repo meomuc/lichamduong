@@ -12,7 +12,7 @@ pub const SKINS: [&str; 4] = ["modern", "bloc", "inkwash", "taoist"];
 
 pub const WIDGET_KEYS: [&str; 4] = ["calendar", "tearoff", "reminder", "clock"];
 /// Mặt đồng hồ và cách xếp Bát Quái chọn được, cái đầu là mặc định.
-pub const FACES: [&str; 4] = ["ink", "elements", "bagua", "luopan"];
+pub const FACES: [&str; 5] = ["theme", "ink", "elements", "bagua", "luopan"];
 pub const BAGUA_ORDERS: [&str; 2] = ["early", "later"];
 
 // File sửa tay có thể ghi số âm hay số lẻ: làm tròn rồi để `sanitize` kẹp,
@@ -109,7 +109,7 @@ pub struct Widgets {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Clock {
-    /// Mặt đồng hồ, độc lập với theme chung.
+    /// Mặt đồng hồ; `theme` là theo theme chung.
     pub face: String,
     pub second_hand: bool,
     /// `early` là Tiên Thiên, `later` là Hậu Thiên.
@@ -475,7 +475,11 @@ mod tests {
         assert!(fixed.widgets.clock.auto_height);
         assert_eq!(
             (c.clock.face.as_str(), c.clock.bagua.as_str()),
-            ("ink", "early")
+            ("theme", "early")
+        );
+        assert_eq!(
+            parse(r#"{"clock":{"face":"ink"}}"#).unwrap().clock.face,
+            "ink"
         );
         assert!(c.clock.second_hand);
     }

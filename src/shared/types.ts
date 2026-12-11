@@ -3,7 +3,7 @@ import type { SkinId } from "./themes";
 
 /** Kiểu dữ liệu trả về từ backend Rust. */
 export type WidgetKey = "calendar" | "tearoff" | "reminder" | "clock";
-export type ClockFace = "ink" | "elements" | "bagua" | "luopan";
+export type ClockFace = "theme" | "ink" | "elements" | "bagua" | "luopan";
 export type BaguaOrder = "early" | "later";
 export type ClockSettings = { face: ClockFace; secondHand: boolean; bagua: BaguaOrder; showInfo: boolean };
 export type Layer = "desktop" | "normal" | "top";

@@ -201,7 +201,22 @@ async function faces(clock) {
   await show({ face: "luopan", bagua: "early" });
   check("mặt La Kinh sáng đúng tiết khí và canh giờ", (await active("term")) === terms[info.termIndex] && terms[info.termIndex] === info.solarTerm && (await active("branch")) !== null);
   await clock.shot("clock-luopan.png");
+  await followsTheme(clock);
   await show({ face: "ink" });
+}
+
+async function followsTheme(clock) {
+  const expected = { modern: ["minimal", "Segoe UI"], bloc: ["bloc", "Bahnschrift"], inkwash: ["ink", "Palatino"], taoist: ["bagua", "Cambria"] };
+  await clock.invoke("update_config", { patch: { clock: { face: "theme", showInfo: false } } });
+  for (const [skin, [face, font]] of Object.entries(expected)) {
+    await clock.invoke("update_config", { patch: { appearance: { skin } } });
+    await sleep(900);
+    const [shown, family, over] = await clock.evaluate(`(() => { const t = document.querySelector('time'); return [document.querySelector('[data-face]').dataset.face, getComputedStyle(t).fontFamily, t.scrollWidth - t.clientWidth]; })()`);
+    check(`theme ${skin}: mặt và phông số đi theo`, shown === face && family.includes(font) && over <= 0, `${shown} | ${family}`);
+    await clock.shot(`clock-theme-${skin}.png`);
+  }
+  await clock.invoke("update_config", { patch: { appearance: { skin: "modern" }, clock: { showInfo: true } } });
+  await sleep(600);
 }
 
 async function sizes(clock) {

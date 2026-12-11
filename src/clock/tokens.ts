@@ -1,5 +1,14 @@
-/** Bảng màu của 4 mặt đồng hồ, độc lập với theme chung. */
+/** Màu và phông số của các mặt đồng hồ. */
 import type { ClockFace, Element } from "../shared/types";
+
+/** Mặt thực sự được vẽ: hai mặt cuối chỉ có khi chọn "Theo theme". */
+export type RenderedFace = Exclude<ClockFace, "theme"> | "minimal" | "bloc";
+
+const THEME_FACES: Record<string, RenderedFace> = { modern: "minimal", bloc: "bloc", inkwash: "ink", taoist: "bagua" };
+
+export function resolveFace(face: ClockFace, skin: string): RenderedFace {
+  return face === "theme" ? (THEME_FACES[skin] ?? "minimal") : face;
+}
 
 export type FaceTokens = {
   dial: string;
@@ -26,10 +35,40 @@ const ELEMENTS: Record<Element, FaceTokens> = {
   water: { dial: "#0d1726", rim: "#3d5a86", ink: "#e8eef8", muted: "#b3c2da", accent: "#7fa8e0", second: "#7fa8e0", line: "#24344f", sealInk: "#0d1726" },
 };
 
-export function faceTokens(face: ClockFace, element: Element): FaceTokens {
-  if (face === "elements") return ELEMENTS[element];
-  if (face === "bagua") return BAGUA;
-  return face === "luopan" ? LUOPAN : INK;
+/** Giấy ngà, vành đỏ gạch như tờ lịch của theme Lịch Bloc. */
+const BLOC: FaceTokens = { dial: "#eae0c8", rim: "#b54434", ink: "#4a3525", muted: "#58412e", accent: "#a62c21", second: "#a62c21", line: "#cfa695", sealInk: "#f7f0df" };
+/** Theme Engine đã bảo đảm các cặp màu này đọc được ở mọi chế độ. */
+const MINIMAL: FaceTokens = {
+  dial: "var(--color-paper)",
+  rim: "var(--color-edge)",
+  ink: "var(--color-ink)",
+  muted: "var(--color-muted)",
+  accent: "var(--color-accent)",
+  second: "var(--color-accent)",
+  line: "var(--color-line)",
+  sealInk: "var(--color-on-accent)",
+};
+
+const PALETTES: Record<Exclude<RenderedFace, "elements">, FaceTokens> = { minimal: MINIMAL, bloc: BLOC, ink: INK, bagua: BAGUA, luopan: LUOPAN };
+
+export function faceTokens(face: RenderedFace, element: Element): FaceTokens {
+  return face === "elements" ? ELEMENTS[element] : PALETTES[face];
+}
+
+export type DigitStyle = { fontFamily: string; fontWeight: number; fontStretch?: "condensed" };
+
+/** Chỉ dùng phông có sẵn của Windows. */
+const DIGITS: Record<RenderedFace, DigitStyle> = {
+  minimal: { fontFamily: '"Segoe UI Variable Display", "Segoe UI", sans-serif', fontWeight: 300 },
+  bloc: { fontFamily: '"Bahnschrift Condensed", Bahnschrift, "Arial Narrow", sans-serif', fontWeight: 700, fontStretch: "condensed" },
+  ink: { fontFamily: '"Palatino Linotype", Cambria, serif', fontWeight: 400 },
+  elements: { fontFamily: "Constantia, Cambria, serif", fontWeight: 700 },
+  bagua: { fontFamily: "Cambria, serif", fontWeight: 700 },
+  luopan: { fontFamily: 'Bahnschrift, "Segoe UI", sans-serif', fontWeight: 400 },
+};
+
+export function digitStyle(face: RenderedFace): DigitStyle {
+  return DIGITS[face];
 }
 
 export function clockVariables(tokens: FaceTokens): Record<string, string> {

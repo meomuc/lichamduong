@@ -4,12 +4,14 @@ Chỉ ghi phần khác `design-system/MASTER.md`.
 
 ## Hình khối
 
-- Cửa sổ 336×480: mặt tròn 320px, bảng thông tin bên dưới, lề trong suốt 8px. Không có thanh tiêu đề; kéo bằng mặt đồng hồ.
-- Số giờ `HH:mm:ss` 26px, `tabular-nums`, nằm dưới kim. Giờ là thứ dễ đọc nhất; phong thủy là lớp bổ trợ.
+- Cửa sổ 336×336: mặt tròn 320px, lề trong suốt 8px. Bật "Thông tin phong thủy" hoặc mở cài đặt nhanh thì cửa sổ cao thêm. Không có thanh tiêu đề; kéo bằng mặt đồng hồ.
+- Số giờ `HH:mm:ss` 26px, `tabular-nums lining-nums`, nằm dưới kim. Giờ là thứ dễ đọc nhất; phong thủy là lớp bổ trợ.
+- Mỗi mặt một kiểu số (phông có sẵn của Windows): tối giản Segoe UI mảnh; Lịch Bloc Bahnschrift Condensed đậm; Thủy Mặc Palatino Linotype; Ngũ Hành Constantia đậm; Bát Quái Cambria đậm; La Kinh Bahnschrift.
 
 ## Màu
 
-- Mỗi mặt có bộ riêng ở `src/clock/tokens.ts` (`dial`, `rim`, `ink`, `muted`, `accent`, `second`, `line`, `sealInk`), không theo theme chung. Mặt Ngũ Hành có 5 bộ theo hành của giờ.
+- Mặt mặc định "Theo theme": Mặc định → tối giản (lấy biến màu của theme); Lịch Bloc → giấy ngà, vành đỏ gạch, dải "GIỜ …"; Thủy Mặc → Thủy Mặc; Đạo Giáo → Bát Quái.
+- Bốn mặt chọn tay có bộ màu riêng ở `src/clock/tokens.ts` (`dial`, `rim`, `ink`, `muted`, `accent`, `second`, `line`, `sealInk`), không đổi theo theme. Mặt Ngũ Hành có 5 bộ theo hành của giờ.
 - Chữ đạt 4.5:1, kim giây đạt 3:1 (`tokens.test.ts`).
 
 ## Chuyển động (ngoại lệ so với MASTER)
@@ -20,7 +22,7 @@ Chỉ ghi phần khác `design-system/MASTER.md`.
 
 ## Nút cài đặt nhanh (ngoại lệ)
 
-- Nút bánh răng chỉ hiện khi rê chuột hoặc focus bàn phím; ngăn cài đặt thay chỗ bảng thông tin, không che đồng hồ; `Esc` để đóng.
+- Nút bánh răng chỉ hiện khi rê chuột hoặc focus bàn phím; ngăn cài đặt nằm dưới mặt đồng hồ, không che đồng hồ; `Esc` để đóng.
 
 ## Chữ nhỏ (ngoại lệ)
 

@@ -1,6 +1,7 @@
 import type { BaguaOrder, ClockInfo } from "../shared/types";
 import { CENTER, point, SIZE, timeText } from "./geometry";
 import { Hands } from "./Hands";
+import type { DigitStyle } from "./tokens";
 
 export type FaceProps = { info: ClockInfo | null; now: Date; bagua: BaguaOrder };
 
@@ -10,6 +11,7 @@ type Props = FaceProps & {
   quiet: boolean;
   hasSecond: boolean;
   drag: true | undefined;
+  digits: DigitStyle;
 };
 
 const VIEW = `0 0 ${SIZE} ${SIZE}`;
@@ -26,7 +28,7 @@ function Ticks({ quiet }: { quiet: boolean }) {
 }
 
 /** Mặt tròn: nền và hoa văn đứng yên, kim ở các lớp riêng phía trên. */
-export function Dial({ face: Face, quiet, hasSecond, drag, info, now, bagua }: Props) {
+export function Dial({ face: Face, quiet, hasSecond, drag, digits, info, now, bagua }: Props) {
   const text = timeText(now);
   return (
     <div data-tauri-drag-region={drag} className={`relative aspect-square w-full shrink-0 overflow-hidden rounded-full shadow-widget ${drag ? "cursor-move" : ""}`}>
@@ -36,7 +38,7 @@ export function Dial({ face: Face, quiet, hasSecond, drag, info, now, bagua }: P
         <Ticks quiet={quiet} />
       </svg>
       {/* Số giờ nằm dưới kim, như ô số trên đồng hồ cơ. */}
-      <time dateTime={text} className="pointer-events-none absolute inset-x-0 top-[63%] text-center text-[26px] leading-8 font-semibold tabular-nums text-(--clock-ink)">
+      <time dateTime={text} style={digits} className="pointer-events-none absolute inset-x-0 top-[63%] text-center text-[26px] leading-8 lining-nums tabular-nums text-(--clock-ink)">
         {text}
       </time>
       <Hands hasSecond={hasSecond} />

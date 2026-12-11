@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Added
+- Mặt đồng hồ "Theo theme" (mặc định cho bản cài mới): đổi theme thì đồng hồ đổi theo. Số giờ mỗi mặt một kiểu chữ riêng. Ai đã dùng bản trước chọn "Theo theme" ở nút bánh răng.
 - Đồng hồ ẩn được bảng thông tin phong thủy: mặc định chỉ còn mặt tròn, bật lại bằng công tắc "Thông tin phong thủy" ở nút bánh răng hoặc trong Cài đặt. Đồng hồ cũng không còn bị kéo giãn nhầm ở mép cửa sổ.
 - Lịch hẹn chọn được nhiều mức báo: đúng giờ, trước 10 phút, 30 phút, 1 giờ, 1 ngày, 2 ngày. Cửa sổ báo ghi rõ còn bao lâu; máy tắt lúc đến mốc thì mở lại chỉ báo bù một lần. Lịch hẹn cũ giữ nguyên mức đã đặt. Mức báo trước rơi qua nửa đêm giờ báo vào tối hôm trước thay vì dồn về 00:00.
 - Widget mới "Đồng hồ": đồng hồ kim trôi mượt với 4 mặt (Thủy Mặc, Ngũ Hành, Bát Quái, La Kinh), kèm canh giờ Hoàng/Hắc Đạo, ngũ hành, quẻ Kinh Dịch, âm lịch, tiết khí và pha trăng. Nút bánh răng trên đồng hồ đổi nhanh mặt, kim giây, hệ Bát Quái và độ đậm.

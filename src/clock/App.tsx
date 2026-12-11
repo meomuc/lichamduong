@@ -1,25 +1,31 @@
 import { Settings2, X } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
-import type { ClockFace, ClockSettings } from "../shared/types";
+import type { ClockSettings } from "../shared/types";
+import { useSkin } from "../shared/useSkin";
 import { ClockFrame } from "./ClockFrame";
 import { Dial, type FaceProps } from "./Dial";
 import { Bagua } from "./faces/Bagua";
+import { Bloc } from "./faces/Bloc";
+import { Minimal } from "./faces/Minimal";
 import { Elements } from "./faces/Elements";
 import { Ink } from "./faces/Ink";
 import { LuoPan } from "./faces/LuoPan";
 import { InfoPlate } from "./InfoPlate";
 import { QuickDrawer } from "./QuickDrawer";
-import { clockVariables, faceTokens } from "./tokens";
+import { clockVariables, digitStyle, faceTokens, resolveFace, type RenderedFace } from "./tokens";
 import { useClockInfo, useNow } from "./useClockInfo";
 
-const FACES: Record<ClockFace, (props: FaceProps) => ReactNode> = { ink: Ink, elements: Elements, bagua: Bagua, luopan: LuoPan };
-const DEFAULTS: ClockSettings = { face: "ink", secondHand: true, bagua: "early", showInfo: false };
+const FACES: Record<RenderedFace, (props: FaceProps) => ReactNode> = { minimal: Minimal, bloc: Bloc, ink: Ink, elements: Elements, bagua: Bagua, luopan: LuoPan };
+/** Mặt thoáng chỉ giữ 12 vạch giờ. */
+const QUIET: RenderedFace[] = ["minimal", "ink"];
+const DEFAULTS: ClockSettings = { face: "theme", secondHand: true, bagua: "early", showInfo: false };
 
 export function App() {
   const now = useNow();
   const { info, error, reload } = useClockInfo(now);
   const [isOpen, setOpen] = useState(false);
   const gear = useRef<HTMLButtonElement>(null);
+  const skin = useSkin().id;
 
   const close = () => {
     setOpen(false);
@@ -31,10 +37,11 @@ export function App() {
     <ClockFrame>
       {(drag, settings, widget) => {
         const clock = settings ?? DEFAULTS;
-        const style = clockVariables(faceTokens(clock.face, info?.hour.element ?? "earth"));
+        const face = resolveFace(clock.face, skin);
+        const style = clockVariables(faceTokens(face, info?.hour.element ?? "earth"));
         return (
-          <div className="clock-root group relative flex shrink-0 flex-col gap-2" style={style} data-face={clock.face}>
-            <Dial face={FACES[clock.face]} quiet={clock.face === "ink"} hasSecond={clock.secondHand} drag={drag} info={info} now={now} bagua={clock.bagua} />
+          <div className="clock-root group relative flex shrink-0 flex-col gap-2" style={style} data-face={face}>
+            <Dial face={FACES[face]} quiet={QUIET.includes(face)} digits={digitStyle(face)} hasSecond={clock.secondHand} drag={drag} info={info} now={now} bagua={clock.bagua} />
             {/* Góc ngoài mặt tròn; chỉ hiện khi rê chuột, dùng bàn phím hoặc đang mở. */}
             <button
               ref={gear}
