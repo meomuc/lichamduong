@@ -142,8 +142,29 @@ async function hiddenInfo(clock) {
   check("đóng ngăn thì co lại", Math.abs(height - 336) <= 2, String(height));
 }
 
+/** Đồng hồ đặt sát đáy: mở ngăn thì dời lên, đóng thì về chỗ cũ, chỗ đã lưu không đổi. */
+async function nearBottom(clock) {
+  const saved = async () => (await clock.invoke("get_config")).config.widgets.clock.y;
+  const before = await saved();
+  const home = await clock.evaluate(`Math.round((screen.availTop + screen.availHeight - 340) * devicePixelRatio)`);
+  await clock.invoke("update_config", { patch: { widgets: { clock: { y: home } } } });
+  await sleep(900);
+  await click(clock, 'button[aria-label="Cài đặt nhanh"]');
+  await sleep(1200);
+  const open = await clock.evaluate(`(() => { const r = document.querySelector('section').getBoundingClientRect(); return [Math.ceil(r.bottom), innerHeight, Math.round(screenY + r.bottom), screen.availTop + screen.availHeight]; })()`);
+  check("sát đáy: ngăn cài đặt nằm trọn trên màn hình", open[0] <= open[1] && open[2] <= open[3] + 1, open.join("/"));
+  check("sát đáy: chỗ đã lưu không đổi", (await saved()) === home, `${await saved()} / ${home}`);
+  await click(clock, 'button[aria-label="Đóng cài đặt nhanh"]');
+  await sleep(1200);
+  const top = await clock.evaluate(`Math.round(screenY * devicePixelRatio)`);
+  check("sát đáy: đóng ngăn thì về chỗ cũ", Math.abs(top - home) <= 2, `${top} / ${home}`);
+  await clock.invoke("update_config", { patch: { widgets: { clock: { y: before } } } });
+  await sleep(600);
+}
+
 async function clockFace(clock) {
   await hiddenInfo(clock);
+  await nearBottom(clock);
   await clock.invoke("update_config", { patch: { clock: { showInfo: true } } });
   await sleep(900);
   check("đồng hồ hiện giờ có giây",await clock.evaluate(`/^\\d{2}:\\d{2}:\\d{2}$/.test(document.querySelector('time')?.textContent ?? '')`));
@@ -241,7 +262,7 @@ async function sizes(clock) {
 async function themedSections({ reminder, tearoff }, now) {
   const marks = { modern: ["square", "chevron"], bloc: ["tick", "tab"], inkwash: ["brush", "seal"], taoist: ["diamond", "trigram"] };
   const title = `Giỗ ông nội ${Date.now()}`;
-  await reminder.invoke("add_reminder", { input: { title, date: now.today, time: "23:55", repeat: "lunarYearly", note: "Mua hoa", warnings: [0, 1440] } });
+  await reminder.invoke("add_reminder", { input: { title, date: now.today, time: "23:55", repeat: "lunarYearly", note: "Mua hoa", warnings: [0] } });
   await reminder.invoke("update_config", { patch: { widgets: { reminder: { fontScale: 130 }, tearoff: { fontScale: 130 } } } });
   await tearoff.evaluate(`[...document.querySelectorAll('summary')].slice(0, 1).forEach(s => s.parentElement.open || s.click())`);
   for (const [skin, [box, section]] of Object.entries(marks)) {

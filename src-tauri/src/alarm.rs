@@ -130,6 +130,17 @@ impl Queue {
         woke
     }
 
+    /// Tính lại thời gian còn lại của các lịch đang báo; `true` khi có chữ đổi.
+    pub fn refresh(&mut self, now: NaiveDateTime) -> bool {
+        let mut changed = false;
+        for item in &mut self.active {
+            let left = lead(item.date, &item.time, now);
+            changed |= left != item.lead;
+            item.lead = left;
+        }
+        changed
+    }
+
     fn take_active(&mut self) -> Vec<AlarmItem> {
         std::mem::take(&mut self.active)
     }
@@ -413,9 +424,15 @@ pub fn wake(app: &AppHandle, now: NaiveDateTime) {
                 ..item.clone()
             })
     };
-    let woke = lock(&app.state::<Alarm>()).queue.wake(now, current);
+    let (woke, stale) = {
+        let state = app.state::<Alarm>();
+        let mut state = lock(&state);
+        (state.queue.wake(now, current), state.queue.refresh(now))
+    };
     if woke {
         present(app);
+    } else if stale {
+        announce(app);
     }
 }
 
@@ -583,6 +600,21 @@ mod tests {
         assert!(queue.push(level(0)));
         assert_eq!(queue.active(), [level(0)]);
         assert!(!queue.wake(at(30), keep));
+    }
+
+    #[test]
+    fn the_time_left_keeps_counting_while_the_alarm_is_up() {
+        let mut queue = Queue::default();
+        queue.push(AlarmItem {
+            time: "09:30".into(),
+            lead: "còn 30 phút".into(),
+            ..item("a")
+        });
+        assert!(queue.refresh(at(10)));
+        assert_eq!(queue.active()[0].lead, "còn 20 phút");
+        assert!(!queue.refresh(at(10)));
+        assert!(queue.refresh(at(40)));
+        assert_eq!(queue.active()[0].lead, "");
     }
 
     #[test]

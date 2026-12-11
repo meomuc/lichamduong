@@ -333,16 +333,26 @@ impl ReminderStore {
         now: NaiveDateTime,
     ) -> Result<Reminder, String> {
         let valid = validate(input)?;
-        self.modify(id, |old| Reminder {
-            title: valid.title,
-            date: valid.date,
-            time: valid.time,
-            repeat: valid.repeat,
-            note: valid.note,
-            warnings: valid.warnings,
-            notified: Vec::new(),
-            updated_at: now,
-            ..old
+        self.modify(id, |old| {
+            // Chỉ sửa chữ thì mức đã báo vẫn tính là đã báo.
+            let same_schedule =
+                old.date == valid.date && old.time == valid.time && old.repeat == valid.repeat;
+            let notified = if same_schedule {
+                old.notified.clone()
+            } else {
+                Vec::new()
+            };
+            Reminder {
+                title: valid.title,
+                date: valid.date,
+                time: valid.time,
+                repeat: valid.repeat,
+                note: valid.note,
+                warnings: valid.warnings,
+                notified,
+                updated_at: now,
+                ..old
+            }
         })
     }
 
@@ -568,6 +578,21 @@ mod tests {
         s.mark_notified(&r.id, date(2027, 12, 10), 0).unwrap();
         assert_eq!(s.items()[0].notified.len(), 1);
         assert_eq!(s.items()[0].notified[0].date, date(2027, 12, 10));
+    }
+
+    #[test]
+    fn editing_the_text_does_not_ring_a_delivered_level_again() {
+        let (_dir, mut s) = store();
+        let r = s
+            .add(input("Họp", "2026-12-12", Repeat::None), now())
+            .unwrap();
+        s.mark_notified(&r.id, date(2026, 12, 12), 1440).unwrap();
+
+        let renamed = input("Họp tổ", "2026-12-12", Repeat::None);
+        assert_eq!(s.update(&r.id, renamed, now()).unwrap().notified.len(), 1);
+
+        let moved = input("Họp tổ", "2026-12-13", Repeat::None);
+        assert!(s.update(&r.id, moved, now()).unwrap().notified.is_empty());
     }
 
     #[test]

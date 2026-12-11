@@ -51,6 +51,8 @@ Theme khai tên hình trong `ThemeDefinition.marks`; hình vẽ ở `src/shared/
 | Nút thêm | viền `accent` | con dấu đỏ đặc | ấn son viền trong | viền đôi vàng |
 | Dấu mục / thu gọn | mũi tên | thẻ đánh dấu đỏ | ấn son nhỏ | quẻ ba hào |
 
+Ngoại lệ: chế độ Năm dùng chung một kiểu (vòng tròn hôm nay, gạch chân ngày có hẹn) cho mọi theme, vì ô ngày rộng khoảng 14px không đủ chỗ cho nét riêng.
+
 - "Nên làm / Nên tránh" dùng dấu ngày tốt và ngày xấu của theme.
 - Tiêu đề đầu widget, tab chế độ xem và tiêu đề mục: phông serif của theme, đậm.
 - Tên widget thống nhất: "Lịch tổng quan", "Tờ lịch", "Lịch hẹn", "Đồng hồ".

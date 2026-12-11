@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 11:08] - Task: Sửa theo review trước khi chốt 1.0.0 (Cấp: M)
+* **1. Thay đổi:**
+  - Module/thư mục: `src-tauri/src`, `tests/e2e`
+  - File tạo/sửa: `behavior.rs` — đồng hồ sát đáy tạm dời lên (`lift`, `Lifted`) và không lưu vị trí tạm; `reminders.rs` — sửa chữ không làm mức đã báo kêu lại; `alarm.rs` — dòng "còn bao lâu" cập nhật mỗi nhịp; `tauri.conf.json` — bộ cài chỉ tiếng Việt; `PRIVACY.md`, `design-system/MASTER.md`; `core.e2e.mjs` — kịch bản sát đáy, bỏ mức báo có thể bật cửa sổ giữa lúc chạy
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** chỉ widget không kéo giãn được (đồng hồ) mới dời lên; các widget khác vẫn cuộn như cũ.
+* **3. Kiểm chứng:** ba test mới đỏ trước khi sửa; `npm run e2e` 0 FAIL, 0 lỗi console.
+* **4. Rủi ro / cần review:** trường hợp kéo đồng hồ khi ngăn đang mở chưa kiểm tự động.
+
 ### [11/12/2026 - 10:55] - Task: Hồ sơ phát hành 1.0.0, ticket 8 (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: gốc repo, `src-tauri`, `scripts`, `tests/e2e`

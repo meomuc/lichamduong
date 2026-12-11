@@ -8,6 +8,7 @@
 |---|---|
 | `%APPDATA%\vn.lunarwidget.desktop\settings.json` | Cài đặt, vị trí widget, ngày sinh nếu bạn nhập |
 | `%APPDATA%\vn.lunarwidget.desktop\reminders.json` | Lịch hẹn và ghi chú |
+| `%APPDATA%\vn.lunarwidget.desktop\reminders.corrupt-*.json` | Bản giữ lại khi file lịch hẹn bị hỏng, vẫn chứa lịch hẹn và ghi chú |
 | `%APPDATA%\vn.lunarwidget.desktop\cache\` | Nội dung xem ngày đã tải, để không tải lại |
 | `%LOCALAPPDATA%\vn.lunarwidget.desktop\` | Dữ liệu của trình hiển thị WebView2 |
 

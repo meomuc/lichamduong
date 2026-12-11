@@ -17,7 +17,7 @@ mod windows;
 mod worker;
 pub mod xemngay;
 
-use behavior::{Applied, Fitted, Tracker};
+use behavior::{Applied, Fitted, Lifted, Tracker};
 use commands::DetailService;
 use config::ConfigStore;
 use reminders::ReminderStore;
@@ -71,6 +71,7 @@ pub fn run() {
             app.manage(Applied::default());
             app.manage(Tracker::default());
             app.manage(Fitted::default());
+            app.manage(Lifted::default());
             app.manage(alarm::Alarm::default());
             // Cửa sổ chỉ được tạo sau khi state đã đăng ký, nếu không giao diện
             // có thể gọi lệnh quá sớm (`create: false` trong tauri.conf.json).

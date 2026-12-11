@@ -32,6 +32,10 @@ pub struct Applied(Mutex<HashMap<&'static str, Widget>>);
 #[derive(Default)]
 pub struct Fitted(Mutex<HashMap<&'static str, f64>>);
 
+/// Mép trên mà người dùng đặt, của widget đang tạm dời lên cho đủ chỗ.
+#[derive(Default)]
+pub struct Lifted(Mutex<HashMap<&'static str, i32>>);
+
 /// Cửa sổ vừa di chuyển hoặc đổi cỡ, chờ đứng yên để lưu.
 #[derive(Default)]
 pub struct Tracker(Mutex<HashMap<&'static str, Dirty>>);
@@ -195,8 +199,47 @@ fn room_below(window: &WebviewWindow, zoom: f64) -> tauri::Result<f64> {
     Ok(f64::from(pixels) / window.scale_factor()? + GUTTER * zoom)
 }
 
+/// Mép trên (pixel vật lý) để cửa sổ cao `height` nằm trọn trong vùng làm việc
+/// `top..bottom`, bắt đầu từ chỗ người dùng đặt là `home`.
+fn lifted_top(home: i32, height: i32, gutter: i32, top: i32, bottom: i32) -> i32 {
+    home.min(bottom + gutter - height)
+        .max((top - gutter).min(home))
+}
+
+/// Widget không cuộn được (đồng hồ) thì dời lên khi thiếu chỗ, và trở về khi co lại.
+fn lift(window: &WebviewWindow, zoom: f64, css: f64) -> tauri::Result<()> {
+    let (Some(key), Some(monitor)) = (key_of(window.label()), window.current_monitor()?) else {
+        return Ok(());
+    };
+    if has_resizable_frame(window) || !css.is_finite() || css <= 0.0 {
+        return Ok(());
+    }
+    let dpi = window.scale_factor()?;
+    let position = window.outer_position()?;
+    let area = monitor.work_area();
+    let state = window.app_handle().state::<Lifted>();
+    let home = lock(&state.0).get(key).copied().unwrap_or(position.y);
+    let top = lifted_top(
+        home,
+        (css * zoom * dpi).ceil() as i32,
+        (GUTTER * zoom * dpi).round() as i32,
+        area.position.y,
+        area.position.y + area.size.height as i32,
+    );
+    if top == home {
+        lock(&state.0).remove(key);
+    } else {
+        lock(&state.0).insert(key, home);
+    }
+    if top != position.y {
+        window.set_position(PhysicalPosition::new(position.x, top))?;
+    }
+    Ok(())
+}
+
 /// Khóa chiều cao theo nội dung; bề ngang vẫn kéo được.
 fn fit_window(window: &WebviewWindow, zoom: f64, width: f64, css: f64) -> tauri::Result<()> {
+    lift(window, zoom, css)?;
     let Some(height) = fitted_height(css, zoom, room_below(window, zoom)?) else {
         return Ok(());
     };
@@ -282,6 +325,9 @@ fn apply_position(window: &WebviewWindow, widget: &Widget) -> tauri::Result<()> 
 fn apply_widget(window: &WebviewWindow, old: Option<&Widget>, new: &Widget, content: Option<f64>) {
     let changed = |differs: fn(&Widget, &Widget) -> bool| old.is_none_or(|old| differs(old, new));
     if changed(|a, b| (a.x, a.y) != (b.x, b.y)) {
+        if let Some(key) = key_of(window.label()) {
+            lock(&window.app_handle().state::<Lifted>().0).remove(key);
+        }
         report("đặt vị trí", apply_position(window, new));
     }
     let resized = changed(|a, b| {
@@ -496,6 +542,10 @@ fn save_geometry(app: &AppHandle, key: &'static str, dragged: bool) -> Result<()
     if dragged && config.general.snap {
         snap_window(&window, key, &config).map_err(error)?;
     }
+    // Kéo đi chỗ khác thì chỗ mới là chỗ người dùng chọn.
+    if dragged {
+        lock(&app.state::<Lifted>().0).remove(key);
+    }
     // Kéo, đổi độ phân giải hay rút màn hình đều đổi khoảng còn lại tới đáy.
     if let Some(css) = content_height(app, key).filter(|_| widget.auto_height) {
         refit_if_off(&window, widget, css).map_err(error)?;
@@ -503,9 +553,11 @@ fn save_geometry(app: &AppHandle, key: &'static str, dragged: bool) -> Result<()
     let position = window.outer_position().map_err(error)?;
     let size = window.inner_size().map_err(error)?;
     let dpi = window.scale_factor().map_err(error)?;
+    // Vị trí tạm dời lên không được ghi đè chỗ người dùng đặt.
+    let home = lock(&app.state::<Lifted>().0).get(key).copied();
     let next = Widget {
         x: position.x,
-        y: position.y,
+        y: home.unwrap_or(position.y),
         width: stored_size(size.width, dpi, widget.scale, widget.width),
         // Chiều cao tự động không ghi đè cỡ người dùng đã kéo.
         height: if widget.auto_height {
@@ -566,6 +618,19 @@ mod tests {
         assert_eq!(fitted_height(f64::NAN, 1.0, 900.0), None);
         assert_eq!(fitted_height(f64::INFINITY, 1.0, 900.0), None);
         assert_eq!(fitted_height(-5.0, 1.0, 900.0), None);
+    }
+
+    #[test]
+    fn a_window_near_the_bottom_moves_up_and_returns_when_it_shrinks() {
+        // Vùng làm việc 0..1040, lề trong suốt 8 px.
+        let top = |home, height| lifted_top(home, height, 8, 0, 1040);
+        assert_eq!(top(100, 500), 100);
+        assert_eq!(top(712, 500), 548);
+        assert_eq!(top(712, 336), 712);
+        // Nội dung cao hơn màn hình: dừng ở mép trên.
+        assert_eq!(top(712, 2000), -8);
+        // Người dùng cố ý đặt lấp ló phía trên thì giữ nguyên.
+        assert_eq!(top(-50, 336), -50);
     }
 
     #[test]
