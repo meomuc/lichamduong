@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 14:49] - Task: Sửa theo review đợt hiệu năng (Cấp: S)
+* **1. Thay đổi:**
+  - Module/thư mục: `src/shared`, `src-tauri/src`
+  - File tạo/sửa: `input.rs` — gửi lại tín hiệu thức nếu lỗi; `Yao.tsx` + test — trả lại khe hào âm trên Tờ lịch; `windows.rs` — chú thích đúng chỗ
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** không kiểm tra mỗi 100 ms khi đang ngủ: đo được CPU lúc ẩn tăng 0,70% lên 1,05%, đổi lại chỉ bớt tối đa 0,4 giây trễ.
+* **3. Kiểm chứng:** `npm run e2e` 0 FAIL; `npm run check` đạt (vitest 183, cargo 134).
+* **4. Rủi ro / cần review:** đồng hồ hiện lại có thể trễ nửa giây; cửa sổ trong suốt kiểu DirectComposition bị tính là che.
+
 ### [11/12/2026 - 14:37] - Task: Kiểm toán và tối ưu hiệu năng (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src/clock`, `src/shared`, `src-tauri/src`, `src-tauri/Cargo.toml`

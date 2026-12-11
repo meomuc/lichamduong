@@ -142,8 +142,7 @@ pub fn start(app: AppHandle) {
             std::thread::sleep(TICK);
             update(&app, &mut seen);
             tick = tick.wrapping_add(1);
-            // Đang ngủ thì xem mỗi nhịp, để đồng hồ hiện ra là đúng giờ ngay.
-            if sleeping || tick.is_multiple_of(SLEEP_CHECK) {
+            if tick.is_multiple_of(SLEEP_CHECK) {
                 watch_sleep(&app, tick, &mut sleeping);
             }
             behavior::settle(&app);
