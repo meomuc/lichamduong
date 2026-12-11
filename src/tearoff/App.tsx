@@ -6,11 +6,13 @@ import { FoldSummary } from "../shared/FoldSummary";
 import { monthKey } from "../shared/goodDays";
 import { useGoodDays } from "../shared/useGoodDays";
 import { useSelection } from "../shared/useSelection";
+import { useObservanceSettings } from "../shared/useObservanceSettings";
 import { useSkin } from "../shared/useSkin";
 import { WidgetFrame } from "../shared/WidgetFrame";
 import { AgeDays } from "./AgeDays";
 import { BestDays } from "./BestDays";
 import { BlocSheet } from "./BlocSheet";
+import { onSheet } from "./DayObservances";
 import { ClassicSheet } from "./ClassicSheet";
 import { TaoistSheet } from "./TaoistSheet";
 import { VajraSheet } from "./VajraSheet";
@@ -30,6 +32,7 @@ export function App() {
   const { detail, error, isLoading, isRefreshing, refresh } = useDayDetail(date);
   const [isOpen, setOpen] = useState(() => readOpen(localStorage));
   const good = useGoodDays(date && !isOpen ? [monthKey(date)] : []);
+  const observances = useObservanceSettings();
 
   if (!selection) {
     return (
@@ -60,7 +63,7 @@ export function App() {
       )}
       <div className="min-h-0 flex-1 overflow-y-auto pb-3">
         <div className={isBloc ? undefined : "px-3"}>
-          <Sheet info={info} onSelect={select} />
+          <Sheet info={{ ...info, observances: onSheet(info.observances, observances) }} onSelect={select} />
         </div>
         <div className="px-3">
         <div className="relative">

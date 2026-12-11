@@ -15,6 +15,7 @@ const info = {
   solarTerm: "Đại Tuyết",
   startsSolarTerm: false,
   holiday: null,
+  observances: [],
   luckyHours: [],
 } as unknown as DayInfo;
 

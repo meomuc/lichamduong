@@ -1,6 +1,7 @@
 import { isSunday, parts, weekdayName } from "../shared/dates";
 import type { DayInfo } from "../shared/types";
 import { BodhiLeaf, EndlessKnot, Enso } from "../shared/zen/icons";
+import { DayObservances } from "./DayObservances";
 import { DayStep } from "./DayStep";
 import { quoteFor } from "./quotes";
 
@@ -32,7 +33,7 @@ export function ZenSheet({ info, onSelect }: Props) {
         </time>
         <DayStep date={date} step={1} onSelect={onSelect} />
       </div>
-      {info.holiday && <p className="m-0 pb-2 text-center font-bold text-red">{info.holiday}</p>}
+      <DayObservances key={info.date} items={info.observances} />
 
       <KnotRule />
 

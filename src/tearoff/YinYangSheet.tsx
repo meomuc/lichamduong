@@ -4,6 +4,7 @@ import { polar } from "../shared/polar";
 import { Taiji } from "../shared/taiji";
 import type { DayInfo } from "../shared/types";
 import { Yao } from "../shared/Yao";
+import { DayObservances } from "./DayObservances";
 import { DayStep } from "./DayStep";
 import { LuckyHours, LunarPillars, SolarTermLine } from "./SheetParts";
 import { zodiac } from "./yinyang";
@@ -65,7 +66,7 @@ export function YinYangSheet({ info, onSelect }: Props) {
         </time>
         <DayStep date={date} step={1} onSelect={onSelect} />
       </div>
-      {info.holiday && <p className="m-0 text-center font-bold text-red">{info.holiday}</p>}
+      <DayObservances key={info.date} items={info.observances} />
       <Wheel dayCanChi={info.dayCanChi} />
       {today && (
         <p className="m-0 mb-2 text-center">

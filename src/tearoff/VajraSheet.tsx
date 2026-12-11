@@ -1,6 +1,7 @@
 import { isSunday, parts, weekdayName } from "../shared/dates";
 import { Flames, Gates, Petals } from "../shared/mandala";
 import type { DayInfo } from "../shared/types";
+import { DayObservances } from "./DayObservances";
 import { DayStep } from "./DayStep";
 import { LuckyHours, LunarPillars, SolarTermLine } from "./SheetParts";
 
@@ -37,7 +38,7 @@ export function VajraSheet({ info, onSelect }: Props) {
         </div>
         <DayStep date={date} step={1} onSelect={onSelect} />
       </div>
-      {info.holiday && <p className="m-0 text-center font-bold text-red">{info.holiday}</p>}
+      <DayObservances key={info.date} items={info.observances} />
       <LunarPillars info={info} />
       <SolarTermLine info={info} />
       <LuckyHours info={info} />

@@ -2,6 +2,7 @@ import { Flower, Flower2 } from "lucide-react";
 import { isSunday, parts } from "../shared/dates";
 import type { DayInfo } from "../shared/types";
 import { blocText } from "./bloc";
+import { DayObservances } from "./DayObservances";
 import { DayStep } from "./DayStep";
 import { quoteFor } from "./quotes";
 
@@ -34,7 +35,7 @@ export function BlocSheet({ info, onSelect }: Props) {
         </time>
         <DayStep date={date} step={1} onSelect={onSelect} />
       </div>
-      {info.holiday && <p className="m-0 px-3 text-center font-bold text-red">{info.holiday}</p>}
+      <DayObservances key={info.date} items={info.observances} />
       <p className="m-0 px-4 pt-1 pb-3 text-center font-serif text-balance italic">“{quoteFor(date)}”</p>
 
       <div className={`${BAND} py-1 text-title`}>

@@ -1,5 +1,6 @@
 import { isSunday, parts, weekdayName } from "../shared/dates";
 import type { DayInfo } from "../shared/types";
+import { DayObservances } from "./DayObservances";
 import { DayStep } from "./DayStep";
 import { LuckyHours, LunarPillars, SolarTermLine } from "./SheetParts";
 
@@ -20,7 +21,7 @@ export function TaoistSheet({ info, onSelect }: Props) {
         </time>
         <DayStep date={date} step={1} onSelect={onSelect} />
       </div>
-      {info.holiday && <p className="m-0 text-center font-bold text-red">{info.holiday}</p>}
+      <DayObservances key={info.date} items={info.observances} />
 
       <LunarPillars info={info} han />
       <SolarTermLine info={info} han />

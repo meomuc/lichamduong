@@ -3,6 +3,7 @@ import { occasionOf } from "../shared/occasion";
 import { OccasionSeal } from "../shared/OccasionSeal";
 import type { DayInfo } from "../shared/types";
 import { useSkin } from "../shared/useSkin";
+import { DayObservances } from "./DayObservances";
 import { DayStep } from "./DayStep";
 import { quoteFor } from "./quotes";
 
@@ -31,7 +32,7 @@ export function ClassicSheet({ info, onSelect }: Props) {
         </time>
         <DayStep date={date} step={1} onSelect={onSelect} />
       </div>
-      {info.holiday && <p className="m-0 text-center font-bold text-red">{info.holiday}</p>}
+      <DayObservances key={info.date} items={info.observances} />
 
       <section aria-label="Âm lịch" className="ruled border-y border-line py-2 text-center">
         <p className="m-0 font-serif text-title font-bold">
