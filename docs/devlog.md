@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 10:53] - Task: Icon Huyết Nguyệt, ticket 6 (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src-tauri/icons`
+  - File tạo/sửa: `source.svg` — bản gốc; mọi cỡ icon dựng lại bằng `tauri icon`
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** giữ file SVG gốc trong repo để dựng lại được.
+* **3. Kiểm chứng:** đã xem 128px và 32px
+* **4. Rủi ro / cần review:** Windows có thể giữ icon cũ trong bộ nhớ đệm cho tới khi cài lại hoặc khởi động lại Explorer.
+
 ### [11/12/2026 - 10:50] - Task: Lịch hẹn và Tờ lịch theo theme, ticket 5 (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src/shared`, `src/reminder`, `src/tearoff`
