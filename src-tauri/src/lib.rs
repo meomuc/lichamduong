@@ -47,6 +47,7 @@ fn load_config(app: &AppHandle, data_dir: &Path) -> ConfigStore {
 }
 
 pub fn run() {
+    windows::use_software_rendering();
     tauri::Builder::default()
         // Phải đăng ký đầu tiên: lần mở thứ hai chỉ hiện lại các widget.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
