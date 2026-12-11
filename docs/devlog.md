@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 16:11] - Task: Cỡ nhỏ 316, đổi tên Nhắc nhở, lặp ngày/tuần/tháng — bản 1.2.0 (Cấp: M)
+* **1. Thay đổi:**
+  - Module/thư mục: `src-tauri/src`, `src/reminder`, `tests/e2e`
+  - File tạo/sửa: `reminders.rs` (kiểu lặp mới, `marks`), `behavior.rs` (`starting_size`), `alarm.rs` (lần nhắc mới thay lần cũ), `form.ts`, `RepeatPicker.tsx`, `tauri.conf.json`
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** tháng và năm mới phân âm/dương; đổi kiểu lặp khi sửa thì neo lại ngày đang sửa.
+* **3. Kiểm chứng:** `npm run check` đạt (vitest 189, cargo 144); `npm run e2e` trên mã cuối.
+* **4. Rủi ro / cần review:** bản cũ không đọc được kiểu lặp mới. Còn tồn: khay bỏ qua chuỗi có lần kế tiếp đã tích xong; `reminders.rs` hơn 800 dòng.
+
 ### [11/12/2026 - 15:14] - Task: Ba cải thiện môi trường sau retro (Cấp: M)
 * **1. Thay đổi:**
   - Module/thư mục: `scripts`, `tests/e2e`, `src`

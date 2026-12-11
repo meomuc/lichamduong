@@ -35,6 +35,9 @@
 Phase 2: bản 1.0.0 đã đóng gói, chờ người dùng nghiệm thu (STOP GATE 2). Trước khi công bố: quét thử mã QR; xác nhận quyền dùng nội dung xemngay.com và thuật toán âm lịch Hồ Ngọc Đức. Đặc tả: `.scratch/specs/release-spec.md`.
 
 ## 5. Progress Log
+* [11/12/2026 - 16:11] | Phase: Optimization | Status: bản 1.2.0
+  - Hoàn thành: widget thu được về 316, đổi tên Nhắc nhở, lặp ngày/tuần/tháng.
+  - Tiếp theo: người dùng nghiệm thu bản 1.2.0.
 * [11/12/2026 - 14:37] | Phase: Optimization | Status: tối ưu hiệu năng
   - Hoàn thành: CPU lúc rảnh còn khoảng một phần ba, bộ cài và file chạy nhỏ hơn.
   - Tiếp theo: người dùng nghiệm thu bản 1.1.0.
