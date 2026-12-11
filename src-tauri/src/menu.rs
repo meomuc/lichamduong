@@ -11,7 +11,7 @@ use tauri_plugin_autostart::ManagerExt;
 
 /// Tên theme trong menu, cùng thứ tự với `SKINS`.
 const SKIN_NAMES: [&str; SKINS.len()] = [
-    "Mặc định",
+    "Đơn giản",
     "Lịch Bloc Hoài Niệm",
     "Thủy Mặc Trung Hoa",
     "Đạo Giáo Trung Hoa",

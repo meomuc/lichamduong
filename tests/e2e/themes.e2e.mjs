@@ -6,7 +6,8 @@ const MODES = ["light", "dark"];
 
 export default async function (widgets) {
   const { calendar } = widgets;
-  const set = (appearance) => calendar.invoke("update_config", { patch: { appearance } });
+  // Chọn theme Đơn giản sẽ tắt Đồng hồ và Nhắc nhở; kịch bản này cần đủ bốn cửa sổ.
+  const set = (appearance) => calendar.invoke("update_config", { patch: { appearance, widgets: { reminder: { visible: true }, clock: { visible: true } } } });
   const accent = async () => (await calendar.invoke("get_config")).config.appearance.accent;
   const scaled = (fontScale) => calendar.invoke("update_config", { patch: { widgets: { calendar: { fontScale }, tearoff: { fontScale }, reminder: { fontScale } } } });
 

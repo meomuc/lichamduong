@@ -12,7 +12,7 @@ let consoleErrors = 0;
 try {
   const widgets = Object.fromEntries(await Promise.all(WIDGETS.map(async (name) => [name, await connect(name)])));
   // Dữ liệu preview giữ lại giữa các lần chạy: đưa về cùng một điểm xuất phát.
-  await widgets.calendar.invoke("update_config", { patch: { appearance: { skin: "modern" }, general: { birthDate: null } } });
+  await widgets.calendar.invoke("update_config", { patch: { appearance: { skin: "modern" }, general: { birthDate: null }, widgets: { reminder: { visible: true }, clock: { visible: true } } } });
   await widgets.calendar.invoke("select_date", { date: new Date().toLocaleDateString("sv") });
   for (const file of SCENARIOS) {
     console.log(`\n== ${file}`);

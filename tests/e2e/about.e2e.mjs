@@ -51,6 +51,8 @@ export default async function ({ calendar }) {
     seen = await look();
     check(`Cài đặt, tab ${label}: không tràn ngang ở 640px`, seen.title === label && seen.over <= 0, String(seen.over));
     await settings.shot(`settings-${slug}-small.png`);
+    if (slug === "general") check("Cài đặt có bốn công tắc ngày lễ", (seen.text.match(/Ngày (truyền thống|kỷ niệm) (trên Tờ lịch|trong Nhắc nhở)/g) ?? []).length === 4);
+    if (slug === "appearance") check("Cài đặt ghi rõ hạn chế của theme Đơn giản", seen.text.includes("Theme Đơn giản chỉ mở Lịch tổng quan và Tờ lịch"));
   }
   await settings.send("Emulation.clearDeviceMetricsOverride");
 

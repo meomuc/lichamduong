@@ -307,7 +307,7 @@ async function followsTheme(clock) {
     check(`theme ${skin}: mặt và phông số đi theo`, shown === face && family.includes(font) && over <= 0, `${shown} | ${family}`);
     await clock.shot(`clock-theme-${skin}.png`);
   }
-  await clock.invoke("update_config", { patch: { appearance: { skin: "modern" }, clock: { showInfo: true } } });
+  await clock.invoke("update_config", { patch: { appearance: { skin: "modern" }, clock: { showInfo: true }, widgets: { reminder: { visible: true }, clock: { visible: true } } } });
   await sleep(600);
 }
 
@@ -351,7 +351,7 @@ async function themedSections({ reminder, tearoff }, now) {
   }
   const agenda = await reminder.invoke("get_agenda");
   for (const item of agenda.today) if (item.title === title) await reminder.invoke("delete_reminder", { id: item.id });
-  await reminder.invoke("update_config", { patch: { appearance: { skin: "modern" }, widgets: { reminder: { fontScale: 100 }, tearoff: { fontScale: 100 } } } });
+  await reminder.invoke("update_config", { patch: { appearance: { skin: "modern" }, widgets: { reminder: { fontScale: 100, visible: true }, tearoff: { fontScale: 100 }, clock: { visible: true } } } });
 }
 
 export default async function (w) {
@@ -394,4 +394,12 @@ async function windows(w) {
   for (const name of WIDGETS) back.push(await waitOpen(name));
   check("tắt hết widget, mở app lần nữa thì hiện lại đủ", back.every(Boolean), back.join());
   for (const name of WIDGETS) await reconnect(w, name);
+
+  const skin = (id) => w.calendar.invoke("update_config", { patch: { appearance: { skin: id } } });
+  await skin("bloc");
+  await skin("modern");
+  check("chọn theme Đơn giản thì Đồng hồ và Nhắc nhở đóng", (await waitOpen("clock", false)) && (await waitOpen("reminder", false)));
+  await w.calendar.invoke("update_config", { patch: { widgets: { reminder: { visible: true }, clock: { visible: true } } } });
+  await reconnect(w, "reminder");
+  await reconnect(w, "clock");
 }

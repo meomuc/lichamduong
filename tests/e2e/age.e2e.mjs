@@ -64,7 +64,7 @@ export default async function ({ calendar, tearoff }) {
   }
   await update({ widgets: { tearoff: { fontScale: 130 } } });
   check("chữ 130% không tràn ngang", await fits());
-  await update({ widgets: { tearoff: { fontScale: 100 } }, appearance: { skin: "modern" } });
+  await update({ widgets: { tearoff: { fontScale: 100 }, reminder: { visible: true }, clock: { visible: true } }, appearance: { skin: "modern" } });
 
   const tall = await tearoff.evaluate(`${SECTION}.offsetHeight`);
   await fold(false);

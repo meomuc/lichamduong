@@ -39,7 +39,7 @@ export function App() {
   const skin = view?.config.appearance.skin;
   useEffect(() => {
     if (!theme || !accent) return;
-    // Cài đặt giữ kiểu Mặc định nhưng theo sáng/tối của theme đang chọn.
+    // Cài đặt giữ kiểu Đơn giản nhưng theo sáng/tối của theme đang chọn.
     const { modes } = getTheme(skin ?? "modern");
     const mode = modes.includes(theme) ? theme : modes[0];
     // Cửa sổ có khung thật nên không trong mờ.

@@ -56,6 +56,10 @@ const OBSERVANCE_TOGGLES: { group: ObservanceGroup; place: keyof Shown; label: s
   { group: "modern", place: "list", label: "Ngày kỷ niệm trong Nhắc nhở", hint: "Thành một tab riêng, không đổ chuông." },
 ];
 
+/** Những gì theme Đơn giản hạn chế, để người dùng không tưởng widget bị mất. */
+const SIMPLE_NOTE =
+  "Theme Đơn giản chỉ mở Lịch tổng quan và Tờ lịch để tốn ít máy nhất. Đồng hồ và Nhắc nhở được tắt khi chuyển sang theme này; bật lại trong Cài đặt hoặc menu khay. Nhắc nhở đã đặt vẫn đổ chuông khi widget tắt.";
+
 type Change = (patch: Patch) => void;
 
 type GeneralProps = {
@@ -208,6 +212,7 @@ export function AppearancePanel({ config, change }: { config: Config; change: Ch
         <h2 className="m-0 mb-1 text-body font-semibold">Theme</h2>
         <ThemePicker appearance={config.appearance} onChange={(value) => set({ skin: value })} />
         <p className="m-0 mt-1 text-meta text-muted">Đổi theme không làm dời widget. Cũng chọn được bằng chuột phải trên widget.</p>
+        {definition.id === "modern" && <p role="note" className="m-0 mt-2 rounded-md border border-line bg-surface p-2 text-meta">{SIMPLE_NOTE}</p>}
       </section>
       <Group title="Chế độ màu">
         <Row label="Giao diện" hint="Áp cho các widget, đồng hồ theo theme và cửa sổ này.">

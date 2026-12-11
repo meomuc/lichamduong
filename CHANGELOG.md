@@ -1,6 +1,13 @@
 # Changelog
 
 ## [Unreleased]
+### Added
+- Ngày lễ truyền thống và ngày kỷ niệm của Việt Nam: tên ngắn hiện ngay trên Tờ lịch (bấm để đọc đầy đủ, ghi rõ "Nghỉ lễ"), và hai tab **Truyền thống**, **Kỷ niệm** trong Nhắc nhở. Cài đặt cho bật tắt từng nhóm ở từng nơi.
+
+### Changed
+- Theme "Mặc định" đổi tên thành **Đơn giản**: chỉ mở Lịch tổng quan và Tờ lịch. Chuyển sang theme này thì Đồng hồ và Nhắc nhở được tắt; bật lại bằng tay lúc nào cũng được.
+- Widget đang tắt không còn chiếm bộ nhớ (tắt Đồng hồ và Nhắc nhở bớt khoảng 70 MB). Bật lại mất khoảng nửa giây.
+- Ngày 24/11 là số đỏ từ năm 2026 (nghỉ hưởng lương theo Nghị quyết 28/2026/QH16).
 
 ## [1.3.0] - 2026-12-11
 ### Added

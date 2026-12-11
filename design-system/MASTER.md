@@ -36,11 +36,16 @@ Widget nhỏ đặt trên desktop, người dùng liếc nhanh: súc tích, yên
 - Ngày xấu: dấu màu `red` ở góc trên trái, chỉ cho ngày trong tháng đang xem; kèm chú giải và tên trong nhãn.
 - Có nhắc nhở: dấu ở góc dưới phải ô ngày (giữa đáy ô dành cho dấu hôm nay).
 
+## Ngày lễ và ngày kỷ niệm
+
+- Tờ lịch: tối đa hai dòng tên ngắn dưới số ngày; ngày nghỉ đỏ đậm kèm chữ "Nghỉ lễ" (không chỉ dựa vào màu); bấm để mở tên đầy đủ.
+- Nhắc nhở: thanh tab Cá nhân / Truyền thống / Kỷ niệm dính đầu vùng cuộn; danh sách chỉ đọc, hiện sẵn 6 ngày; dòng đầu là tên, dòng phụ là thứ, ngày âm và số ngày còn lại.
+
 ## Bộ ký hiệu theo theme
 
 Theme khai tên hình trong `ThemeDefinition.marks`; hình vẽ ở `src/shared/marks.tsx`. Thành phần không rẽ nhánh theo tên theme. Các theme khác nhau bằng hình, không chỉ bằng màu (`marks.test.ts`).
 
-| Ký hiệu | Mặc định | Lịch Bloc | Thủy Mặc | Đạo Giáo | Mật Tông | Âm Dương | Thiền |
+| Ký hiệu | Đơn giản | Lịch Bloc | Thủy Mặc | Đạo Giáo | Mật Tông | Âm Dương | Thiền |
 |---|---|---|---|---|---|---|---|
 | Đang chọn | vòng tròn `accent` | bút chì đỏ lệch tay | vòng mực hở | bát giác `gold` | vòng sen | vòng nửa đậm nửa mảnh | vòng ensō |
 | Hôm nay | vòng đứt | gạch chân đỏ đôi | chấm son | bát giác đứt | chuỗi hạt | bốn góc vuông | nụ sen |
@@ -109,5 +114,5 @@ Ngoại lệ: chế độ Năm dùng chung một kiểu (vòng tròn hôm nay, g
 - **Âm Dương** (`yinyang`): Dương và Âm đảo nhau; đối xứng; tờ lịch có Thái Cực, Bát Quái Hậu Thiên (Ly trên, Khảm dưới), vòng 12 chi (Tý dưới, Ngọ trên), tô chi ngày và viền đứt chi xung.
 - **Thiền** (`zen`): Giấy dó (`#F8F6F0`, mực `#2C2C2A`) và Gỗ mun (`#1C1917`, mực `#EFECE6`); rêu và vàng làm màu nhấn, chu sa dùng tiết chế; hình chìm hoa sen góc phải dưới; biểu tượng nét đơn ở `src/shared/zen/icons.tsx` (nét 1.25–1.5px, đầu tròn); chuyển màu 300ms ease-out, không nảy. Tờ lịch thoáng, một nút thắt vô tận ngăn ngày dương với ngày âm, ensō quanh câu nói. Không vẽ tượng Phật hay chân ngôn.
 - Slot của theme: `seal`, `rule.image`, `overlay.frame`, `strip`, `variants`, `sheet`, `glyphs` (biểu tượng riêng cho chuông và nút cài đặt, hiện chỉ Thiền có). Nền tối tự đặt thì bỏ nét cọ.
-- Cửa sổ Cài đặt giữ kiểu Mặc định, theo sáng/tối của theme đang chọn.
+- Cửa sổ Cài đặt giữ kiểu Đơn giản, theo sáng/tối của theme đang chọn.
 - Vùng bấm tối thiểu 24px.

@@ -109,9 +109,11 @@ export const openAgain = () => spawn(`${ROOT}src-tauri/target/debug/lunar-widget
 // Lần chạy trước có thể để widget tắt; widget tắt thì không có cửa sổ để nối.
 function switchEverythingOn() {
   const file = `${process.env.APPDATA}/vn.lunarwidget.preview/settings.json`;
-  if (!existsSync(file)) return;
-  const settings = JSON.parse(readFileSync(file, "utf8"));
-  for (const key of WIDGETS) if (settings.widgets?.[key]) settings.widgets[key].visible = true;
+  // Chưa có file thì app mới cài chỉ mở hai widget: ghi sẵn phần cần bật.
+  const settings = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
+  settings.widgets ??= {};
+  for (const key of WIDGETS) settings.widgets[key] = { ...settings.widgets[key], visible: true };
+  mkdirSync(`${process.env.APPDATA}/vn.lunarwidget.preview`, { recursive: true });
   writeFileSync(file, JSON.stringify(settings, null, 2));
 }
 

@@ -9,7 +9,7 @@ import { quoteFor } from "./quotes";
 
 type Props = { info: DayInfo; onSelect: (date: string) => void };
 
-/** Tờ lịch của theme Mặc định. */
+/** Tờ lịch của theme Đơn giản. */
 export function ClassicSheet({ info, onSelect }: Props) {
   const { date, lunar } = info;
   const dayColor = isSunday(date) || info.holiday ? "text-red" : "text-solar";

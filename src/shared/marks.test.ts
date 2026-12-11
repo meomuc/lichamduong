@@ -31,7 +31,7 @@ describe("theme mark sets", () => {
   test("section headings carry the theme's mark, folding or not", () => {
     const folding = sets.map((m) => draw(createElement(SectionShape, { shape: m.section, isFold: true })).replace(/class="[^"]*"/g, ""));
     expect(new Set(folding).size).toBe(sets.length);
-    // Mặc định không thêm gì trước tiêu đề không gập được.
+    // Đơn giản không thêm gì trước tiêu đề không gập được.
     expect(draw(createElement(SectionShape, { shape: "chevron", isFold: false }))).toBe("");
     expect(draw(createElement(SectionShape, { shape: "seal", isFold: false }))).toContain("<svg");
   });

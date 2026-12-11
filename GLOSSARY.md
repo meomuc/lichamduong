@@ -31,8 +31,10 @@
 - **Màu nhấn** (mã: `appearance.accent`): màu của ngày đang chọn, nút chính, công tắc. Theme khai vài màu gợi ý; mỗi theme nhớ lựa chọn riêng (mã: `appearance.looks`).
 - **Lớp họa tiết** (`overlay`): vân giấy lặp và hình chìm nằm dưới nội dung.
 - **Ấn chương** (`seal`): ấn son chữ Hán đánh dấu mùng 1, rằm, ngày bắt đầu tiết khí.
-- **Các theme:** `modern` Mặc định, `bloc` Lịch Bloc, `inkwash` Thủy Mặc, `taoist` Đạo Giáo, `vajrayana` Mật Tông, `yinyang` Âm Dương, `zen` Thiền.
+- **Các theme:** `modern` Đơn giản, `bloc` Lịch Bloc, `inkwash` Thủy Mặc, `taoist` Đạo Giáo, `vajrayana` Mật Tông, `yinyang` Âm Dương, `zen` Thiền.
 - **Pháp luân:** bánh xe tám nan của nhà Phật. **Ensō:** vòng tròn vẽ một nét hở. **Nút thắt vô tận:** một trong tám biểu tượng cát tường.
+- **Ngày truyền thống** (mã: nhóm `traditional`): lễ theo âm lịch hoặc tiết khí. **Ngày kỷ niệm** (mã: `modern`, khác theme cùng mã): ngày theo dương lịch.
+- **Ngày nghỉ lễ** (mã: `dayOff`): ngày nghỉ hưởng lương theo luật; chỉ ngày này tô đỏ số.
 - **Chi xung:** địa chi cách chi của ngày nửa vòng (Tý–Ngọ, Sửu–Mùi…).
 - **Tờ lịch bloc:** bố cục tờ lịch xé gồm gáy, hai dải đỏ và ba cột đáy.
 - **Mặt đồng hồ** (`clock.face`): `theme` Theo theme (mặc định), `ink` Thủy Mặc, `elements` Ngũ Hành, `bagua` Bát Quái, `luopan` La Kinh, `mandala` Mandala, `zodiac` Con giáp, `dharma` Pháp luân. Bảy mặt chọn tay không đổi theo theme.

@@ -145,7 +145,22 @@ fn switch_look(base: &Config, mut patch: Value) -> Value {
     patch
 }
 
-/// File của bản 1.0 chỉ có một cặp chế độ và màu, dành cho theme Mặc định.
+/// Chuyển sang theme Đơn giản thì tắt Đồng hồ và Nhắc nhở để nhẹ máy.
+/// Chỉ làm lúc chuyển: người dùng bật lại thì giữ nguyên.
+fn lighten(base: &Config, mut patch: Value) -> Value {
+    let chooses_simple = patch["appearance"]["skin"].as_str() == Some(SKINS[0]);
+    if !chooses_simple || base.appearance.skin == SKINS[0] {
+        return patch;
+    }
+    let mut off = serde_json::json!({
+        "widgets": { "reminder": { "visible": false }, "clock": { "visible": false } },
+    });
+    // Giá trị gửi kèm trong cùng thay đổi vẫn được ưu tiên.
+    merge(&mut off, patch.take());
+    off
+}
+
+/// File của bản 1.0 chỉ có một cặp chế độ và màu, dành cho theme Đơn giản.
 fn upgrade_looks(mut value: Value) -> Value {
     let Some(appearance) = value.get_mut("appearance").and_then(Value::as_object_mut) else {
         return value;
@@ -255,8 +270,8 @@ impl Config {
 
 impl Default for Config {
     fn default() -> Self {
-        let widget = |x, width, height| Widget {
-            visible: true,
+        let widget = |visible, x, width, height| Widget {
+            visible,
             layer: Layer::Normal,
             locked: false,
             click_through: false,
@@ -297,10 +312,11 @@ impl Default for Config {
                 looks: BTreeMap::new(),
             },
             widgets: Widgets {
-                calendar: widget(40, 436, 536),
-                tearoff: widget(600, 356, 656),
-                reminder: widget(1060, 376, 576),
-                clock: widget(1460, 316, 316),
+                calendar: widget(true, 40, 436, 536),
+                tearoff: widget(true, 600, 356, 656),
+                // Theme Đơn giản mặc định chỉ mở lịch và tờ lịch.
+                reminder: widget(false, 1060, 376, 576),
+                clock: widget(false, 1460, 316, 316),
             },
             clock: Clock {
                 face: FACES[0].into(),
@@ -502,7 +518,7 @@ impl ConfigStore {
             Err(error) => (self.current.clone(), Some(error)),
         };
         // Patch sai không phải lỗi của file nên không ghi vào `error`.
-        let next = apply_patch(&base, switch_look(&base, patch))?;
+        let next = apply_patch(&base, switch_look(&base, lighten(&base, patch)))?;
         self.current = next.clone();
         let saved = match broken {
             Some(error) => Err(error),
@@ -533,10 +549,15 @@ pub fn migrate(
     let pinned: Vec<String> = pinned
         .and_then(|t| serde_json::from_str(t).ok())
         .unwrap_or_default();
+    // Có dấu vết bản cũ thì đây là nâng cấp: bản cũ luôn mở đủ bốn widget.
+    let upgrading = state.is_object() || !pinned.is_empty();
     let mut patch = serde_json::Map::new();
     for key in WIDGET_KEYS {
         let label = format!("widget-{key}");
         let mut widget = serde_json::Map::new();
+        if upgrading {
+            widget.insert("visible".into(), true.into());
+        }
         if let Some(old) = state.get(&label) {
             for field in ["x", "y"] {
                 if let Some(v) = old.get(field).and_then(Value::as_i64) {
@@ -615,7 +636,7 @@ mod tests {
 
     #[test]
     fn upgrading_keeps_the_look_that_was_on_screen() {
-        // Bản 1.0 chỉ có một cặp chế độ và màu, dành cho theme Mặc định.
+        // Bản 1.0 chỉ có một cặp chế độ và màu, dành cho theme Đơn giản.
         let old = |skin: &str| {
             parse(&format!(
                 r##"{{"appearance":{{"theme":"light","accent":"#b91c1c","skin":"{skin}"}}}}"##
@@ -887,6 +908,47 @@ mod tests {
             (w.opacity, w.scale, w.hover_opacity, w.x),
             (10, 80, Some(56), 11)
         );
+    }
+
+    fn shown(config: &Config) -> [bool; 4] {
+        WIDGET_KEYS.map(|key| config.widget(key).is_some_and(|w| w.visible))
+    }
+
+    #[test]
+    fn a_fresh_install_opens_only_the_calendar_and_the_sheet() {
+        assert_eq!(shown(&Config::default()), [true, true, false, false]);
+    }
+
+    #[test]
+    fn choosing_the_simple_theme_switches_the_clock_and_reminders_off_once() {
+        let (_dir, mut s) = store(None);
+        let every =
+            json!({ "widgets": { "reminder": { "visible": true }, "clock": { "visible": true } } });
+        s.update(every.clone()).unwrap();
+        s.update(json!({ "appearance": { "skin": "bloc" } }))
+            .unwrap();
+        assert_eq!(shown(s.current()), [true; 4]);
+        s.update(json!({ "appearance": { "skin": "modern" } }))
+            .unwrap();
+        assert_eq!(shown(s.current()), [true, true, false, false]);
+        // Bật lại bằng tay thì giữ, kể cả khi chọn lại đúng theme đang dùng.
+        s.update(every).unwrap();
+        s.update(json!({ "appearance": { "skin": "modern" } }))
+            .unwrap();
+        assert_eq!(shown(s.current()), [true; 4]);
+        // Giá trị gửi kèm cùng lượt được ưu tiên.
+        s.update(json!({ "appearance": { "skin": "bloc" } }))
+            .unwrap();
+        s.update(json!({ "appearance": { "skin": "modern" }, "widgets": { "clock": { "visible": true } } }))
+            .unwrap();
+        assert_eq!(shown(s.current()), [true, true, false, true]);
+    }
+
+    #[test]
+    fn upgrading_from_the_old_version_keeps_every_widget_open() {
+        let state = r#"{ "widget-clock": { "x": 10, "y": 10 } }"#;
+        assert_eq!(shown(&migrate(Some(state), None, |_, _| 1.0)), [true; 4]);
+        assert_eq!(migrate(None, None, |_, _| 1.0), Config::default());
     }
 
     #[test]

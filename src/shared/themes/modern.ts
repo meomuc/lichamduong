@@ -45,8 +45,8 @@ const glass: Palette = {
 
 export const modern: ThemeDefinition = {
   id: "modern",
-  name: "Mặc định",
-  description: "Tối giản, màu nhấn tùy chọn.",
+  name: "Đơn giản",
+  description: "Gọn nhẹ: chỉ lịch và tờ lịch.",
   modes: ["light", "dark", "glass"],
   palettes: { light, dark, glass },
   // Một sắc cho cả hai chế độ: Theme Engine tự chỉnh đậm nhạt cho đủ tương phản.

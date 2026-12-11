@@ -93,7 +93,7 @@ function panelsOf(skin: ThemeDefinition, mode: Mode, paper: string, surface: str
 /** Suy cả bảng màu từ màu nền người dùng chọn. */
 function fromBackground(skin: ThemeDefinition, mode: Mode, background: string): Palette {
   const dark = isDark(mode, background);
-  // Theme chỉ có chế độ tối (hoặc sáng) mượn bảng màu Mặc định cho phía còn lại.
+  // Theme chỉ có chế độ tối (hoặc sáng) mượn bảng màu Đơn giản cho phía còn lại.
   const own = skin.palettes[mode] ?? skin.palettes[skin.modes[0]]!;
   const tone = dark ? "dark" : "light";
   const base = skin.palettes[tone] ?? THEMES.modern.palettes[tone]!;

@@ -53,7 +53,7 @@ export function App() {
 
   return (
     <WidgetFrame title={`Tháng ${month} · ${year}`} binding={isBloc}>
-      {/* Mép gáy lịch của theme Mặc định. */}
+      {/* Mép gáy lịch của theme Đơn giản. */}
       {skin.id === "modern" && (
         <div className="flex h-3 shrink-0 items-center justify-around bg-band" aria-hidden>
           {Array.from({ length: 8 }, (_, i) => (
