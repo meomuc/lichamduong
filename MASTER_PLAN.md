@@ -28,7 +28,7 @@
 - [ ] Test giao diện tự động trong repo, ký số bộ cài
 
 ## 4. Current Active Focus
-Phase 2: widget Đồng hồ phong thủy xong 8/8 ticket, chờ người dùng nghiệm thu và rà 64 câu luận (`.scratch/specs/clock-hexagrams.md`). Quyết định: `docs/adr/0003-dong-ho-phong-thuy.md`. Xem ngày theo tuổi cũng chờ nghiệm thu.
+Phase 2: chuẩn bị phát hành 1.0.0 (cấp L), chờ duyệt đặc tả (STOP GATE 1): `.scratch/specs/release-spec.md`; icon: `.scratch/specs/icon-options.html`; sơ đồ: `.scratch/specs/release-architecture.html`. Widget Đồng hồ chờ nghiệm thu.
 
 ## 5. Progress Log
 * [11/12/2026 - 08:26] | Phase: Expansion | Status: hoàn thành widget Đồng hồ phong thủy

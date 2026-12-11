@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Ba phương án icon trăng khuyết (bản duyệt)</title>
+<style>
+  body { margin: 0; padding: 24px; background: #3a4048; color: #fff; font: 14px "Segoe UI", sans-serif; display: flex; gap: 32px; justify-content: center; }
+  figure { margin: 0; text-align: center; width: 300px; }
+  figcaption { padding: 10px 0; font-size: 16px; font-weight: 600; }
+  .big { width: 280px; height: 280px; }
+  .bar { display: flex; gap: 16px; align-items: center; justify-content: center; padding: 10px; border-radius: 8px; margin-top: 8px; }
+  .dark { background: #1c1c1c; } .light { background: #eef0f3; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c9d4e3"/><stop offset=".55" stop-color="#6f7f99"/><stop offset="1" stop-color="#e8eef7"/>
+    </linearGradient>
+    <radialGradient id="night" cx=".35" cy=".3" r="1">
+      <stop offset="0" stop-color="#232a3a"/><stop offset="1" stop-color="#07080c"/>
+    </radialGradient>
+    <linearGradient id="ember" x1="0" y1="0" x2=".7" y2="1">
+      <stop offset="0" stop-color="#ffb35c"/><stop offset=".45" stop-color="#e5391f"/><stop offset="1" stop-color="#6e0a0a"/>
+    </linearGradient>
+    <radialGradient id="blood" cx=".5" cy=".5" r=".6">
+      <stop offset="0" stop-color="#3a0d0b"/><stop offset="1" stop-color="#0b0506"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff1b8"/><stop offset=".5" stop-color="#e0a93a"/><stop offset="1" stop-color="#8a5a12"/>
+    </linearGradient>
+    <linearGradient id="lacquer" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#16304a"/><stop offset="1" stop-color="#050d17"/>
+    </linearGradient>
+
+    <symbol id="a" viewBox="0 0 512 512">
+      <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#night)"/>
+      <rect x="22" y="22" width="468" height="468" rx="106" fill="none" stroke="#5a6a88" stroke-width="6" opacity=".7"/>
+      <path d="M200.9 91.4A180 180 0 1 0 368.5 389.8A172 172 0 0 1 200.9 91.4Z" fill="url(#steel)"/>
+      <path d="M368 120L382 168L430 182L382 196L368 244L354 196L306 182L354 168Z" fill="#eaf2ff"/>
+    </symbol>
+    <symbol id="b" viewBox="0 0 512 512">
+      <circle cx="256" cy="256" r="244" fill="url(#blood)"/>
+      <circle cx="256" cy="256" r="232" fill="none" stroke="#e5391f" stroke-width="12" opacity=".85"/>
+      <path d="M213.5 89.4A180 180 0 1 0 399.5 343.4A158 158 0 0 1 213.5 89.4Z" fill="url(#ember)"/>
+      <circle cx="128" cy="262" r="20" fill="#5a0a08" opacity=".55"/>
+      <circle cx="170" cy="350" r="30" fill="#5a0a08" opacity=".5"/>
+      <circle cx="262" cy="404" r="16" fill="#5a0a08" opacity=".55"/>
+      <circle cx="140" cy="190" r="11" fill="#5a0a08" opacity=".5"/>
+    </symbol>
+    <symbol id="c" viewBox="0 0 512 512">
+      <path d="M150 16H362L496 150V362L362 496H150L16 362V150Z" fill="url(#lacquer)"/>
+      <path d="M156 32H356L480 156V356L356 480H156L32 356V156Z" fill="none" stroke="url(#gold)" stroke-width="12"/>
+      <path d="M213.5 89.4A180 180 0 1 0 399.5 343.4A158 158 0 0 1 213.5 89.4Z" fill="url(#gold)"/>
+      <g fill="url(#gold)">
+        <rect x="262" y="144" width="150" height="30" rx="4"/>
+        <rect x="262" y="196" width="62" height="30" rx="4"/><rect x="350" y="196" width="62" height="30" rx="4"/>
+        <rect x="262" y="248" width="150" height="30" rx="4"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+<script>
+  const names = { a: "A · Nguyệt Đao (thép, đêm đen)", b: "B · Huyết Nguyệt (than hồng)", c: "C · Kim Nguyệt (vàng, ba hào)" };
+  for (const [id, name] of Object.entries(names)) {
+    const icon = (size) => `<svg width="${size}" height="${size}"><use href="#${id}"/></svg>`;
+    const small = [48, 32, 24, 16].map(icon).join("");
+    document.body.insertAdjacentHTML("beforeend",
+      `<figure><svg class="big"><use href="#${id}"/></svg><figcaption>${name}</figcaption><div class="bar dark">${small}</div><div class="bar light">${small}</div></figure>`);
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Đồng bộ theme, nhắc trước và Giới thiệu",
+    "output": ".scratch/specs/release-architecture.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "themes", "type": "frontend", "label": "Theme", "sublabel": "màu, ký hiệu, phông", "pos": [40, 60], "size": [170, 60] },
+    { "id": "widgets", "type": "frontend", "label": "4 widget", "sublabel": "lịch, tờ, hẹn, đồng hồ", "pos": [40, 240], "size": [170, 60] },
+    { "id": "about", "type": "frontend", "label": "Giới thiệu", "sublabel": "tác giả, mã QR", "pos": [40, 420], "size": [170, 60] },
+    { "id": "tray", "type": "backend", "label": "Khay hệ thống", "sublabel": "theme, giới thiệu", "pos": [370, 420], "size": [170, 60] },
+    { "id": "store", "type": "backend", "label": "reminders", "sublabel": "nhiều mức báo", "pos": [370, 240], "size": [170, 60] },
+    { "id": "worker", "type": "backend", "label": "worker", "sublabel": "tính mốc, báo bù", "pos": [700, 240], "size": [170, 60] },
+    { "id": "alarm", "type": "frontend", "label": "Cửa sổ báo", "sublabel": "còn bao lâu", "pos": [700, 420], "size": [170, 60] },
+    { "id": "file", "type": "database", "label": "reminders.json", "sublabel": "mức đã báo", "pos": [370, 60], "size": [170, 60] }
+  ],
+  "connections": [
+    { "id": "themes-widgets", "from": "themes", "to": "widgets", "label": "ký hiệu", "variant": "emphasis" },
+    { "id": "widgets-store", "from": "widgets", "to": "store", "label": "chọn mức báo" },
+    { "id": "store-file", "from": "store", "to": "file", "label": "đọc, ghi" },
+    { "id": "worker-store", "from": "worker", "to": "store", "label": "hỏi đến mốc" },
+    { "id": "worker-alarm", "from": "worker", "to": "alarm", "label": "đến mốc", "variant": "emphasis" },
+    { "id": "tray-about", "from": "tray", "to": "about", "label": "mở mục" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Một nguồn", "items": ["Ký hiệu khai báo trong theme", "Widget không rẽ nhánh theo tên theme"] },
+    { "dot": "rose", "title": "Dữ liệu", "items": ["Lịch hẹn cũ giữ đúng nghĩa", "Không thêm kết nối mạng"] }
+  ]
+}

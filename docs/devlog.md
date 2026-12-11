@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 09:55] - Task: Đặc tả đồng bộ theme, báo trước và phát hành 1.0.0 (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `.scratch/specs`
+  - File tạo/sửa: `release-spec.md` — rà soát R1–R6 và 8 ticket; `icon-options.html` — 3 phương án icon; `release-architecture.html` — sơ đồ
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** (chờ duyệt) ký hiệu khai báo trong theme; báo trước nhiều mức; mặt đồng hồ theo theme
+* **3. Kiểm chứng:** chụp 4 widget × 4 theme trên bản preview; archify finalize đạt
+* **4. Rủi ro / cần review:** dữ liệu từ xemngay.com khi phát hành rộng; bộ cài chưa ký số
+
 ### [11/12/2026 - 08:26] - Task: Đồng hồ phong thủy, T8 kiểm duyệt Impeccable (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src/clock`, `src-tauri/src`, `src/settings`, `docs`
