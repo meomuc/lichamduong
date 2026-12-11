@@ -6,6 +6,7 @@ import { ClockFrame } from "./ClockFrame";
 import { Dial, type FaceProps } from "./Dial";
 import { Bagua } from "./faces/Bagua";
 import { Bloc } from "./faces/Bloc";
+import { Dharma, DharmaRim } from "./faces/Dharma";
 import { Minimal } from "./faces/Minimal";
 import { Elements } from "./faces/Elements";
 import { Ink } from "./faces/Ink";
@@ -18,9 +19,10 @@ import { hourPeriod } from "./geometry";
 import { clockVariables, digitStyle, faceTokens, resolveFace, type RenderedFace } from "./tokens";
 import { useAsleep, useClockInfo, useNow } from "./useClockInfo";
 
-const FACES: Record<RenderedFace, (props: FaceProps) => ReactNode> = { minimal: Minimal, bloc: Bloc, ink: Ink, elements: Elements, bagua: Bagua, luopan: LuoPan, mandala: Mandala, zodiac: Zodiac };
+const FACES: Record<RenderedFace, (props: FaceProps) => ReactNode> = { minimal: Minimal, bloc: Bloc, ink: Ink, elements: Elements, bagua: Bagua, luopan: LuoPan, mandala: Mandala, zodiac: Zodiac, dharma: Dharma };
+const WHEELS: Partial<Record<RenderedFace, () => ReactNode>> = { dharma: DharmaRim };
 /** Mặt thoáng chỉ giữ 12 vạch giờ. */
-const QUIET: RenderedFace[] = ["minimal", "ink"];
+const QUIET: RenderedFace[] = ["minimal", "ink", "dharma"];
 const DEFAULTS: ClockSettings = { face: "theme", secondHand: true, bagua: "early", showInfo: false };
 
 export function App() {
@@ -45,7 +47,7 @@ export function App() {
         const style = clockVariables(faceTokens(face, info?.hour.element ?? "earth", clock.face === "theme"));
         return (
           <div className="clock-root group relative flex shrink-0 flex-col gap-2" style={style} data-face={face}>
-            <Dial face={FACES[face]} quiet={QUIET.includes(face)} digits={digitStyle(face)} hasSecond={clock.secondHand} hourMs={hourPeriod(face)} asleep={asleep} drag={drag} info={info} now={now} bagua={clock.bagua} />
+            <Dial face={FACES[face]} wheel={WHEELS[face]} quiet={QUIET.includes(face)} digits={digitStyle(face)} hasSecond={clock.secondHand} hourMs={hourPeriod(face)} asleep={asleep} drag={drag} info={info} now={now} bagua={clock.bagua} />
             {/* Góc ngoài mặt tròn; chỉ hiện khi rê chuột, dùng bàn phím hoặc đang mở. */}
             <button
               ref={gear}

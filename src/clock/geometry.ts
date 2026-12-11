@@ -90,3 +90,11 @@ export function pointedSector(now: Date): number {
 export function branchTurn(now: Date): number {
   return 0 - (now.getHours() + now.getMinutes() / 60) * 15;
 }
+
+/**
+ * Góc vành Pháp luân: mỗi giây một nấc 3°, hết một vòng sau 120 giây. Đặt theo nấc
+ * thay vì hoạt ảnh liên tục vì app vẽ bằng CPU (ADR 0004).
+ */
+export function wheelAngle(now: Date, moving: boolean): number {
+  return moving ? (Math.floor(now.getTime() / 1000) % 120) * 3 : 0;
+}

@@ -21,8 +21,8 @@ pub const SKINS: [&str; 7] = [
 
 pub const WIDGET_KEYS: [&str; 4] = ["calendar", "tearoff", "reminder", "clock"];
 /// Mặt đồng hồ và cách xếp Bát Quái chọn được, cái đầu là mặc định.
-pub const FACES: [&str; 7] = [
-    "theme", "ink", "elements", "bagua", "luopan", "mandala", "zodiac",
+pub const FACES: [&str; 8] = [
+    "theme", "ink", "elements", "bagua", "luopan", "mandala", "zodiac", "dharma",
 ];
 pub const BAGUA_ORDERS: [&str; 2] = ["early", "later"];
 
@@ -671,6 +671,8 @@ mod tests {
         assert!(!c.clock.second_hand);
         let mandala = parse(r#"{"clock":{"face":"mandala"}}"#).unwrap();
         assert_eq!(mandala.clock.face, "mandala");
+        let dharma = parse(r#"{"clock":{"face":"dharma"}}"#).unwrap();
+        assert_eq!(dharma.clock.face, "dharma");
         let zodiac = parse(r#"{"clock":{"face":"zodiac"}}"#).unwrap();
         assert_eq!(zodiac.clock.face, "zodiac");
 

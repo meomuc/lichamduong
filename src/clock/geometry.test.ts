@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BAGUA_RINGS, branchTurn, HAND_PERIODS, handAngles, handPhases, SECOND_EASING, hourPeriod, moonPath, point, pointedSector, refreshDelay, timeText, trigramLines } from "./geometry";
+import { BAGUA_RINGS, branchTurn, HAND_PERIODS, handAngles, handPhases, SECOND_EASING, hourPeriod, moonPath, point, pointedSector, refreshDelay, timeText, trigramLines, wheelAngle } from "./geometry";
 
 const noon = new Date(2026, 11, 11, 12, 0, 0, 0);
 
@@ -82,5 +82,17 @@ describe("clock geometry", () => {
     // Chi thứ i vẽ ở góc i×30°; lúc 10h, Tỵ (150°) phải về đỉnh.
     expect(150 + branchTurn(new Date(2026, 0, 1, 10, 0))).toBe(0);
     expect(branchTurn(new Date(2026, 0, 1, 12, 30))).toBe(-187.5);
+  });
+});
+
+describe("the dharma wheel", () => {
+  it("advances three degrees each second, a turn in two minutes", () => {
+    const at = (second: number) => wheelAngle(new Date(2026, 11, 11, 9, 0, second, 400), true);
+    expect(at(1) - at(0)).toBe(3);
+    expect(wheelAngle(new Date(2026, 11, 11, 9, 2, 0), true)).toBe(at(0));
+  });
+
+  it("rests when it should not move", () => {
+    expect(wheelAngle(new Date(2026, 11, 11, 9, 0, 37), false)).toBe(0);
   });
 });

@@ -4,7 +4,7 @@ import type { Element } from "../shared/types";
 import { clockVariables, digitStyle, faceTokens, resolveFace } from "./tokens";
 
 /** Mặt có bảng màu riêng; mặt tối giản lấy màu theme. */
-const FACES = ["ink", "elements", "bagua", "luopan", "mandala", "zodiac"] as const;
+const FACES = ["ink", "elements", "bagua", "luopan", "mandala", "zodiac", "dharma"] as const;
 const PAINTED = ["bloc", ...FACES] as const;
 const ELEMENTS: Element[] = ["wood", "fire", "earth", "metal", "water"];
 
@@ -22,7 +22,7 @@ describe("clock face tokens", () => {
   });
 
   it("draws the theme's own face unless one is picked by hand", () => {
-    expect(["modern", "bloc", "inkwash", "taoist", "vajrayana", "yinyang"].map((skin) => resolveFace("theme", skin))).toEqual(["minimal", "bloc", "ink", "bagua", "mandala", "zodiac"]);
+    expect(["modern", "bloc", "inkwash", "taoist", "vajrayana", "yinyang", "zen"].map((skin) => resolveFace("theme", skin))).toEqual(["minimal", "bloc", "ink", "bagua", "mandala", "zodiac", "dharma"]);
     expect(resolveFace("luopan", "bloc")).toBe("luopan");
     expect(resolveFace("theme", "lạ")).toBe("minimal");
   });
