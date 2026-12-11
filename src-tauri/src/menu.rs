@@ -149,13 +149,13 @@ pub fn theme_menu(app: &AppHandle, current: &str) -> tauri::Result<Submenu<Wry>>
     Ok(theme)
 }
 
-/// Hiện widget lịch hẹn và đưa lên trước.
+/// Hiện widget Nhắc nhở và đưa lên trước.
 fn open_agenda(app: &AppHandle) {
     behavior::change_widget(app, "reminder", json!({ "visible": true }));
     if let Some(window) = behavior::window(app, "reminder") {
         let shown = window.unminimize().and_then(|()| window.set_focus());
         if let Err(e) = shown {
-            eprintln!("không mở được widget lịch hẹn: {e}");
+            eprintln!("không mở được widget Nhắc nhở: {e}");
         }
     }
 }

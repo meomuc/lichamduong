@@ -82,7 +82,7 @@ pub struct ReminderInput {
     pub warnings: Vec<u32>,
 }
 
-/// 5 phút không còn trong danh sách chọn nhưng lịch hẹn cũ vẫn giữ được.
+/// 5 phút không còn trong danh sách chọn nhưng nhắc nhở cũ vẫn giữ được.
 const WARNING_MINUTES: [u32; 7] = [0, 5, 10, 30, 60, 1440, 2880];
 /// Lần xảy ra xa nhất cần xét: mức báo lớn nhất, tính bằng ngày.
 pub const WARNING_DAYS_AHEAD: u64 = 2;
@@ -272,7 +272,7 @@ impl ReminderStore {
             return Err(reason.clone());
         }
         let bytes = serde_json::to_vec_pretty(&items).map_err(|e| e.to_string())?;
-        write_atomic(&self.path, &bytes).map_err(|e| format!("Không lưu được lịch hẹn: {e}"))?;
+        write_atomic(&self.path, &bytes).map_err(|e| format!("Không lưu được nhắc nhở: {e}"))?;
         self.items = items;
         Ok(())
     }
@@ -286,7 +286,7 @@ impl ReminderStore {
             .items
             .iter()
             .position(|r| r.id == id)
-            .ok_or("Không tìm thấy lịch hẹn")?;
+            .ok_or("Không tìm thấy nhắc nhở")?;
         let updated = change(self.items[index].clone());
         let mut items = self.items.clone();
         items[index] = updated.clone();
@@ -306,7 +306,7 @@ impl ReminderStore {
     pub fn add(&mut self, input: ReminderInput, now: NaiveDateTime) -> Result<Reminder, String> {
         let valid = validate(input)?;
         if self.items.len() >= MAX_REMINDERS {
-            return Err(format!("Đã đạt tối đa {MAX_REMINDERS} lịch hẹn"));
+            return Err(format!("Đã đạt tối đa {MAX_REMINDERS} nhắc nhở"));
         }
         let reminder = Reminder {
             id: new_id(now),
@@ -359,7 +359,7 @@ impl ReminderStore {
     pub fn delete(&mut self, id: &str) -> Result<(), String> {
         let items: Vec<Reminder> = self.items.iter().filter(|r| r.id != id).cloned().collect();
         if items.len() == self.items.len() {
-            return Err("Không tìm thấy lịch hẹn".into());
+            return Err("Không tìm thấy nhắc nhở".into());
         }
         self.commit(items)
     }

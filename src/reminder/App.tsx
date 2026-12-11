@@ -97,7 +97,7 @@ function ReminderRow({ item, today, onEdit, onError }: ItemProps) {
         {item.note && <p className="m-0 text-meta break-words whitespace-pre-wrap text-muted">{item.note}</p>}
         {isConfirming && (
           <div className="mt-1 flex items-center gap-2">
-            <span className="text-meta text-red">{item.repeat === "none" ? "Xóa lịch hẹn này?" : "Xóa cả chuỗi lặp?"}</span>
+            <span className="text-meta text-red">{item.repeat === "none" ? "Xóa nhắc nhở này?" : "Xóa cả chuỗi lặp?"}</span>
             <button type="button" className="btn btn-sm border-red text-red" aria-label="Xóa" title="Xóa" onClick={() => call("delete_reminder", { id: item.id })}>
               <Trash2 size={14} aria-hidden />
             </button>
@@ -175,7 +175,7 @@ export function App() {
 
   const change = (patch: Partial<Draft>) => setDraft((old) => ({ ...old, ...patch }));
 
-  // "Thêm lịch hẹn…" từ menu khay.
+  // "Thêm nhắc nhở…" từ menu khay.
   const titleInput = useRef<HTMLInputElement>(null);
   useTauriEvent("new-appointment", () => {
     setDraft(emptyDraft);
@@ -209,11 +209,11 @@ export function App() {
   const showNote = draft.editing !== null || draft.title !== "" || draft.note !== "";
 
   return (
-    <WidgetFrame title="Lịch hẹn">
+    <WidgetFrame title="Nhắc nhở">
       {info && (
         <p className="m-0 shrink-0 px-3 pt-2 text-meta text-muted">
           {draft.editing ? (
-            `Đang sửa lịch ngày ${formatDate(draft.editing.occurs)}`
+            `Đang sửa nhắc nhở ngày ${formatDate(draft.editing.occurs)}`
           ) : (
             <>
               Thêm cho <b className="text-ink">{weekdayName(info.date)}, {formatDate(info.date)}</b> · âm {info.lunar.day}/{info.lunar.month}
@@ -224,7 +224,7 @@ export function App() {
       )}
 
       <form className="ruled flex shrink-0 flex-col gap-2 border-b border-line px-3 pt-1 pb-3" onSubmit={submit} noValidate>
-        <input ref={titleInput} className="field" aria-label="Tiêu đề sự kiện" placeholder="Thêm lịch hẹn…" maxLength={120} value={draft.title} onChange={(e) => change({ title: e.target.value })} />
+        <input ref={titleInput} className="field" aria-label="Tiêu đề sự kiện" placeholder="Thêm nhắc nhở…" maxLength={120} value={draft.title} onChange={(e) => change({ title: e.target.value })} />
         <div className="flex gap-2">
           <input
             className="field w-16 shrink-0 tabular-nums"
@@ -246,7 +246,7 @@ export function App() {
             type="submit"
             className={`btn add-${marks.add} w-10 shrink-0 px-0`}
             aria-label={draft.editing ? "Lưu" : "Thêm"}
-            title={draft.editing ? "Lưu thay đổi" : "Thêm lịch hẹn"}
+            title={draft.editing ? "Lưu thay đổi" : "Thêm nhắc nhở"}
             disabled={!date || isSaving}
           >
             {draft.editing ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
@@ -271,8 +271,8 @@ export function App() {
           !error && <div className="skeleton mt-2 h-12" aria-label="Đang tải danh sách" />
         ) : (
           <>
-            <Section title="Hôm nay" items={agenda.today} empty="Hôm nay không có lịch hẹn." onEdit={(item) => setDraft(draftFor(item))} onError={setFormError} />
-            <Section title="Sắp tới" items={agenda.upcoming} today={today} empty="Chưa có lịch hẹn sắp tới." onEdit={(item) => setDraft(draftFor(item))} onError={setFormError} />
+            <Section title="Hôm nay" items={agenda.today} empty="Hôm nay không có nhắc nhở." onEdit={(item) => setDraft(draftFor(item))} onError={setFormError} />
+            <Section title="Sắp tới" items={agenda.upcoming} today={today} empty="Chưa có nhắc nhở sắp tới." onEdit={(item) => setDraft(draftFor(item))} onError={setFormError} />
           </>
         )}
       </div>

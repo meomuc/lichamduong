@@ -1,4 +1,4 @@
-//! Cửa sổ báo lịch hẹn: phủ mọi màn hình cho tới khi người dùng tắt hoặc hoãn.
+//! Cửa sổ báo nhắc nhở: phủ mọi màn hình cho tới khi người dùng tắt hoặc hoãn.
 //!
 //! Lối thoát an toàn: giao diện không báo sẵn sàng sau `READY_LIMIT` thì đóng và
 //! chuyển sang thông báo Windows; cửa sổ báo tự lùi xuống dưới Task Manager.
@@ -266,7 +266,7 @@ fn build_windows(app: &AppHandle, generation: u64) -> tauri::Result<Vec<WebviewW
             let url = format!("alarm.html?primary={}", u8::from(index == 0));
             let label = format!("{PREFIX}{generation}-{index}");
             let window = WebviewWindowBuilder::new(app, label, WebviewUrl::App(url.into()))
-                .title("Lịch hẹn · Lịch Âm Dương")
+                .title("Nhắc nhở · Lịch Âm Dương")
                 .decorations(false)
                 .transparent(true)
                 .shadow(false)

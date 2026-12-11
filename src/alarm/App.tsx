@@ -49,7 +49,7 @@ function Several({ items, locked }: { items: AlarmItem[]; locked: boolean }) {
   return (
     <>
       <h1 id="alarm-title" className="m-0 font-serif text-day font-bold">
-        {items.length} lịch hẹn
+        {items.length} nhắc nhở
       </h1>
       <ul className="m-0 mt-2 max-h-[50vh] list-none overflow-y-auto p-0">
         {items.map((item) => (
@@ -101,11 +101,11 @@ export function App() {
     <div className="flex h-full items-center justify-center bg-[rgb(8_12_24/0.72)] p-4" onContextMenu={(e) => e.preventDefault()}>
       <div role="alertdialog" aria-modal="true" aria-labelledby="alarm-title" className="alarm-card w-full max-w-md rounded-lg bg-paper p-6 shadow-widget">
         <p className="m-0 mb-2 flex items-center justify-center gap-2 font-semibold text-muted">
-          <BellRing size={16} aria-hidden /> {items.every((item) => item.lead) ? "Sắp đến hẹn" : "Đến giờ hẹn"}
+          <BellRing size={16} aria-hidden /> {items.every((item) => item.lead) ? "Sắp đến giờ" : "Đến giờ nhắc"}
         </p>
         {!isPrimary ? (
           <p id="alarm-title" className="m-0 text-center">
-            Chi tiết lịch hẹn ở màn hình chính.
+            Chi tiết nhắc nhở ở màn hình chính.
           </p>
         ) : items.length === 1 ? (
           <Single item={items[0]} />

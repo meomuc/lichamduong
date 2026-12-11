@@ -6,7 +6,7 @@ Widget lịch âm dương trên màn hình nền Windows. Miễn phí. Tác gi�
 
 - **Lịch tổng quan**: tháng, tuần, năm; ngày âm, ngày lễ, tiết khí, ngày tốt và ngày nên tránh.
 - **Tờ lịch**: can chi, giờ hoàng đạo, việc nên làm và nên tránh, xem ngày theo tuổi.
-- **Lịch hẹn**: lặp theo dương lịch hoặc âm lịch; báo đúng giờ, trước 10 phút, 30 phút, 1 giờ, 1 ngày, 2 ngày.
+- **Nhắc nhở**: lặp theo dương lịch hoặc âm lịch; báo đúng giờ, trước 10 phút, 30 phút, 1 giờ, 1 ngày, 2 ngày.
 - **Đồng hồ**: kim trôi mượt, nhiều mặt phong thủy, canh giờ, quẻ dịch, pha trăng.
 - **6 theme**: Mặc định, Lịch Bloc Hoài Niệm, Thủy Mặc Trung Hoa, Đạo Giáo Trung Hoa, Mật Tông Tây Tạng, Âm Dương Bát Quái. Mỗi theme có ít nhất hai chế độ màu và màu nhấn riêng.
 
@@ -19,7 +19,7 @@ Cần Windows 10 hoặc 11 bản 64-bit (đã kiểm trên Windows 11).
 
 ## Dùng nhanh
 
-- **Icon trăng khuyết ở khay hệ thống** (cạnh đồng hồ Windows, đôi khi nằm trong mũi tên `^`): bấm trái để hiện các widget, bấm phải để bật/tắt widget, đổi theme, thêm lịch hẹn, mở Cài đặt, thoát.
+- **Icon trăng khuyết ở khay hệ thống** (cạnh đồng hồ Windows, đôi khi nằm trong mũi tên `^`): bấm trái để hiện các widget, bấm phải để bật/tắt widget, đổi theme, thêm nhắc nhở, mở Cài đặt, thoát.
 - **Bấm phải vào widget** để đổi theme, khóa vị trí hoặc ẩn.
 - **Bấm xuyên qua widget**: bật ở menu khay; giữ **Alt** để thao tác tạm với widget.
 - Muốn mở cùng Windows: bật "Khởi động cùng Windows" ở menu khay.
@@ -27,7 +27,7 @@ Cần Windows 10 hoặc 11 bản 64-bit (đã kiểm trên Windows 11).
 ## Lưu ý
 
 - Nội dung ngày tốt xấu lấy từ [xemngay.com](https://xemngay.com), cần mạng, chỉ để tham khảo. Âm lịch tính ngay trên máy theo thuật toán của Hồ Ngọc Đức.
-- Lịch hẹn chỉ báo khi ứng dụng đang chạy.
+- Nhắc nhở chỉ báo khi ứng dụng đang chạy.
 
 ## Ủng hộ
 

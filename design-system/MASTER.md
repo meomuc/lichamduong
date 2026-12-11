@@ -34,7 +34,7 @@ Widget nhỏ đặt trên desktop, người dùng liếc nhanh: súc tích, yên
 
 - Dấu ngày tốt màu `gold` ở góc trên phải: đặc là ngày rất đẹp, rỗng là ngày tốt; luôn kèm chú giải một dòng và tên hạng trong nhãn.
 - Ngày xấu: dấu màu `red` ở góc trên trái, chỉ cho ngày trong tháng đang xem; kèm chú giải và tên trong nhãn.
-- Có lịch hẹn: dấu ở góc dưới phải ô ngày (giữa đáy ô dành cho dấu hôm nay).
+- Có nhắc nhở: dấu ở góc dưới phải ô ngày (giữa đáy ô dành cho dấu hôm nay).
 
 ## Bộ ký hiệu theo theme
 
@@ -46,16 +46,16 @@ Theme khai tên hình trong `ThemeDefinition.marks`; hình vẽ ở `src/shared/
 | Hôm nay | vòng đứt | gạch chân đỏ đôi | chấm son | bát giác đứt | chuỗi hạt | bốn góc vuông |
 | Ngày tốt | sao | hoa 4 cánh | hoa mai 5 cánh | hình thoi | bảo châu | hào dương |
 | Ngày xấu | ✕ | gạch chéo bút | nét mực | hào âm | chùy phurba | hai tam giác đối đỉnh |
-| Lịch hẹn | chấm | cờ | giọt mực | hạt vàng | Tam Bảo (ba chấm) | Thái Cực nhỏ |
+| Nhắc nhở | chấm | cờ | giọt mực | hạt vàng | Tam Bảo (ba chấm) | Thái Cực nhỏ |
 | Ô tích | vuông bo | ô in, tích bút đỏ | khoanh mực hở | hình thoi vàng | vòng kép vàng | tròn nửa đen nửa trắng |
 | Nút thêm | viền `accent` | con dấu đỏ đặc | ấn son viền trong | viền đôi vàng | tròn boóc đô viền vàng | tròn viền trong |
 | Dấu mục / thu gọn | mũi tên | thẻ đánh dấu đỏ | ấn son nhỏ | quẻ ba hào | chày kim cương | Thái Cực nhỏ |
 
-Ngoại lệ: chế độ Năm dùng chung một kiểu (vòng tròn hôm nay, gạch chân ngày có hẹn) cho mọi theme, vì ô ngày rộng khoảng 14px không đủ chỗ cho nét riêng.
+Ngoại lệ: chế độ Năm dùng chung một kiểu (vòng tròn hôm nay, gạch chân ngày có nhắc nhở) cho mọi theme, vì ô ngày rộng khoảng 14px không đủ chỗ cho nét riêng.
 
 - "Nên làm / Nên tránh" dùng dấu ngày tốt và ngày xấu của theme.
 - Tiêu đề đầu widget, tab chế độ xem và tiêu đề mục: phông serif của theme, đậm.
-- Tên widget thống nhất: "Lịch tổng quan", "Tờ lịch", "Lịch hẹn", "Đồng hồ".
+- Tên widget thống nhất: "Lịch tổng quan", "Tờ lịch", "Nhắc nhở", "Đồng hồ".
 
 ## Xem ngày theo tuổi
 

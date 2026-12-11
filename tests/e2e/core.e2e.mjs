@@ -80,7 +80,7 @@ async function reminders(w) {
   check("danh sách ghi các mức đã chọn", await waitText(reminder, "đúng giờ, 30 phút, 1 ngày"));
   await sleep(600);
   const s = await state(w);
-  check("dấu lịch hẹn hiện trên lịch", s.calendar?.includes("có lịch hẹn"), s.calendar);
+  check("dấu nhắc nhở hiện trên lịch", s.calendar?.includes("có nhắc nhở"), s.calendar);
   await click(reminder, `button[aria-label="Sửa: ${title}"]`);
   await sleep(200);
   const checked = await reminder.evaluate(`[...document.querySelectorAll('form fieldset label')].filter(l => l.querySelector('input[type="checkbox"]:checked')).map(l => l.textContent).join("|")`);
@@ -298,7 +298,7 @@ async function sizes(clock) {
   await clock.evaluate(`document.documentElement.style.background = ''`);
 }
 
-/** Lịch hẹn và Tờ lịch ở bốn theme, chữ 130%. */
+/** Nhắc nhở và Tờ lịch ở bốn theme, chữ 130%. */
 async function themedSections({ reminder, tearoff }, now) {
   const marks = { modern: ["square", "chevron"], bloc: ["tick", "tab"], inkwash: ["brush", "seal"], taoist: ["diamond", "trigram"] };
   const title = `Giỗ ông nội ${Date.now()}`;

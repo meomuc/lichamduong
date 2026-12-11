@@ -11,7 +11,7 @@ import type { Patch } from "./latest";
 export const WIDGET_NAMES: { value: WidgetKey; label: string }[] = [
   { value: "calendar", label: "Lịch tổng quan" },
   { value: "tearoff", label: "Tờ lịch" },
-  { value: "reminder", label: "Lịch hẹn" },
+  { value: "reminder", label: "Nhắc nhở" },
   { value: "clock", label: "Đồng hồ" },
 ];
 
@@ -69,9 +69,9 @@ export function GeneralPanel({ view, change, onAutostart, onOpenFile, onReload }
       <Group title="Xem ngày theo tuổi">
         <BirthDateRow value={general.birthDate} onChange={(birthDate) => change({ general: { birthDate } })} />
       </Group>
-      <Group title="Lịch hẹn">
+      <Group title="Nhắc nhở">
         <Toggle
-          label="Bắt buộc tắt khi đến hẹn"
+          label="Bắt buộc tắt khi đến giờ nhắc"
           hint={general.blockingAlarm ? "Phủ mọi màn hình cho tới khi bấm Tắt hoặc Nhắc lại." : "Chỉ hiện thông báo Windows rồi tự ẩn."}
           checked={general.blockingAlarm}
           onChange={(blockingAlarm) => change({ general: { blockingAlarm } })}

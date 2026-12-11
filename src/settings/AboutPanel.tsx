@@ -49,7 +49,7 @@ export function AboutPanel({ coffee, onCoffee }: AboutProps) {
         </Row>
         <Row
           label="Thông tin của bạn"
-          hint="Lịch hẹn và cài đặt lưu trên máy này. Chỉ khi dùng “Xem ngày theo tuổi”, ngày sinh bạn nhập được gửi tới xemngay.com để lọc ngày."
+          hint="Nhắc nhở và cài đặt lưu trên máy này. Chỉ khi dùng “Xem ngày theo tuổi”, ngày sinh bạn nhập được gửi tới xemngay.com để lọc ngày."
         >
           <span className="text-muted">Lưu trên máy</span>
         </Row>

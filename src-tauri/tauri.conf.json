@@ -51,7 +51,7 @@
       },
       {
         "label": "widget-reminder",
-        "title": "Lịch hẹn",
+        "title": "Nhắc nhở",
         "url": "reminder.html",
         "x": 840,
         "y": 40,
@@ -102,7 +102,7 @@
     "copyright": "© 2026 Anh Tiên Sinh",
     "category": "Productivity",
     "shortDescription": "Widget lịch âm dương cho Windows",
-    "longDescription": "Lịch âm dương, tờ lịch, lịch hẹn và đồng hồ phong thủy dạng widget trên màn hình nền. Miễn phí.",
+    "longDescription": "Lịch âm dương, tờ lịch, nhắc nhở và đồng hồ phong thủy dạng widget trên màn hình nền. Miễn phí.",
     "licenseFile": "../LICENSE",
     "resources": {
       "../LICENSE": "LICENSE.txt",

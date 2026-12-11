@@ -1,4 +1,4 @@
-//! Khay hệ thống: lịch hẹn, bật/tắt widget, theme, bấm xuyên, mở Cài đặt, thoát.
+//! Khay hệ thống: nhắc nhở, bật/tắt widget, theme, bấm xuyên, mở Cài đặt, thoát.
 
 use crate::commands::{lock, Reminders};
 use crate::config::WIDGET_KEYS;
@@ -14,11 +14,11 @@ use tauri_plugin_autostart::ManagerExt;
 const ID: &str = "main";
 const APP_NAME: &str = "Lịch Âm Dương";
 /// Tên widget trong menu, cùng thứ tự với `WIDGET_KEYS`.
-const NAMES: [&str; WIDGET_KEYS.len()] = ["Lịch tổng quan", "Tờ lịch", "Lịch hẹn", "Đồng hồ"];
+const NAMES: [&str; WIDGET_KEYS.len()] = ["Lịch tổng quan", "Tờ lịch", "Nhắc nhở", "Đồng hồ"];
 const TITLE_CHARS: usize = 40;
 const TODAY_SHOWN: usize = 10;
 
-/// Phần lịch hẹn hiển thị ở khay.
+/// Phần nhắc nhở hiển thị ở khay.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Summary {
     next: Option<String>,
@@ -86,7 +86,7 @@ pub fn summarize(agenda: &Agenda, now: NaiveTime) -> Summary {
 
 fn tooltip(summary: &Summary) -> String {
     match &summary.next {
-        Some(next) => format!("{APP_NAME}\nHẹn kế tiếp: {next}"),
+        Some(next) => format!("{APP_NAME}\nNhắc kế tiếp: {next}"),
         None => APP_NAME.to_string(),
     }
 }
@@ -118,12 +118,12 @@ fn build(app: &AppHandle, model: &Model) -> tauri::Result<Menu<Wry>> {
     let menu = Menu::new(app)?;
 
     let next = match &model.summary.next {
-        Some(next) => format!("Hẹn kế tiếp: {}", menu_text(next)),
-        None => "Chưa có lịch hẹn".to_string(),
+        Some(next) => format!("Nhắc kế tiếp: {}", menu_text(next)),
+        None => "Chưa có nhắc nhở".to_string(),
     };
     menu.append(&item("tray:next", &next, model.summary.next.is_some())?)?;
     let count = model.summary.today_total;
-    let today = Submenu::with_id(app, "today", format!("Hẹn hôm nay ({count})"), count > 0)?;
+    let today = Submenu::with_id(app, "today", format!("Nhắc hôm nay ({count})"), count > 0)?;
     for (index, text) in model.summary.today.iter().enumerate() {
         today.append(&item(
             &format!("tray:today:{index}"),
@@ -132,7 +132,7 @@ fn build(app: &AppHandle, model: &Model) -> tauri::Result<Menu<Wry>> {
         )?)?;
     }
     menu.append(&today)?;
-    menu.append(&item("tray:new", "Thêm lịch hẹn…", true)?)?;
+    menu.append(&item("tray:new", "Thêm nhắc nhở…", true)?)?;
 
     menu.append(&separator()?)?;
     for ((key, name), visible) in WIDGET_KEYS.iter().zip(NAMES).zip(model.visible) {

@@ -215,7 +215,7 @@ details[open] > summary .fold-seal {
   box-shadow: inset 0 0 0 3px var(--color-paper);
 }
 
-/* Nút thêm lịch hẹn theo theme. */
+/* Nút thêm nhắc nhở theo theme. */
 .add-outline {
   border-color: var(--color-accent);
   color: var(--color-accent);

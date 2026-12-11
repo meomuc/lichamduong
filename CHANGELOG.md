@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Changed
+- Widget "Lịch hẹn" đổi tên thành "Nhắc nhở".
 - Lịch tổng quan, Nhắc nhở và Đồng hồ thu nhỏ được bằng Tờ lịch, xếp thành một cột thẳng hàng.
 
 ## [1.1.0] - 2026-12-11

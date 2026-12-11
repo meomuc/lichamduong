@@ -61,9 +61,9 @@ export type MarkSet = {
   good: "star" | "flower" | "plum" | "diamond" | "norbu" | "yang";
   bad: "cross" | "slash" | "stroke" | "yao" | "dagger" | "opposed";
   reminder: "dot" | "flag" | "drop" | "bead" | "triad" | "taiji";
-  /** Ô tích hoàn thành lịch hẹn. */
+  /** Ô tích hoàn thành nhắc nhở. */
   check: "square" | "tick" | "brush" | "diamond" | "lotus" | "halves";
-  /** Nút thêm lịch hẹn. */
+  /** Nút thêm nhắc nhở. */
   add: "outline" | "stamp" | "seal" | "double" | "jewel" | "disc";
   /** Dấu trước tiêu đề mục, kiêm dấu thu gọn. */
   section: "chevron" | "tab" | "seal" | "trigram" | "vajra" | "taiji";

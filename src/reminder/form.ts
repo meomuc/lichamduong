@@ -23,7 +23,7 @@ const WARNINGS = [
   { value: 2880, label: "2 ngày" },
 ];
 
-/** 5 phút là mức cũ: chỉ hiện ở lịch hẹn đang dùng nó. */
+/** 5 phút là mức cũ: chỉ hiện ở nhắc nhở đang dùng nó. */
 export function warningChoices(selected: number[]) {
   return WARNINGS.filter((w) => w.value !== 5 || selected.includes(5));
 }
