@@ -1,5 +1,5 @@
 import { CopyCheck, FileText, RotateCw } from "lucide-react";
-import type { Config, ConfigView, Layer, WidgetConfig, WidgetKey } from "../shared/types";
+import type { Config, ConfigView, Layer, ObservanceGroup, Shown, WidgetConfig, WidgetKey } from "../shared/types";
 import { tokens, type Theme } from "../shared/theme";
 import { getTheme } from "../shared/themes";
 import { BirthDateRow } from "./BirthDateRow";
@@ -49,6 +49,13 @@ const TEXT_COLORS = [
   { value: "#78350f", label: "Nâu" },
 ];
 
+const OBSERVANCE_TOGGLES: { group: ObservanceGroup; place: keyof Shown; label: string; hint?: string }[] = [
+  { group: "traditional", place: "sheet", label: "Ngày truyền thống trên Tờ lịch", hint: "Lễ theo âm lịch: Tết, Rằm, Giỗ Tổ…" },
+  { group: "traditional", place: "list", label: "Ngày truyền thống trong Nhắc nhở", hint: "Thành một tab riêng, không đổ chuông." },
+  { group: "modern", place: "sheet", label: "Ngày kỷ niệm trên Tờ lịch", hint: "Ngày theo dương lịch: Quốc khánh, Nhà giáo…" },
+  { group: "modern", place: "list", label: "Ngày kỷ niệm trong Nhắc nhở", hint: "Thành một tab riêng, không đổ chuông." },
+];
+
 type Change = (patch: Patch) => void;
 
 type GeneralProps = {
@@ -68,6 +75,11 @@ export function GeneralPanel({ view, change, onAutostart, onOpenFile, onReload }
       </Group>
       <Group title="Xem ngày theo tuổi">
         <BirthDateRow value={general.birthDate} onChange={(birthDate) => change({ general: { birthDate } })} />
+      </Group>
+      <Group title="Ngày lễ và kỷ niệm">
+        {OBSERVANCE_TOGGLES.map(({ group, place, label, hint }) => (
+          <Toggle key={`${group}-${place}`} label={label} hint={hint} checked={general.observances[group][place]} onChange={(on) => change({ general: { observances: { [group]: { [place]: on } } } })} />
+        ))}
       </Group>
       <Group title="Nhắc nhở">
         <Toggle

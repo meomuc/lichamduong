@@ -23,7 +23,7 @@ export type WidgetConfig = {
 };
 
 export type Config = {
-  general: { snap: boolean; snapDistance: number; blockingAlarm: boolean; birthDate: string | null };
+  general: { snap: boolean; snapDistance: number; blockingAlarm: boolean; birthDate: string | null; observances: Record<ObservanceGroup, Shown> };
   appearance: { theme: Theme; accent: string; skin: SkinId; looks: Partial<Record<SkinId, { theme: Theme; accent: string }>> };
   widgets: Record<WidgetKey, WidgetConfig>;
   clock: ClockSettings;
@@ -45,7 +45,14 @@ export type DayInfo = {
   startsSolarTerm: boolean;
   luckyHours: string[];
   holiday: string | null;
+  /** Ngày lễ và kỷ niệm của ngày này, ngày nghỉ đứng trước. */
+  observances: Observance[];
 };
+
+export type ObservanceGroup = "traditional" | "modern";
+export type Observance = { id: string; group: ObservanceGroup; name: string; short: string; description: string; dayOff: boolean };
+/** Hiện một nhóm ngày lễ ở đâu. */
+export type Shown = { sheet: boolean; list: boolean };
 
 export type Selection = { revision: number; today: string; info: DayInfo };
 

@@ -66,6 +66,22 @@ pub struct General {
     pub blocking_alarm: bool,
     /// `YYYY-MM-DD`, dùng cho "Xem ngày theo tuổi"; `None` là chưa nhập.
     pub birth_date: Option<String>,
+    pub observances: Observances,
+}
+
+/// Hiện một nhóm ngày lễ ở đâu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Shown {
+    /// Trên Tờ lịch.
+    pub sheet: bool,
+    /// Thành một tab trong Nhắc nhở.
+    pub list: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Observances {
+    pub traditional: Shown,
+    pub modern: Shown,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -263,6 +279,16 @@ impl Default for Config {
                 snap_distance: 12,
                 blocking_alarm: true,
                 birth_date: None,
+                observances: Observances {
+                    traditional: Shown {
+                        sheet: true,
+                        list: true,
+                    },
+                    modern: Shown {
+                        sheet: true,
+                        list: true,
+                    },
+                },
             },
             appearance: Appearance {
                 theme: Theme::Light,
@@ -709,6 +735,22 @@ mod tests {
             assert_eq!(birth(bad), None, "{bad}");
         }
         assert_eq!(Config::default().general.birth_date, None);
+    }
+
+    #[test]
+    fn observance_switches_default_on_and_change_one_at_a_time() {
+        // File của bản cũ không có mục này.
+        let old = parse(r#"{ "general": { "snap": false } }"#).unwrap();
+        let all = Shown {
+            sheet: true,
+            list: true,
+        };
+        assert_eq!(old.general.observances.traditional, all);
+        assert_eq!(old.general.observances.modern, all);
+        let patch =
+            serde_json::json!({ "general": { "observances": { "modern": { "list": false } } } });
+        let new = apply_patch(&old, patch).unwrap().general.observances;
+        assert!(!new.modern.list && new.modern.sheet && new.traditional.list);
     }
 
     #[test]

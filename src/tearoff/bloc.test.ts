@@ -14,6 +14,7 @@ const sample: DayInfo = {
   startsSolarTerm: false,
   luckyHours: [],
   holiday: null,
+  observances: [],
 };
 
 describe("old calendar block", () => {
