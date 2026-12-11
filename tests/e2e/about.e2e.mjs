@@ -45,6 +45,13 @@ export default async function ({ calendar }) {
   seen = await look();
   check("Giới thiệu: không tràn ngang ở 640px", seen.over <= 0, String(seen.over));
   await settings.shot("about-small.png");
+  for (const [slug, label] of [["general", "Chung"], ["widget", "Từng widget"], ["appearance", "Giao diện"]]) {
+    await settings.evaluate(`[...document.querySelectorAll('nav button')].find(b => b.textContent.trim() === ${JSON.stringify(label)}).click()`);
+    await sleep(400);
+    seen = await look();
+    check(`Cài đặt, tab ${label}: không tràn ngang ở 640px`, seen.title === label && seen.over <= 0, String(seen.over));
+    await settings.shot(`settings-${slug}-small.png`);
+  }
   await settings.send("Emulation.clearDeviceMetricsOverride");
 
   await calendar.invoke("update_config", { patch: { appearance: { theme: "light" } } });

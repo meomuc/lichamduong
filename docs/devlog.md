@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 10:55] - Task: Hồ sơ phát hành 1.0.0, ticket 8 (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: gốc repo, `src-tauri`, `scripts`, `tests/e2e`
+  - File tạo/sửa: `README.md`, `LICENSE`, `PRIVACY.md` — tài liệu cho người tải; `scripts/third-party-notices.mjs` — sinh `THIRD-PARTY-NOTICES.txt` (chạy `npm run notices` khi đổi thư viện); `tauri.conf.json` — tác giả, bản quyền, bộ cài tiếng Việt, kèm ba file trên; `Cargo.toml`, `package.json` — 1.0.0; `about.e2e.mjs` — chụp mọi tab Cài đặt ở 640px
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** miễn phí, mã đóng; `LICENSE` là UTF-8 không BOM (Tauri tự thêm cho NSIS); giữ `productName` và `identifier` để bản mới đè lên bản đã cài.
+* **3. Kiểm chứng:** `npm run check` (vitest 126, cargo 126 passed, 3 ignored); `npm run e2e` 0 FAIL, 0 lỗi console; `cargo audit` không có lỗ hổng, 5 cảnh báo crate không còn bảo trì; `npm audit --omit=dev` 0; xem cửa sổ báo hẹn (dữ liệu giả, 2 theme) và các tab Cài đặt.
+* **4. Rủi ro / cần review:** bộ cài chưa ký số; nội dung xemngay.com và điều kiện dùng thuật toán Hồ Ngọc Đức cần tác giả xác nhận trước khi công bố.
+
 ### [11/12/2026 - 10:49] - Task: Giới thiệu, mời cà phê, menu khay, ticket 7 (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src-tauri/src`, `src/settings`, `src/assets`, `tests/e2e`

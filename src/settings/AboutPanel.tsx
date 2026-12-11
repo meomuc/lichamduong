@@ -44,7 +44,7 @@ export function AboutPanel({ coffee, onCoffee }: AboutProps) {
       </Group>
 
       <Group title="Dữ liệu và quyền riêng tư">
-        <Row label="Nguồn dữ liệu xem ngày" hint="Nội dung ngày tốt xấu lấy từ xemngay.com, chỉ để tham khảo.">
+        <Row label="Nguồn dữ liệu xem ngày" hint="Nội dung ngày tốt xấu lấy từ xemngay.com, chỉ để tham khảo. Âm lịch tính theo thuật toán của Hồ Ngọc Đức.">
           <span className="text-muted">xemngay.com</span>
         </Row>
         <Row

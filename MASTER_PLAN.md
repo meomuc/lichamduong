@@ -28,9 +28,12 @@
 - [ ] Test giao diện tự động trong repo, ký số bộ cài
 
 ## 4. Current Active Focus
-Phase 2: chuẩn bị phát hành 1.0.0 (cấp L), chờ duyệt đặc tả (STOP GATE 1): `.scratch/specs/release-spec.md`; icon: `.scratch/specs/icon-options.html`; sơ đồ: `.scratch/specs/release-architecture.html`. Widget Đồng hồ chờ nghiệm thu.
+Phase 2: bản 1.0.0 đã đóng gói, chờ người dùng nghiệm thu (STOP GATE 2). Trước khi công bố: quét thử mã QR; xác nhận quyền dùng nội dung xemngay.com và thuật toán âm lịch Hồ Ngọc Đức. Đặc tả: `.scratch/specs/release-spec.md`.
 
 ## 5. Progress Log
+* [11/12/2026 - 10:55] | Phase: Expansion | Status: hoàn thành 8 ticket phát hành 1.0.0
+  - Hoàn thành: nhiều mức báo hẹn, đồng hồ và ký hiệu theo theme, icon mới, trang Giới thiệu, menu khay, hồ sơ phát hành và bộ cài.
+  - Tiếp theo: người dùng nghiệm thu; ký số bộ cài nếu công bố rộng.
 * [11/12/2026 - 08:26] | Phase: Expansion | Status: hoàn thành widget Đồng hồ phong thủy
   - Hoàn thành: cửa sổ thứ 4, bộ tính phong thủy, 4 mặt đồng hồ, cài đặt nhanh.
   - Tiếp theo: người dùng nghiệm thu.

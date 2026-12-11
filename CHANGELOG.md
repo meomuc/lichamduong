@@ -1,7 +1,12 @@
 # Changelog
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-12-11
+Bản phát hành đầu tiên.
+
 ### Added
+- Bộ cài tiếng Việt, ghi tác giả, giấy phép sử dụng miễn phí, chính sách quyền riêng tư và thông báo bản quyền của thư viện đi kèm.
 - Bấm chuột phải vào icon khay đổi được theme, bật/tắt bấm xuyên qua widget, mở "Giới thiệu" và "Mời tác giả ly cà phê". Menu chuột phải của đồng hồ cũng đổi được theme.
 - Cài đặt có trang "Giới thiệu": phiên bản, tác giả, mã QR mời tác giả ly cà phê, nguồn dữ liệu và ghi chú quyền riêng tư.
 - Icon mới "Huyết Nguyệt" (trăng khuyết đỏ than hồng) cho ứng dụng, bộ cài và khay hệ thống.
