@@ -36,4 +36,9 @@ describe("Zen tear-off sheet", () => {
     expect(markup).toContain("data-enso");
     expect(markup).toContain(quoteFor(info.date));
   });
+
+  it("draws the knot, the ensō and the lotus watermark in the decorative bronze", () => {
+    expect(markup.match(/text-\(--zen-trim\)/g)).toHaveLength(2);
+    expect(THEMES.zen.overlay.watermark?.ink).toBe("#c5a059");
+  });
 });

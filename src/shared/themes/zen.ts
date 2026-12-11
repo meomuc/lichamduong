@@ -83,7 +83,7 @@ export const zen: ThemeDefinition = {
   shadow: "0 0 0 1px var(--widget-ring), 0 2px 8px rgb(28 25 23 / 0.18)",
   header: "plain",
   marks: { selected: "enso", today: "bud", good: "lotus", bad: "ripple", reminder: "bell", check: "enso", add: "ring", section: "wheel" },
-  overlay: art("#a8945c", 0.06),
+  overlay: art("#c5a059", 0.06),
   rule: { color: "#ded8c9" },
   sheet: "zen",
   glyphs: "zen",

@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { BadShape, DayRing, GoodShape, ReminderShape, RingShape, SectionShape, TodayShape } from "./marks";
+import styles from "./styles.css?raw";
 import { THEMES } from "./themes";
 
 const sets = Object.values(THEMES).map((theme) => theme.marks);
@@ -33,6 +34,10 @@ describe("theme mark sets", () => {
     // Mặc định không thêm gì trước tiêu đề không gập được.
     expect(draw(createElement(SectionShape, { shape: "chevron", isFold: false }))).toBe("");
     expect(draw(createElement(SectionShape, { shape: "seal", isFold: false }))).toContain("<svg");
+  });
+
+  test("an open Zen section fills the hub, because turning an eight-spoke wheel shows nothing", () => {
+    expect(styles).toMatch(/details\[open\] > summary \.fold-wheel circle \+ circle \{[^}]*fill: currentColor/);
   });
 
   test("the best days are filled and the other good days outlined", () => {

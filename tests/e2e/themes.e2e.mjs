@@ -96,6 +96,14 @@ async function zen(widgets, set, scaled) {
     const cut = await tearoff.evaluate(`(() => { const q = document.querySelector('blockquote'); const r = q.getBoundingClientRect(); return [q.scrollWidth - q.clientWidth, Math.ceil(r.right - innerWidth)]; })()`);
     check(`Thiền/${theme} 316: câu trích dẫn không bị cắt`, cut[0] <= 0 && cut[1] < 0, cut.join("/"));
   }
-  await second(before.clock.secondHand);
+  // Chữ lớn nhất trên bề ngang nhỏ nhất.
+  await scaled(130);
+  await sleep(1500);
+  for (const name of names) {
+    const over = await widgets[name].evaluate(`document.querySelector('main').scrollWidth - document.querySelector('main').clientWidth`);
+    check(`Thiền 316, chữ 130%: ${name} không tràn ngang`, over <= 0, String(over));
+  }
+  await scaled(100);
+  await calendar.invoke("update_config", { patch: { clock: { secondHand: before.clock.secondHand }, widgets: { clock: { layer: before.widgets.clock.layer } } } });
   await widths(null);
 }

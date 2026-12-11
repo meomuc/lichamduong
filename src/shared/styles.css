@@ -109,6 +109,17 @@ details[open] > summary .fold {
   rotate: 90deg;
 }
 
+/* Pháp luân tám nan xoay 90° trông y hệt: mở mục thì trục đặc và to ra. */
+details[open] > summary .fold-wheel circle + circle {
+  fill: currentColor;
+  r: 5px;
+}
+
+/* Đồng trang trí của theme Thiền; chữ vàng vẫn dùng sắc đậm hơn để đủ tương phản. */
+[data-skin="zen"] {
+  --zen-trim: light-dark(#c5a059, #d4af37);
+}
+
 details[open] > summary .fold-seal {
   rotate: 45deg;
 }
