@@ -3,7 +3,7 @@
 use crate::config::{SKINS, WIDGET_KEYS};
 use crate::{behavior, commands, settings, tray};
 use serde_json::{json, Map, Value};
-use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::menu::{CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 use tauri_plugin_autostart::ManagerExt;
 
@@ -162,8 +162,12 @@ pub fn popup(window: &WebviewWindow) -> tauri::Result<()> {
     let lock = CheckMenuItem::with_id(app, id("lock"), "Khóa vị trí", true, locked, None::<&str>)?;
     let hide = MenuItem::with_id(app, id("hide"), "Ẩn widget", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
-    let menu = Menu::with_items(app, &[&theme, &lock, &hide, &separator, &settings])?;
-    window.popup_menu(&menu)
+    // Đồng hồ có mặt riêng (đổi ở ngăn cài đặt nhanh), theme chung không tác động tới nó.
+    let mut items: Vec<&dyn IsMenuItem<_>> = vec![&lock, &hide, &separator, &settings];
+    if key != "clock" {
+        items.insert(0, &theme);
+    }
+    window.popup_menu(&Menu::with_items(app, &items)?)
 }
 
 #[cfg(test)]

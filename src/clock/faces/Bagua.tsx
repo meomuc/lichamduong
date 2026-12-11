@@ -46,7 +46,7 @@ export function Bagua({ info, now, bagua }: FaceProps) {
           <text x={CENTER} y={124} fontSize={14} fill="var(--clock-ink)">
             {info.hexagram.name}
           </text>
-          <text x={CENTER} y={249} fontSize={12} fill="var(--clock-muted)">
+          <text x={CENTER} y={141} fontSize={11} fill="var(--clock-muted)">
             {info.hexagram.meaning}
           </text>
         </g>

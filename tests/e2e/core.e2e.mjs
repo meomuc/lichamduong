@@ -175,6 +175,23 @@ async function faces(clock) {
   await show({ face: "ink" });
 }
 
+async function sizes(clock) {
+  const patch = (value) => clock.invoke("update_config", { patch: value });
+  for (const scale of [75, 150, 100]) {
+    await patch({ widgets: { clock: { scale } } });
+    await sleep(900);
+    const fits = await clock.evaluate(`(() => { const s = document.querySelector('section'); const m = document.querySelector('main'); return [s.scrollHeight - s.clientHeight, m.scrollWidth - innerWidth, m.scrollHeight - innerHeight]; })()`);
+    check(`tỷ lệ ${scale}%: đồng hồ không bị cắt`, fits.every((over) => over <= 0), fits.join("/"));
+  }
+  await clock.evaluate(`document.documentElement.style.background = '#101010'`);
+  for (const face of ["bagua", "ink"]) {
+    await patch({ clock: { face } });
+    await sleep(900);
+    await clock.shot(`clock-dark-${face}.png`);
+  }
+  await clock.evaluate(`document.documentElement.style.background = ''`);
+}
+
 export default async function (w) {
   const now = calendarNow();
   await goodDays(w, now);
@@ -183,4 +200,5 @@ export default async function (w) {
   await views(w, now);
   await quickSettings(w.clock);
   await faces(w.clock);
+  await sizes(w.clock);
 }

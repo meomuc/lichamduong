@@ -151,32 +151,32 @@ export function WidgetPanel({ config, selected, onSelect, change }: WidgetProps)
         <Slider label="Kích thước" hint="Phóng to hay thu nhỏ toàn bộ widget." value={widget.scale} min={75} max={150} step={5} unit="%" onChange={(scale) => set({ scale })} />
       </Group>
       {!isClock && (
-      <>
-      <Group title="Chiều cao">
-        <Toggle
-          label="Chiều cao theo nội dung"
-          hint={widget.autoHeight ? "Chỉ kéo được bề ngang; nội dung dài quá màn hình thì cuộn." : "Kéo mép widget để đổi cả cao lẫn rộng."}
-          checked={widget.autoHeight}
-          onChange={(autoHeight) => set({ autoHeight })}
-        />
-      </Group>
-      <Group title="Chữ và nền">
-        <Slider label="Cỡ chữ" hint="Chỉ đổi chữ, giữ nguyên khung." value={fontScale} min={85} max={130} step={5} unit="%" onChange={(value) => set({ fontScale: value })} />
-        <ColorSetting
-          label="Màu chữ"
-          hint={adjusted ? "Màu này khó đọc trên nền hiện tại nên widget đã tự chỉnh đậm nhạt." : undefined}
-          value={textColor}
-          options={TEXT_COLORS}
-          onChange={(value) => set({ textColor: value })}
-        />
-        <ColorSetting label="Màu nền" value={background} options={BACKGROUNDS} onChange={(value) => set({ background: value })} />
-        <div className="flex justify-end px-3 py-2">
-          <button type="button" className="btn" onClick={applyToAll}>
-            <CopyCheck size={14} aria-hidden /> Áp cho ba widget lịch
-          </button>
-        </div>
-      </Group>
-      </>
+        <>
+          <Group title="Chiều cao">
+            <Toggle
+              label="Chiều cao theo nội dung"
+              hint={widget.autoHeight ? "Chỉ kéo được bề ngang; nội dung dài quá màn hình thì cuộn." : "Kéo mép widget để đổi cả cao lẫn rộng."}
+              checked={widget.autoHeight}
+              onChange={(autoHeight) => set({ autoHeight })}
+            />
+          </Group>
+          <Group title="Chữ và nền">
+            <Slider label="Cỡ chữ" hint="Chỉ đổi chữ, giữ nguyên khung." value={fontScale} min={85} max={130} step={5} unit="%" onChange={(value) => set({ fontScale: value })} />
+            <ColorSetting
+              label="Màu chữ"
+              hint={adjusted ? "Màu này khó đọc trên nền hiện tại nên widget đã tự chỉnh đậm nhạt." : undefined}
+              value={textColor}
+              options={TEXT_COLORS}
+              onChange={(value) => set({ textColor: value })}
+            />
+            <ColorSetting label="Màu nền" value={background} options={BACKGROUNDS} onChange={(value) => set({ background: value })} />
+            <div className="flex justify-end px-3 py-2">
+              <button type="button" className="btn" onClick={applyToAll}>
+                <CopyCheck size={14} aria-hidden /> Áp cho ba widget lịch
+              </button>
+            </div>
+          </Group>
+        </>
       )}
     </>
   );

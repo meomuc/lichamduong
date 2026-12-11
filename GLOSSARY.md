@@ -2,7 +2,7 @@
 
 | Thuật ngữ | Nghĩa trong mã |
 |---|---|
-| Widget | Một trong 3 cửa sổ: `widget-calendar`, `widget-tearoff`, `widget-reminder` |
+| Widget | Một trong 4 cửa sổ: `widget-calendar`, `widget-tearoff`, `widget-reminder`, `widget-clock` |
 | Ngày đang chọn | `AppState.selected_date`, dùng chung cho 3 widget |
 | Chi tiết ngày | `DayDetail`, dữ liệu cào từ xemngay.com |
 | Thông tin offline | `DayInfo`, tính bằng `lunar.rs` |
@@ -31,3 +31,7 @@
 - **Ấn chương** (`seal`): ấn son chữ Hán đánh dấu mùng 1, rằm, ngày bắt đầu tiết khí.
 - **Thủy Mặc** (`inkwash`), **Đạo Giáo** (`taoist`): hai theme Giai đoạn 2; Đạo Giáo chỉ có chế độ tối.
 - **Tờ lịch bloc:** bố cục tờ lịch xé gồm gáy, hai dải đỏ và ba cột đáy.
+- **Mặt đồng hồ** (`clock.face`): `ink` Thủy Mặc, `elements` Ngũ Hành, `bagua` Bát Quái, `luopan` La Kinh; độc lập với theme.
+- **Canh giờ:** khoảng 2 giờ ứng với một địa chi; giờ Tý từ 23:00.
+- **Quẻ của giờ:** quẻ lập theo Mai Hoa Dịch Số (xem ADR 0003); **hào động** là hào được đánh chấm.
+- **Nạp âm:** hành của ngày theo vòng 60 hoa giáp.

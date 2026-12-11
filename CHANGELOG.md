@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Added
+- Widget mới "Đồng hồ": đồng hồ kim trôi mượt với 4 mặt (Thủy Mặc, Ngũ Hành, Bát Quái, La Kinh), kèm canh giờ Hoàng/Hắc Đạo, ngũ hành, quẻ Kinh Dịch, âm lịch, tiết khí và pha trăng. Nút bánh răng trên đồng hồ đổi nhanh mặt, kim giây, hệ Bát Quái và độ đậm.
 - Xem ngày theo tuổi: nhập ngày sinh trong Cài đặt (ngày/tháng/năm), tờ lịch hiện ngày xung tuổi nên tránh, ngày tốt hợp tuổi và tháng, năm xung của tháng đang xem. Ngày sinh được gửi tới xemngay.com để tra cứu.
 - Lịch đánh dấu ngày xấu (Tam Nương, Nguyệt Kỵ) bằng dấu ✕ đỏ, có chú giải và tên trong chú thích khi rê chuột.
 - Mục "Ngày tốt nhất" trên tờ lịch thu gọn được, nhớ trạng thái.

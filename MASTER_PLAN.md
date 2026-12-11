@@ -28,9 +28,12 @@
 - [ ] Test giao diện tự động trong repo, ký số bộ cài
 
 ## 4. Current Active Focus
-Phase 2: widget Đồng hồ phong thủy (cấp L), đặc tả đã duyệt; T1 (bộ tính) xong, đang T2 (cửa sổ widget). Đặc tả: `.scratch/specs/clock-spec.md`. Xem ngày theo tuổi chờ nghiệm thu.
+Phase 2: widget Đồng hồ phong thủy xong 8/8 ticket, chờ người dùng nghiệm thu và rà 64 câu luận (`.scratch/specs/clock-hexagrams.md`). Quyết định: `docs/adr/0003-dong-ho-phong-thuy.md`. Xem ngày theo tuổi cũng chờ nghiệm thu.
 
 ## 5. Progress Log
+* [11/12/2026 - 08:26] | Phase: Expansion | Status: hoàn thành widget Đồng hồ phong thủy
+  - Hoàn thành: cửa sổ thứ 4, bộ tính phong thủy, 4 mặt đồng hồ, cài đặt nhanh.
+  - Tiếp theo: người dùng nghiệm thu.
 * [11/12/2026 - 00:46] | Phase: Expansion | Status: hoàn thành Xem ngày theo tuổi
   - Hoàn thành: nhập ngày sinh, tra xemngay.com, mục mới trên tờ lịch.
   - Tiếp theo: người dùng nghiệm thu.

@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 08:26] - Task: Đồng hồ phong thủy, T8 kiểm duyệt Impeccable (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src/clock`, `src-tauri/src`, `src/settings`, `docs`
+  - File tạo/sửa: `Bagua.tsx` — dời câu luận khỏi vạch phút; `menu.rs` — menu đồng hồ bỏ mục Theme; `InfoPlate/QuickDrawer.tsx` — thêm viền; ADR 0003, CHANGELOG, GLOSSARY
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** audit: tương phản (test), nền sáng/tối, tỷ lệ 75–150%, bàn phím, giảm chuyển động; sửa 2 lỗi P1, 1 P2, 1 P3
+* **3. Kiểm chứng:** e2e: 0 FAIL, 0 lỗi console; npm run check chạy ở hook commit
+* **4. Rủi ro / cần review:** menu chuột phải và khay mới cần bấm thử tay; chế độ giảm chuyển động chưa thử trên máy thật
+
 ### [11/12/2026 - 08:23] - Task: Đồng hồ phong thủy, T5-T7 ba mặt còn lại (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src/clock`

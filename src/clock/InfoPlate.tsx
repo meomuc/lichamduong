@@ -37,7 +37,7 @@ function Details({ info, now }: { info: ClockInfo; now: Date }) {
 /** Lớp thông tin bổ trợ dưới mặt đồng hồ. */
 export function InfoPlate({ info, now, error, onRetry }: Props) {
   return (
-    <section aria-label="Thông tin phong thủy" className="min-h-0 flex-1 overflow-hidden rounded-lg bg-(--clock-dial) px-3 py-2 text-(--clock-ink) shadow-widget">
+    <section aria-label="Thông tin phong thủy" className="min-h-0 flex-1 overflow-hidden rounded-lg border border-(--clock-rim) bg-(--clock-dial) px-3 py-1.5 text-(--clock-ink) shadow-widget">
       {info ? (
         <Details info={info} now={now} />
       ) : error ? (

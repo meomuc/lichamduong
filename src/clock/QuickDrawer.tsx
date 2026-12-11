@@ -59,7 +59,7 @@ export function QuickDrawer({ settings, opacity, onClose }: Props) {
   };
 
   return (
-    <section ref={panel} aria-label="Cài đặt nhanh" onKeyDown={close} className="flex min-h-0 flex-1 flex-col justify-between overflow-hidden rounded-lg bg-(--clock-dial) px-3 py-2 text-meta text-(--clock-ink) shadow-widget">
+    <section ref={panel} aria-label="Cài đặt nhanh" onKeyDown={close} className="flex min-h-0 flex-1 flex-col justify-between overflow-hidden rounded-lg border border-(--clock-rim) bg-(--clock-dial) px-3 py-1.5 text-meta text-(--clock-ink) shadow-widget">
       <Choice name="face" legend="Mặt" value={settings.face} options={FACES} onChange={(face) => save({ clock: { face } })} />
       <Choice name="second" legend="Kim giây" value={settings.secondHand ? "on" : "off"} options={SECOND} onChange={(value) => save({ clock: { secondHand: value === "on" } })} />
       <Choice name="bagua" legend="Bát Quái" value={settings.bagua} options={BAGUA} onChange={(bagua) => save({ clock: { bagua } })} />
