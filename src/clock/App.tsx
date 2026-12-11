@@ -16,7 +16,7 @@ import { InfoPlate } from "./InfoPlate";
 import { QuickDrawer } from "./QuickDrawer";
 import { hourPeriod } from "./geometry";
 import { clockVariables, digitStyle, faceTokens, resolveFace, type RenderedFace } from "./tokens";
-import { useClockInfo, useNow } from "./useClockInfo";
+import { useAsleep, useClockInfo, useNow } from "./useClockInfo";
 
 const FACES: Record<RenderedFace, (props: FaceProps) => ReactNode> = { minimal: Minimal, bloc: Bloc, ink: Ink, elements: Elements, bagua: Bagua, luopan: LuoPan, mandala: Mandala, zodiac: Zodiac };
 /** Mặt thoáng chỉ giữ 12 vạch giờ. */
@@ -24,7 +24,8 @@ const QUIET: RenderedFace[] = ["minimal", "ink"];
 const DEFAULTS: ClockSettings = { face: "theme", secondHand: true, bagua: "early", showInfo: false };
 
 export function App() {
-  const now = useNow();
+  const asleep = useAsleep();
+  const now = useNow(asleep);
   const { info, error, reload } = useClockInfo(now);
   const [isOpen, setOpen] = useState(false);
   const gear = useRef<HTMLButtonElement>(null);
@@ -44,7 +45,7 @@ export function App() {
         const style = clockVariables(faceTokens(face, info?.hour.element ?? "earth", clock.face === "theme"));
         return (
           <div className="clock-root group relative flex shrink-0 flex-col gap-2" style={style} data-face={face}>
-            <Dial face={FACES[face]} quiet={QUIET.includes(face)} digits={digitStyle(face)} hasSecond={clock.secondHand} hourMs={hourPeriod(face)} drag={drag} info={info} now={now} bagua={clock.bagua} />
+            <Dial face={FACES[face]} quiet={QUIET.includes(face)} digits={digitStyle(face)} hasSecond={clock.secondHand} hourMs={hourPeriod(face)} asleep={asleep} drag={drag} info={info} now={now} bagua={clock.bagua} />
             {/* Góc ngoài mặt tròn; chỉ hiện khi rê chuột, dùng bàn phím hoặc đang mở. */}
             <button
               ref={gear}

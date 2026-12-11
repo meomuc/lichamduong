@@ -1,6 +1,7 @@
 //! Những lời gọi Win32 mà Tauri không bọc sẵn. Toàn bộ `unsafe` nằm ở đây.
 
-use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+use crate::snap::Rect;
+use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows_sys::Win32::System::Diagnostics::Debug::MessageBeep;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, VK_LBUTTON, VK_MENU, VK_RBUTTON,
@@ -8,9 +9,10 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
 use windows_sys::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     FindWindowW, GetClassNameW, GetForegroundWindow, GetSystemMetrics, GetWindowLongPtrW,
-    SetWindowLongPtrW, SetWindowPos, GWLP_HWNDPARENT, GWL_EXSTYLE, HWND_BOTTOM, HWND_NOTOPMOST,
-    HWND_TOPMOST, MB_ICONEXCLAMATION, SC_KEYMENU, SM_SWAPBUTTON, SWP_NOACTIVATE, SWP_NOMOVE,
-    SWP_NOSIZE, WM_SYSCOMMAND, WS_EX_TOPMOST,
+    GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible, SetWindowLongPtrW,
+    SetWindowPos, GWLP_HWNDPARENT, GWL_EXSTYLE, HWND_BOTTOM, HWND_NOTOPMOST, HWND_TOPMOST,
+    MB_ICONEXCLAMATION, SC_KEYMENU, SM_SWAPBUTTON, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+    WM_SYSCOMMAND, WS_EX_LAYERED, WS_EX_TOPMOST, WS_EX_TRANSPARENT,
 };
 
 fn key_down(key: u16) -> bool {
@@ -76,13 +78,52 @@ pub fn foreground_window() -> isize {
     unsafe { GetForegroundWindow() as isize }
 }
 
-/// Cửa sổ báo không được che Task Manager: đó là lối thoát khi có sự cố.
-pub fn foreground_is_task_manager() -> bool {
+fn class_of(window: HWND) -> String {
     let mut name = [0u16; 64];
     // SAFETY: bộ đệm đủ dài theo tham số truyền kèm; handle không hợp lệ trả 0.
-    let length =
-        unsafe { GetClassNameW(GetForegroundWindow(), name.as_mut_ptr(), name.len() as i32) };
-    String::from_utf16_lossy(&name[..length.max(0) as usize]) == "TaskManagerWindow"
+    let length = unsafe { GetClassNameW(window, name.as_mut_ptr(), name.len() as i32) };
+    String::from_utf16_lossy(&name[..length.max(0) as usize])
+}
+
+/// Cửa sổ báo không được che Task Manager: đó là lối thoát khi có sự cố.
+pub fn foreground_is_task_manager() -> bool {
+    class_of(foreground_window() as HWND) == "TaskManagerWindow"
+}
+
+/// Vùng của cửa sổ đang làm việc, nếu nó che được thứ nằm dưới. Bỏ qua desktop,
+/// cửa sổ của chính app và các lớp phủ trong suốt.
+pub fn foreground_cover() -> Option<Rect> {
+    let window = foreground_window() as HWND;
+    let mut owner = 0;
+    let mut rect = RECT {
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+    };
+    // SAFETY: các lời gọi chỉ đọc; `owner` và `rect` sống suốt lời gọi, handle
+    // null hoặc đã đóng làm lời gọi trả 0.
+    let found = unsafe {
+        GetWindowThreadProcessId(window, &mut owner);
+        IsWindowVisible(window) != 0
+            && IsIconic(window) == 0
+            && GetWindowLongPtrW(window, GWL_EXSTYLE) as u32 & (WS_EX_LAYERED | WS_EX_TRANSPARENT)
+                == 0
+            && GetWindowRect(window, &mut rect) != 0
+    };
+    if !found || owner == std::process::id() {
+        return None;
+    }
+    let class = class_of(window);
+    if class == "Progman" || class == "WorkerW" {
+        return None;
+    }
+    Some(Rect {
+        x: rect.left,
+        y: rect.top,
+        w: rect.right - rect.left,
+        h: rect.bottom - rect.top,
+    })
 }
 
 fn order(window: isize, after: HWND) {

@@ -1,12 +1,26 @@
 import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ClockInfo } from "../shared/types";
 import { refreshDelay } from "./geometry";
 
-/** Giờ máy, đổi đúng đầu mỗi giây. */
-export function useNow(): Date {
+/** Rust báo khi đồng hồ bị ẩn hoặc bị che hết: lúc đó không cần chạy gì. */
+export function useAsleep(): boolean {
+  const [asleep, setAsleep] = useState(false);
+  useEffect(() => {
+    const unlisten = getCurrentWindow().listen<boolean>("asleep", (event) => setAsleep(event.payload));
+    return () => {
+      void unlisten.then((stop) => stop());
+    };
+  }, []);
+  return asleep;
+}
+
+/** Giờ máy, đổi đúng đầu mỗi giây; đứng lại khi `asleep`. */
+export function useNow(asleep = false): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
+    if (asleep) return;
     let timer: number;
     const tick = () => {
       const current = new Date();
@@ -15,7 +29,7 @@ export function useNow(): Date {
     };
     tick();
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [asleep]);
   return now;
 }
 

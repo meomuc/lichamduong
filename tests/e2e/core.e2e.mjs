@@ -169,6 +169,10 @@ async function clockFace(clock) {
   await sleep(900);
   check("đồng hồ hiện giờ có giây",await clock.evaluate(`/^\\d{2}:\\d{2}:\\d{2}$/.test(document.querySelector('time')?.textContent ?? '')`));
   check("đồng hồ hiện quẻ và canh giờ", await waitText(clock, "Giờ ") && (await clock.evaluate(`document.querySelectorAll('[data-yao]').length === 6`)));
+  // Cửa sổ người dùng đang mở có thể che bản preview, khi đó đồng hồ ngủ: ghim lên khi đo kim.
+  const pin = (layer) => clock.invoke("update_config", { patch: { widgets: { clock: { layer } } } });
+  await pin("top");
+  await sleep(800);
   const angle = `getComputedStyle(document.querySelector('[data-hand="second"]')).transform`;
   const first = await clock.evaluate(angle);
   await sleep(120);
@@ -176,6 +180,15 @@ async function clockFace(clock) {
   check("kim giây trôi liên tục, không đợi đủ giây", first !== second, `${first} -> ${second}`);
   const moving = await clock.evaluate(`document.getAnimations().map((a) => a.effect.target.dataset.hand).filter(Boolean)`);
   check("chỉ kim giây chạy hoạt ảnh; kim giờ, phút đặt góc trực tiếp", moving.join() === "second", moving.join());
+  const running = () => clock.evaluate(`document.getAnimations().filter((a) => a.effect.target.dataset.hand).length`);
+  const show = (visible) => clock.invoke("update_config", { patch: { widgets: { clock: { visible } } } });
+  await show(false);
+  await sleep(1500);
+  const hidden = await running();
+  await show(true);
+  await sleep(1500);
+  check("đồng hồ bị ẩn thì dừng kim giây, hiện lại thì chạy tiếp", hidden === 0 && (await running()) === 1, String(hidden));
+  await pin("normal");
   const fits = await clock.evaluate(`(() => { const s = document.querySelector('section'); return [s.scrollHeight, s.clientHeight]; })()`);
   check("bảng thông tin không bị cắt", fits[0] <= fits[1], fits.join("/"));
 }
