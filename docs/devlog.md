@@ -1,5 +1,14 @@
 # Devlog
 
+### [11/12/2026 - 12:02] - Task: Giao diện 1.1.0, ticket 6: theme Âm Dương (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `src/shared`, `src/tearoff`, `src/clock`, `src-tauri/src`
+  - File tạo/sửa: `themes/yinyang.ts`, `shared/taiji.tsx`, `art/bagua.svg`, `tearoff/YinYangSheet.tsx`, `tearoff/yinyang.ts` (chi ngày, chi xung), `clock/faces/Zodiac.tsx`, `clock/geometry.ts` (`BRANCHES_HAN`), `marks.tsx`, `config.rs`, `menu.rs`
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** vòng chi đặt Tý ở đáy, Ngọ ở đỉnh, khớp Bát Quái Hậu Thiên (Ly trên, Khảm dưới). Chi xung là chi cách nửa vòng.
+* **3. Kiểm chứng:** `npm run check` đạt (vitest 167, cargo 132); `npm run e2e` 0 FAIL, 0 lỗi console; đã xem ảnh hai chế độ.
+* **4. Rủi ro / cần review:** chữ trong vòng con giáp nhỏ nếu thu tỷ lệ tờ lịch dưới 100%.
+
 ### [11/12/2026 - 11:58] - Task: Giao diện 1.1.0, ticket 5: theme Mật Tông (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `src/shared`, `src/tearoff`, `src/clock`, `src-tauri/src`

@@ -148,6 +148,15 @@ describe("themes", () => {
     for (const mode of vajrayana.modes) expect(vajrayana.palettes[mode]!.header).toBe("#7a1620");
   });
 
+  it("balances the Yin-Yang theme: each mode is the other turned inside out", () => {
+    const { yinyang } = THEMES;
+    expect(yinyang.modes).toEqual(["light", "dark"]);
+    // Mực của chế độ này là nền của chế độ kia.
+    expect(yinyang.palettes.dark!.paper).toBe(yinyang.palettes.light!.ink);
+    expect(yinyang.palettes.dark!.paper).toBe(yinyang.palettes.light!.band);
+    expect(yinyang.palettes.dark!.band).toBe(yinyang.palettes.dark!.ink);
+  });
+
   it("keeps the colors of the old calendar block", () => {
     const t = tokens("light", "#1e3a8a", undefined, "bloc");
     expect([t["--color-paper"], t["--color-band"], t["--color-on-band"], t["--color-red"], t["--color-solar"], t["--color-ink"]]).toEqual(["#eae0c8", "#b54434", "#f7f0df", "#a62c21", "#2a4b6c", "#4a3525"]);

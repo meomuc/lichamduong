@@ -4,6 +4,7 @@
  * Mỗi theme dùng hình khác nhau, không chỉ khác màu.
  */
 import { ChevronRight, Diamond, Droplet, Flag, Star, X } from "lucide-react";
+import { Taiji } from "./taiji";
 import type { MarkSet } from "./themes";
 
 type Mark = { size?: number; className?: string };
@@ -14,6 +15,7 @@ const RINGS: Record<MarkSet["selected"], string> = {
   brush: "text-ink",
   octagon: "text-gold",
   lotus: "text-accent",
+  halves: "text-accent",
 };
 const TODAY: Record<MarkSet["today"], string> = {
   dashed: "text-gold",
@@ -21,6 +23,7 @@ const TODAY: Record<MarkSet["today"], string> = {
   dot: "text-red",
   "dashed-octagon": "text-gold",
   beads: "text-gold",
+  corners: "text-red",
 };
 const REMINDER: Record<MarkSet["reminder"], string> = {
   dot: "text-gold",
@@ -28,6 +31,7 @@ const REMINDER: Record<MarkSet["reminder"], string> = {
   drop: "text-ink",
   bead: "text-gold",
   triad: "text-gold",
+  taiji: "text-ink",
 };
 
 const OCTAGON = "13,1.5 27,1.5 38.5,13 38.5,27 27,38.5 13,38.5 1.5,27 1.5,13";
@@ -48,6 +52,15 @@ export function RingShape({ shape }: { shape: MarkSet["selected"] }) {
     );
   }
   if (shape === "octagon") return <polygon {...LINE} strokeWidth={2} points={OCTAGON} />;
+  if (shape === "halves") {
+    // Nửa đậm nửa mảnh, như hai nửa Âm Dương.
+    return (
+      <>
+        <circle {...LINE} strokeWidth={1} cx="20" cy="20" r="19" />
+        <path {...LINE} strokeWidth={4} d="M20 2.5A17.5 17.5 0 0 0 20 37.5" />
+      </>
+    );
+  }
   if (shape === "lotus") return <path {...LINE} strokeWidth={1.6} strokeLinejoin="round" d={LOTUS} />;
   return <circle {...LINE} strokeWidth={2} cx="20" cy="20" r="19" />;
 }
@@ -57,6 +70,7 @@ export function TodayShape({ shape }: { shape: MarkSet["today"] }) {
   if (shape === "underline") return <path {...LINE} strokeWidth={1.4} strokeLinecap="round" d="M9 37.2H31M11 40H29" />;
   if (shape === "dot") return <circle fill="currentColor" cx="20" cy="38" r="2.4" />;
   if (shape === "dashed-octagon") return <polygon {...LINE} strokeWidth={1.6} strokeDasharray="4 3" points={OCTAGON} />;
+  if (shape === "corners") return <path {...LINE} strokeWidth={2} d="M2 10V2H10M30 2H38V10M38 30V38H30M10 38H2V30" />;
   if (shape === "beads") return <circle {...LINE} strokeWidth={3} strokeLinecap="round" strokeDasharray="0.1 6" cx="20" cy="20" r="19" />;
   return <circle {...LINE} strokeWidth={2} strokeDasharray="4 3" cx="20" cy="20" r="19" />;
 }
@@ -98,6 +112,9 @@ const LOTUS = blossom(10, 17, 5.4, 20);
 /** Bảo châu đầu ngọn lửa. */
 const NORBU = "M12 2L15.5 8C19 9.5 21 12 21 15C21 19 17 22 12 22C7 22 3 19 3 15C3 12 5 9.5 8.5 8Z";
 
+/** Đường viền của các dấu ngày tốt vẽ tay. */
+const BLOOMS = { flower: FLOWER, plum: PLUM, norbu: NORBU, yang: "M2 8.5H22V15.5H2Z" };
+
 /** Ngày tốt: hình đặc cho hạng cao nhất, hình rỗng cho các hạng còn lại. */
 export function GoodShape({ shape, isTop, size = 10, className }: Mark & { shape: MarkSet["good"]; isTop: boolean }) {
   const look = { size, className, fill: isTop ? "currentColor" : "none", strokeWidth: 2.5, "aria-hidden": true };
@@ -105,7 +122,7 @@ export function GoodShape({ shape, isTop, size = 10, className }: Mark & { shape
   if (shape === "diamond") return <Diamond {...look} />;
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" className={className} fill={look.fill} stroke="currentColor" strokeWidth={2.2} strokeLinejoin="round" aria-hidden>
-      <path d={shape === "flower" ? FLOWER : shape === "norbu" ? NORBU : PLUM} />
+      <path d={BLOOMS[shape]} />
     </svg>
   );
 }
@@ -117,6 +134,7 @@ export function BadShape({ shape, size = 9, className }: Mark & { shape: MarkSet
       {shape === "slash" && <path d="M3 21C8 17 13 10 21 3" fill="none" stroke="currentColor" strokeWidth={4.5} strokeLinecap="round" />}
       {shape === "stroke" && <path d="M2 4C10 6 18 13 22 22C14 18 6 12 2 4Z" fill="currentColor" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round" />}
       {shape === "yao" && <path d="M2 9H10V15H2ZM14 9H22V15H14Z" fill="currentColor" />}
+      {shape === "opposed" && <path d="M3 2H21L12 11ZM3 22H21L12 13Z" fill="currentColor" />}
       {shape === "dagger" && <path d="M7 1H17L14 7L18 9L12 23L6 9L10 7Z" fill="currentColor" />}
     </svg>
   );
@@ -129,7 +147,7 @@ export function BadShape({ shape, size = 9, className }: Mark & { shape: MarkSet
 export function SectionShape({ shape, isFold }: { shape: MarkSet["section"]; isFold: boolean }) {
   if (shape === "chevron") return isFold ? <ChevronRight size={14} className="fold shrink-0 text-muted" aria-hidden /> : null;
   return (
-    <svg width={12} height={12} viewBox="0 0 12 12" className={`fold fold-${shape} shrink-0 ${shape === "trigram" || shape === "vajra" ? "text-gold" : "text-red"}`} aria-hidden>
+    <svg width={12} height={12} viewBox="0 0 12 12" className={`fold fold-${shape} shrink-0 ${shape === "trigram" || shape === "vajra" ? "text-gold" : shape === "taiji" ? "text-ink" : "text-red"}`} aria-hidden>
       {shape === "tab" && <path d="M2 1H10V11L6 8L2 11Z" fill="currentColor" />}
       {shape === "seal" && (
         <>
@@ -138,6 +156,7 @@ export function SectionShape({ shape, isFold }: { shape: MarkSet["section"]; isF
         </>
       )}
       {shape === "trigram" && <path d="M1 1.5H11V3H1ZM1 5.25H5V6.75H1ZM7 5.25H11V6.75H7ZM1 9H11V10.5H1Z" fill="currentColor" />}
+      {shape === "taiji" && <Taiji cx={6} cy={6} r={5.4} yin="currentColor" yang="var(--color-paper)" />}
       {shape === "vajra" && <path d="M6 0L8.6 3.2L6.8 4.6A1.8 1.8 0 0 1 6.8 7.4L8.6 8.8L6 12L3.4 8.8L5.2 7.4A1.8 1.8 0 0 1 5.2 4.6L3.4 3.2Z" fill="currentColor" />}
     </svg>
   );
@@ -150,6 +169,7 @@ export function ReminderShape({ shape, size = 8, className }: Mark & { shape: Ma
   return (
     <svg width={size} height={size} viewBox="0 0 8 8" className={look} aria-hidden>
       {shape === "dot" && <circle cx="4" cy="4" r="2" fill="currentColor" />}
+      {shape === "taiji" && <Taiji cx={4} cy={4} r={3.6} yin="currentColor" yang="var(--color-paper)" />}
       {shape === "triad" && <path d="M4 .4A1.7 1.7 0 1 1 3.99 .4ZM2 4.2A1.7 1.7 0 1 1 1.99 4.2ZM6 4.2A1.7 1.7 0 1 1 5.99 4.2Z" fill="currentColor" />}
       {shape === "bead" && (
         <>

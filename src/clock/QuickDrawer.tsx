@@ -9,6 +9,7 @@ const FACES: { value: ClockFace; label: string }[] = [
   { value: "bagua", label: "Bát Quái" },
   { value: "luopan", label: "La Kinh" },
   { value: "mandala", label: "Mandala" },
+  { value: "zodiac", label: "Con giáp" },
 ];
 const ON_OFF = [
   { value: "on", label: "Bật" },

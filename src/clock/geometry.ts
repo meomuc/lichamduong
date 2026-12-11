@@ -3,6 +3,8 @@ export const SIZE = 320;
 export const CENTER = SIZE / 2;
 const SYNODIC_MONTH = 29.530588853;
 export const BRANCHES = ["Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi"];
+/** Chữ Hán của 12 chi, cùng thứ tự. */
+export const BRANCHES_HAN = "子丑寅卯辰巳午未申酉戌亥";
 
 const round = (value: number): number => Math.round(value * 100) / 100;
 

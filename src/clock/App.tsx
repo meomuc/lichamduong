@@ -10,13 +10,14 @@ import { Minimal } from "./faces/Minimal";
 import { Elements } from "./faces/Elements";
 import { Ink } from "./faces/Ink";
 import { Mandala } from "./faces/Mandala";
+import { Zodiac } from "./faces/Zodiac";
 import { LuoPan } from "./faces/LuoPan";
 import { InfoPlate } from "./InfoPlate";
 import { QuickDrawer } from "./QuickDrawer";
 import { clockVariables, digitStyle, faceTokens, resolveFace, type RenderedFace } from "./tokens";
 import { useClockInfo, useNow } from "./useClockInfo";
 
-const FACES: Record<RenderedFace, (props: FaceProps) => ReactNode> = { minimal: Minimal, bloc: Bloc, ink: Ink, elements: Elements, bagua: Bagua, luopan: LuoPan, mandala: Mandala };
+const FACES: Record<RenderedFace, (props: FaceProps) => ReactNode> = { minimal: Minimal, bloc: Bloc, ink: Ink, elements: Elements, bagua: Bagua, luopan: LuoPan, mandala: Mandala, zodiac: Zodiac };
 /** Mặt thoáng chỉ giữ 12 vạch giờ. */
 const QUIET: RenderedFace[] = ["minimal", "ink"];
 const DEFAULTS: ClockSettings = { face: "theme", secondHand: true, bagua: "early", showInfo: false };

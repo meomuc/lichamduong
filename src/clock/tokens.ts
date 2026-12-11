@@ -4,7 +4,7 @@ import type { ClockFace, Element } from "../shared/types";
 /** Mặt thực sự được vẽ: hai mặt cuối chỉ có khi chọn "Theo theme". */
 export type RenderedFace = Exclude<ClockFace, "theme"> | "minimal" | "bloc";
 
-const THEME_FACES: Record<string, RenderedFace> = { modern: "minimal", bloc: "bloc", inkwash: "ink", taoist: "bagua", vajrayana: "mandala" };
+const THEME_FACES: Record<string, RenderedFace> = { modern: "minimal", bloc: "bloc", inkwash: "ink", taoist: "bagua", vajrayana: "mandala", yinyang: "zodiac" };
 
 export function resolveFace(face: ClockFace, skin: string): RenderedFace {
   return face === "theme" ? (THEME_FACES[skin] ?? "minimal") : face;
@@ -30,6 +30,8 @@ const BAGUA: FaceTokens = { dial: "#16110d", rim: "#8c7142", ink: "#f1e6cf", mut
 const LUOPAN: FaceTokens = { dial: "#101417", rim: "#7d6a43", ink: "#eef0ea", muted: "#aab4b2", accent: "#e5be6b", second: "#ef6a55", line: "#39454a", sealInk: "#101417" };
 
 const MANDALA: FaceTokens = { dial: "#101a3d", rim: "#b58f3a", ink: "#f7ecd0", muted: "#c3c7e0", accent: "#f0b93a", second: "#ff8f7c", line: "#35427a", sealInk: "#101a3d" };
+
+const ZODIAC: FaceTokens = { dial: "#f7f4ec", rim: "#111214", ink: "#111214", muted: "#44464c", accent: "#a82119", second: "#a82119", line: "#c9c4b6", sealInk: "#f7f4ec" };
 
 /** Mặt Ngũ Hành đổi màu theo hành của giờ. */
 const ELEMENTS: Record<Element, FaceTokens> = {
@@ -61,9 +63,10 @@ const THEMED: Partial<Record<RenderedFace, Partial<FaceTokens>>> = {
   ink: { stamp: "var(--color-band)", stampInk: "var(--color-on-band)" },
   bagua: { rim: "var(--color-gold)" },
   mandala: { rim: "var(--color-gold)" },
+  zodiac: { rim: "var(--color-ink)" },
 };
 
-const PALETTES: Record<Exclude<RenderedFace, "elements">, FaceTokens> = { minimal: MINIMAL, bloc: BLOC, ink: INK, bagua: BAGUA, luopan: LUOPAN, mandala: MANDALA };
+const PALETTES: Record<Exclude<RenderedFace, "elements">, FaceTokens> = { minimal: MINIMAL, bloc: BLOC, ink: INK, bagua: BAGUA, luopan: LUOPAN, mandala: MANDALA, zodiac: ZODIAC };
 
 export function faceTokens(face: RenderedFace, element: Element, followsTheme = false): FaceTokens {
   if (followsTheme && THEMED[face]) return { ...MINIMAL, ...THEMED[face] };
@@ -81,6 +84,7 @@ const DIGITS: Record<RenderedFace, DigitStyle> = {
   bagua: { fontFamily: "Cambria, serif", fontWeight: 700 },
   luopan: { fontFamily: 'Bahnschrift, "Segoe UI", sans-serif', fontWeight: 400 },
   mandala: { fontFamily: "Sylfaen, Constantia, serif", fontWeight: 400 },
+  zodiac: { fontFamily: 'Georgia, "Times New Roman", serif', fontWeight: 400 },
 };
 
 export function digitStyle(face: RenderedFace): DigitStyle {

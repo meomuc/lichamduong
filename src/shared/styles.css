@@ -202,6 +202,19 @@ details[open] > summary .fold-seal {
   background: radial-gradient(circle, var(--color-gold) 0 3px, var(--color-paper) 3px 4px, var(--color-gold) 4px);
 }
 
+/* Âm Dương: tròn nửa tối nửa sáng, đầy khi xong. */
+.check-halves {
+  border-radius: 50%;
+  border-color: var(--color-ink);
+  background: linear-gradient(90deg, var(--color-ink) 50%, var(--color-field) 50%);
+}
+
+.check-halves:checked {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 3px var(--color-paper);
+}
+
 /* Nút thêm lịch hẹn theo theme. */
 .add-outline {
   border-color: var(--color-accent);
@@ -238,6 +251,15 @@ details[open] > summary .fold-seal {
   color: var(--color-on-band);
 }
 
+.add-disc {
+  border-radius: 50%;
+  border-color: var(--color-band);
+  background: var(--color-band);
+  color: var(--color-on-band);
+  box-shadow: inset 0 0 0 2px var(--color-on-band);
+}
+
+.add-disc:hover,
 .add-stamp:hover,
 .add-seal:hover,
 .add-double:hover,

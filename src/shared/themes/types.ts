@@ -1,7 +1,7 @@
 /** Chế độ màu (độc lập với theme). */
 export type Mode = "light" | "dark" | "glass";
 
-export type SkinId = "modern" | "bloc" | "inkwash" | "taoist" | "vajrayana";
+export type SkinId = "modern" | "bloc" | "inkwash" | "taoist" | "vajrayana" | "yinyang";
 
 /** Màu của một theme ở một chế độ; mỗi khóa thành biến `--color-<khóa>`. */
 export type Palette = {
@@ -55,18 +55,18 @@ export type Fonts = {
 
 /** Tên hình của các dấu trên lịch; hình vẽ ở `src/shared/marks.tsx`. */
 export type MarkSet = {
-  selected: "circle" | "pencil" | "brush" | "octagon" | "lotus";
-  today: "dashed" | "underline" | "dot" | "dashed-octagon" | "beads";
+  selected: "circle" | "pencil" | "brush" | "octagon" | "lotus" | "halves";
+  today: "dashed" | "underline" | "dot" | "dashed-octagon" | "beads" | "corners";
   /** Ngày tốt; hạng cao nhất vẽ đặc. */
-  good: "star" | "flower" | "plum" | "diamond" | "norbu";
-  bad: "cross" | "slash" | "stroke" | "yao" | "dagger";
-  reminder: "dot" | "flag" | "drop" | "bead" | "triad";
+  good: "star" | "flower" | "plum" | "diamond" | "norbu" | "yang";
+  bad: "cross" | "slash" | "stroke" | "yao" | "dagger" | "opposed";
+  reminder: "dot" | "flag" | "drop" | "bead" | "triad" | "taiji";
   /** Ô tích hoàn thành lịch hẹn. */
-  check: "square" | "tick" | "brush" | "diamond" | "lotus";
+  check: "square" | "tick" | "brush" | "diamond" | "lotus" | "halves";
   /** Nút thêm lịch hẹn. */
-  add: "outline" | "stamp" | "seal" | "double" | "jewel";
+  add: "outline" | "stamp" | "seal" | "double" | "jewel" | "disc";
   /** Dấu trước tiêu đề mục, kiêm dấu thu gọn. */
-  section: "chevron" | "tab" | "seal" | "trigram" | "vajra";
+  section: "chevron" | "tab" | "seal" | "trigram" | "vajra" | "taiji";
 };
 
 export type ThemeDefinition = {
@@ -96,5 +96,5 @@ export type ThemeDefinition = {
   /** Đóng ấn cho ngày Rằm, Mùng 1 và ngày bắt đầu tiết khí. */
   seal?: boolean;
   /** Bố cục tờ lịch ngày. */
-  sheet: "classic" | "bloc" | "taoist" | "vajrayana";
+  sheet: "classic" | "bloc" | "taoist" | "vajrayana" | "yinyang";
 };

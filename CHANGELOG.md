@@ -6,6 +6,7 @@
 - Thủy Mặc theo hướng đen trắng tương phản mạnh, có **Giấy trắng** và **Mực đêm**; son đỏ chỉ còn ở ấn, Chủ nhật, ngày lễ và ngày xấu.
 - Mặt đồng hồ **Theo theme** đổi theo chế độ màu và màu nhấn đang chọn. Mặt bạn tự chọn vẫn giữ màu riêng.
 - Theme mới **Mật Tông** (Kim Cương Thừa): màu khoáng thangka với hai chế độ **Vải Thangka** và **Lưu ly**, dải ngũ sắc, tờ lịch có số ngày giữa mandala, mặt đồng hồ **Mandala**.
+- Theme mới **Âm Dương** (Bát Quái) với hai chế độ **Dương** và **Âm**; tờ lịch có Thái Cực, Bát Quái Hậu Thiên và vòng 12 con giáp, tô chi của ngày và đánh dấu chi xung; mặt đồng hồ **Con giáp**.
 
 ### Added
 - Theme nào cũng chọn được màu nhấn (4 đến 6 màu soạn sẵn hoặc mã màu riêng), và mỗi theme nhớ chế độ màu, màu nhấn của nó. Cài đặt đang dùng giữ nguyên vẻ sau khi nâng cấp.

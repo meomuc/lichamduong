@@ -3,6 +3,7 @@ import { inkwash } from "./inkwash";
 import { modern } from "./modern";
 import { taoist } from "./taoist";
 import { vajrayana } from "./vajrayana";
+import { yinyang } from "./yinyang";
 import type { Mode, Overlay, SkinId, ThemeDefinition } from "./types";
 
 export type * from "./types";
@@ -14,6 +15,7 @@ export const THEMES: Record<SkinId, ThemeDefinition> = {
   inkwash,
   taoist,
   vajrayana,
+  yinyang,
 };
 
 export const overlayOf = (theme: ThemeDefinition, mode: Mode): Overlay => theme.variants?.[mode]?.overlay ?? theme.overlay;
