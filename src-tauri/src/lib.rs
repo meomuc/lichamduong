@@ -1,16 +1,12 @@
 mod alarm;
 mod behavior;
 mod commands;
-mod config;
-pub mod fengshui;
-pub use lunar_core::{lunar, observances};
+
+pub use lunar_core::{config, fengshui, lunar, observances, reminders, state, storage};
 mod input;
 mod menu;
-mod reminders;
 mod settings;
 mod snap;
-mod state;
-mod storage;
 mod tray;
 mod win32;
 mod windows;

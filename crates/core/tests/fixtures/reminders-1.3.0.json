@@ -1,0 +1,4 @@
+[
+  { "id": "a-0", "title": "Giỗ", "date": "2026-11-19", "time": "08:00", "repeat": "lunarYearly", "note": "", "doneDates": [], "warnings": [0], "notified": [], "updatedAt": "2026-12-10T14:10:59.316934200" },
+  { "id": "a-1", "title": "Sinh nhật", "date": "2026-12-16", "time": "08:00", "repeat": "solarYearly", "note": "ghi chú", "doneDates": ["2026-12-16"], "warnings": [1440], "notified": [], "updatedAt": "2026-12-11T15:50:36.656390400" }
+]

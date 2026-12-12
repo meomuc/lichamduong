@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "general": { "snap": true, "snapDistance": 5, "blockingAlarm": true, "birthDate": "1990-01-02" },
+  "appearance": {
+    "theme": "light",
+    "accent": "#4a5d4e",
+    "skin": "zen",
+    "looks": { "zen": { "theme": "light", "accent": "#4a5d4e" } }
+  },
+  "widgets": {
+    "calendar": { "visible": true, "layer": "desktop", "locked": false, "clickThrough": false, "opacity": 90, "hoverOpacity": 100, "scale": 75, "fontScale": 100, "textColor": null, "background": null, "autoHeight": true, "x": 1598, "y": 243, "width": 376, "height": 456 }
+  }
+}

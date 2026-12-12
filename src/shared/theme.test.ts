@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import rust from "../../src-tauri/src/config.rs?raw";
+import rust from "../../crates/core/src/config.rs?raw";
 import { contrast, tokens, type Theme, tint } from "./theme";
 import { THEMES, overlayOf } from "./themes";
 
