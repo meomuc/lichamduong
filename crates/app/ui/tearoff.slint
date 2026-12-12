@@ -31,6 +31,12 @@ export component TearoffWindow inherits Window {
     in-out property <int> open-observance: -1;
     callback step-day(int);
     callback drag;
+    callback pin;
+    callback hide-widget;
+    // Mã mục menu chuột phải (cùng dạng mã với menu khay).
+    callback chosen(string);
+    in property <bool> pinned;
+    in property <bool> locked;
 
     width: 356px * Theme.zoom;
     // 8px lề trên dưới, 1px viền trên dưới, 40px thanh tiêu đề.
@@ -41,6 +47,24 @@ export component TearoffWindow inherits Window {
             HeaderBar {
                 drag => { root.drag(); }
                 Serif { text: root.sheet.title; height: 40px * Theme.zoom; horizontal-stretch: 1; }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        commands: Lucide.pin;
+                        icon-size: 14px * Theme.zoom;
+                        label: root.pinned ? "Bỏ ghim" : "Ghim trên cùng";
+                        active: root.pinned;
+                        clicked => { root.pin(); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        commands: Lucide.minus;
+                        label: "Ẩn widget";
+                        clicked => { root.hide-widget(); }
+                    }
+                }
             }
             Flickable {
                 content-height: body.preferred-height;
@@ -187,6 +211,14 @@ export component TearoffWindow inherits Window {
                 }
                 }
             }
+        }
+    }
+    // Chuột phải ở đâu trên widget cũng mở menu.
+    ContextMenuArea {
+        Menu {
+            MenuItem { title: "Cài đặt…"; activated => { root.chosen("ctx:tearoff:settings"); } }
+            MenuItem { title: root.locked ? "Mở khóa vị trí" : "Khóa vị trí"; activated => { root.chosen("ctx:tearoff:lock"); } }
+            MenuItem { title: "Ẩn widget"; activated => { root.chosen("ctx:tearoff:hide"); } }
         }
     }
 }

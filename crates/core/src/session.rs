@@ -3,8 +3,9 @@
 //! Giờ hiện tại, thư mục dữ liệu và tỉ lệ màn hình do app truyền vào; lõi không đọc đồng hồ máy.
 //! Mỗi thao tác trả về `Changes` (đã đổi gì) để app chỉ đổ lại phần bị ảnh hưởng.
 
-use crate::config::{Config, ConfigStore, Look, Theme, SKINS, WIDGET_KEYS};
-use crate::layout::GUTTER;
+use crate::config::{Config, ConfigStore, Layer, Look, Theme, SKINS, WIDGET_KEYS};
+use crate::layout::{window_flags, WindowFlags, GUTTER};
+use crate::pointer::{pointer, Pointer};
 use crate::reminders::{agenda, ReminderStore};
 use crate::sheet::{sheet_of, SheetView};
 use crate::snap::{keep_on_screen, snap, Rect};
@@ -36,11 +37,13 @@ pub struct Changes {
     pub widgets: bool,
     /// Menu và chú thích khay phải dựng lại.
     pub tray: bool,
+    /// Lớp, khóa, Độ đậm, Bấm xuyên đổi: app đặt lại cờ cửa sổ.
+    pub flags: bool,
 }
 
 impl Changes {
     pub fn any(self) -> bool {
-        self.selection || self.today || self.widgets || self.tray
+        self.selection || self.today || self.widgets || self.tray || self.flags
     }
 }
 
@@ -187,9 +190,12 @@ impl Session {
         let before = self.config().clone();
         self.config.update(json!({ "widgets": widgets }))?;
         let after = self.config();
+        let visibility = |c: &Config| WIDGET_KEYS.map(|key| c.widget(key).map(|w| w.visible));
+        let moved = visibility(&before) != visibility(after);
         Ok(Changes {
-            widgets: before.widgets != after.widgets,
+            widgets: moved,
             tray: before.widgets != after.widgets,
+            flags: before.widgets != after.widgets,
             ..Changes::default()
         })
     }
@@ -282,6 +288,48 @@ impl Session {
             self.patch_widgets(&[key], json!({ "x": x, "y": y }))?;
         }
         Ok((x, y))
+    }
+
+    /// Chuột đang ở đâu so với widget và các cờ cửa sổ mong muốn lúc này.
+    /// `cursor` và `window` tính bằng pixel vật lý, `alt` là phím Alt đang giữ.
+    pub fn flags(
+        &self,
+        key: &str,
+        alt: bool,
+        cursor: (i32, i32),
+        window: Rect,
+    ) -> Option<(Pointer, WindowFlags)> {
+        let widget = self.config().widget(key)?;
+        let seen = pointer(widget.click_through, alt, cursor, window);
+        Some((seen, window_flags(widget, alt, seen.hovered)))
+    }
+
+    pub fn is_locked(&self, key: &str) -> bool {
+        self.config().widget(key).is_some_and(|w| w.locked)
+    }
+
+    /// Khóa hay mở khóa vị trí.
+    pub fn toggle_lock(&mut self, key: &str) -> Result<Changes, String> {
+        let locked = !self.is_locked(key);
+        self.patch_widgets(&[key], json!({ "locked": locked }))
+    }
+
+    pub fn layer(&self, key: &str) -> Layer {
+        self.config().widget(key).map_or(Layer::Normal, |w| w.layer)
+    }
+
+    pub fn set_layer(&mut self, key: &str, layer: Layer) -> Result<Changes, String> {
+        self.patch_widgets(&[key], json!({ "layer": layer }))
+    }
+
+    /// Ghim: đưa lên trên cùng, hoặc trả về lớp bình thường.
+    pub fn toggle_pin(&mut self, key: &str) -> Result<Changes, String> {
+        let next = if self.layer(key) == Layer::Top {
+            Layer::Normal
+        } else {
+            Layer::Top
+        };
+        self.set_layer(key, next)
     }
 
     pub fn sheet(&self) -> SheetView {
@@ -590,5 +638,49 @@ mod tests {
             .patch_widgets(&["tearoff"], json!({ "scale": 500 }))
             .unwrap();
         assert_eq!(session.zoom("tearoff"), 1.5);
+    }
+
+    #[test]
+    fn lock_pin_and_layer_are_saved_and_reported_as_flag_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        assert!(!session.is_locked("tearoff"));
+        let changes = session.toggle_lock("tearoff").unwrap();
+        assert!(changes.flags && !changes.widgets);
+        assert!(open(&dir).is_locked("tearoff"));
+        assert_eq!(session.layer("tearoff"), Layer::Normal);
+        session.toggle_pin("tearoff").unwrap();
+        assert_eq!(session.layer("tearoff"), Layer::Top);
+        session.toggle_pin("tearoff").unwrap();
+        assert_eq!(session.layer("tearoff"), Layer::Normal);
+        session.set_layer("tearoff", Layer::Desktop).unwrap();
+        assert_eq!(open(&dir).layer("tearoff"), Layer::Desktop);
+    }
+
+    #[test]
+    fn the_wanted_flags_follow_the_settings_alt_and_the_cursor() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        session
+            .patch_widgets(
+                &["tearoff"],
+                json!({ "clickThrough": true, "opacity": 30, "hoverOpacity": 90 }),
+            )
+            .unwrap();
+        let window = Rect {
+            x: 100,
+            y: 100,
+            w: 356,
+            h: 400,
+        };
+        let (seen, flags) = session.flags("tearoff", false, (10, 10), window).unwrap();
+        assert!(seen.ignore && !seen.hovered && flags.ignore_mouse && flags.opacity == 30);
+        // Con trỏ vào widget: rõ lên nhưng vẫn bỏ qua chuột.
+        let (seen, flags) = session.flags("tearoff", false, (200, 200), window).unwrap();
+        assert!(seen.hovered && seen.ignore && flags.opacity == 90);
+        // Giữ Alt: nhận chuột.
+        let (seen, flags) = session.flags("tearoff", true, (200, 200), window).unwrap();
+        assert!(!seen.ignore && !flags.ignore_mouse);
+        assert!(session.flags("khác", false, (0, 0), window).is_none());
     }
 }

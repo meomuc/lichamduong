@@ -50,6 +50,34 @@ export function attach(pid) {
           `Add-Type -AssemblyName UIAutomationClient; ${MOUSE} foreach ($w in [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)) { if ($w.Current.ProcessId -eq [int]$env:UIA_PID -and $w.Current.Name -eq '${title}') { $b = $w.Current.BoundingRectangle; @{ x = [int]$b.X; y = [int]$b.Y; w = [int]$b.Width; h = [int]$b.Height } | ConvertTo-Json -Compress } }`,
         ),
       ),
+    /** Cờ Win32 của cửa sổ: kiểu mở rộng, độ đậm layered (0-255) và lớp chủ sở hữu. Tìm bằng EnumWindows vì UIA không liệt kê cửa sổ do Progman làm chủ. */
+    flags: (title = "Tờ lịch") =>
+      JSON.parse(
+        run0(
+          pid,
+          `Add-Type @'
+using System;using System.Text;using System.Runtime.InteropServices;
+public class Flags{
+public delegate bool P(IntPtr h,IntPtr l);
+[DllImport("user32.dll")]public static extern bool EnumWindows(P p,IntPtr l);
+[DllImport("user32.dll")]public static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);
+[DllImport("user32.dll")]public static extern bool IsWindowVisible(IntPtr h);
+[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern int GetWindowText(IntPtr h,StringBuilder s,int n);
+[DllImport("user32.dll")]public static extern int GetWindowLong(IntPtr h,int i);
+[DllImport("user32.dll")]public static extern IntPtr GetWindow(IntPtr h,uint c);
+[DllImport("user32.dll")]public static extern bool GetLayeredWindowAttributes(IntPtr h,out uint k,out byte a,out uint f);
+[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern int GetClassName(IntPtr h,StringBuilder s,int n);
+}
+'@
+$script:found = [IntPtr]::Zero
+[Flags]::EnumWindows({param($h,$l) $p=0; [Flags]::GetWindowThreadProcessId($h,[ref]$p)|Out-Null; if ($p -eq [uint32]$env:UIA_PID -and [Flags]::IsWindowVisible($h)) { $s=New-Object Text.StringBuilder 100; [Flags]::GetWindowText($h,$s,100)|Out-Null; if ($s.ToString() -eq '${title}') { $script:found = $h } }; $true},[IntPtr]::Zero)|Out-Null
+$h = $script:found
+$k = 0; $a = 255; $f = 0; [Flags]::GetLayeredWindowAttributes($h, [ref]$k, [ref]$a, [ref]$f) | Out-Null
+$o = [Flags]::GetWindow($h, 4); $sb = New-Object Text.StringBuilder 256
+if ($o -ne [IntPtr]::Zero) { [Flags]::GetClassName($o, $sb, 256) | Out-Null }
+@{ ex = [Flags]::GetWindowLong($h, -20); alpha = [int]$a; owner = $sb.ToString() } | ConvertTo-Json -Compress`,
+        ),
+      ),
     /** Kéo chuột trái từ (x, y) một đoạn (dx, dy), như người dùng kéo thanh tiêu đề. */
     drag: (x, y, dx, dy) =>
       run0(

@@ -1,12 +1,12 @@
 //! Quy tắc bố trí cửa sổ widget: lớp hiển thị, cỡ lưu, chiều cao vừa nội dung.
 
-use crate::config::{Layer, WIDGET_KEYS};
+use crate::config::{Layer, Widget, WIDGET_KEYS};
 
 /// Viền trong suốt quanh thẻ widget, tính theo pixel logic ở scale 100%.
 pub const GUTTER: f64 = 8.0;
 const MIN_FITTED: f64 = 120.0;
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LayerFlags {
     pub top: bool,
     pub bottom: bool,
@@ -19,6 +19,31 @@ pub fn layer_flags(layer: Layer) -> LayerFlags {
         top: layer == Layer::Top,
         bottom: layer == Layer::Desktop,
         desktop_owner: layer == Layer::Desktop,
+    }
+}
+
+/// Mọi cờ cửa sổ mong muốn của một widget tại một thời điểm. App đặt đủ các cờ này
+/// ở MỘT chỗ và luôn đặt lại Độ đậm sau cùng (winit ghi đè cờ kiểu cửa sổ mỗi lần đổi).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WindowFlags {
+    pub layer: LayerFlags,
+    /// Cửa sổ bỏ qua chuột (Bấm xuyên đang bật và không giữ Alt).
+    pub ignore_mouse: bool,
+    /// Độ đậm 10–100%; rõ hơn khi con trỏ nằm trên widget nếu có Độ đậm khi di chuột.
+    pub opacity: u32,
+}
+
+/// Cờ mong muốn cho widget `widget` khi chuột `hovered` và phím Alt `alt`.
+pub fn window_flags(widget: &Widget, alt: bool, hovered: bool) -> WindowFlags {
+    let opacity = if hovered {
+        widget.hover_opacity.unwrap_or(widget.opacity)
+    } else {
+        widget.opacity
+    };
+    WindowFlags {
+        layer: layer_flags(widget.layer),
+        ignore_mouse: widget.click_through && !alt,
+        opacity: opacity.clamp(10, 100),
     }
 }
 
@@ -93,6 +118,38 @@ pub fn step(visible: bool, exists: bool) -> Step {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::Config;
+
+    fn widget(f: impl FnOnce(&mut Widget)) -> Widget {
+        let mut w = Config::default().widgets.tearoff;
+        f(&mut w);
+        w
+    }
+
+    #[test]
+    fn flags_follow_the_layer_click_through_alt_and_hover() {
+        let w = widget(|w| {
+            w.layer = Layer::Desktop;
+            w.click_through = true;
+            w.opacity = 40;
+            w.hover_opacity = Some(100);
+        });
+        let idle = window_flags(&w, false, false);
+        assert_eq!(idle.layer, layer_flags(Layer::Desktop));
+        assert!(idle.ignore_mouse);
+        assert_eq!(idle.opacity, 40);
+        // Giữ Alt: chuột vào được để thao tác.
+        assert!(!window_flags(&w, true, false).ignore_mouse);
+        // Chuột nằm trên widget: rõ lên.
+        assert_eq!(window_flags(&w, false, true).opacity, 100);
+    }
+
+    #[test]
+    fn without_a_hover_opacity_the_opacity_stays_the_same() {
+        let w = widget(|w| w.opacity = 55);
+        assert_eq!(window_flags(&w, false, true).opacity, 55);
+        assert!(!window_flags(&w, false, false).ignore_mouse);
+    }
 
     #[test]
     fn a_widget_has_a_window_only_while_it_is_switched_on() {

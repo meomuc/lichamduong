@@ -1,6 +1,6 @@
 # 09: Lớp hiển thị, ghim, khóa, Bấm xuyên, Độ đậm, menu chuột phải
 
-**Status:** ready-for-agent
+**Status:** done (12/12/2026)
 **Blocked by:** 08 (Kéo, đổi cỡ, nhớ vị trí, Hít mép, nhiều màn hình)
 **Blocks:** 17
 **Đặc tả:** [native-ui-spec.md](../../specs/native-ui-spec.md), user story 12–16, 20
@@ -25,3 +25,7 @@ Chọn gắn desktop, bình thường, trên cùng; ghim, khóa vị trí; Bấm
 - [ ] Độ đậm bằng cửa sổ layered, chữ vẫn đậm đều
 - [ ] Ô nhập vẫn sao chép, dán được bằng chuột phải
 - [ ] Làm giao diện bằng Impeccable, theo `design-system/MASTER.md`, icon Lucide; đi được bằng Tab, Enter, phím cách, thấy viền focus; mọi điều khiển có nhãn và báo được trạng thái chọn.
+
+## Resolution
+
+Lớp Desktop/Thường/Trên cùng, ghim, khóa vị trí, Bấm xuyên (giữ Alt), Độ đậm và menu chuột phải cho Tờ lịch

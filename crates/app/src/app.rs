@@ -25,6 +25,7 @@ const SETTLE: Duration = Duration::from_millis(300);
 struct Pending {
     moved_at: Cell<Option<Instant>>,
     rescale: Cell<bool>,
+    applied: RefCell<win::Applied>,
 }
 
 /// Khung dùng chung cho mọi widget: giữ cửa sổ, hẹn giờ xử lý kéo xong và đổi DPI.
@@ -154,10 +155,38 @@ impl App {
         theme.set_zoom(self.session.borrow().zoom("tearoff") as f32);
         push_sheet(&window, &self.session.borrow().sheet());
         window.on_drag({
-            let weak = window.as_weak();
+            let (weak, app) = (window.as_weak(), Rc::downgrade(self));
             move || {
-                if let Some(window) = weak.upgrade() {
+                let (Some(window), Some(app)) = (weak.upgrade(), app.upgrade()) else {
+                    return;
+                };
+                if !app.session.borrow().is_locked("tearoff") {
                     win::drag(window.window());
+                }
+            }
+        });
+        window.on_pin({
+            let app = Rc::downgrade(self);
+            move || {
+                if let Some(app) = app.upgrade() {
+                    let result = app.session.borrow_mut().toggle_pin("tearoff");
+                    app.finish(result);
+                }
+            }
+        });
+        window.on_hide_widget({
+            let app = Rc::downgrade(self);
+            move || {
+                if let Some(app) = app.upgrade() {
+                    app.choose("ctx:tearoff:hide");
+                }
+            }
+        });
+        window.on_chosen({
+            let app = Rc::downgrade(self);
+            move |id| {
+                if let Some(app) = app.upgrade() {
+                    app.choose(&id);
                 }
             }
         });
@@ -170,6 +199,7 @@ impl App {
                 }
             }
         });
+        self.push_state(&window);
         window.show()?;
         Ok(self.attach("tearoff", window, |w, height| w.set_screen_limit(height)))
     }
@@ -216,6 +246,7 @@ impl App {
                 if !window.window().has_winit_window() {
                     return;
                 }
+                app.poll_flags(key, window.window(), &mut pending.applied.borrow_mut());
                 if pending.rescale.replace(false) {
                     // Mở ra, hoặc sang màn hình khác mức phóng: đặt lại chỗ và chiều cao tối đa.
                     app.place(key, window.window());
@@ -277,13 +308,42 @@ impl App {
         }
     }
 
+    /// Trạng thái ghim và khóa hiện trên nút và menu chuột phải.
+    fn push_state(&self, window: &TearoffWindow) {
+        let session = self.session.borrow();
+        window.set_pinned(session.layer("tearoff") == lunar_core::config::Layer::Top);
+        window.set_locked(session.is_locked("tearoff"));
+    }
+
+    /// Hỏi lõi cờ cửa sổ mong muốn (chuột, phím Alt, cài đặt) rồi đặt ở MỘT chỗ.
+    fn poll_flags(&self, key: &str, window: &slint::Window, applied: &mut win::Applied) {
+        let Some(rect) = win::outer_rect(window) else {
+            return;
+        };
+        let wanted = self
+            .session
+            .borrow()
+            .flags(key, win::alt_down(), win::cursor(), rect);
+        if let Some((_, flags)) = wanted {
+            win::apply_flags(window, &flags, applied);
+        }
+    }
+
+    fn finish(self: &Rc<Self>, result: Result<Changes, String>) {
+        match result {
+            Ok(changes) => self.apply(changes),
+            Err(e) => eprintln!("{e}"),
+        }
+    }
+
     /// Hàm duy nhất đổ lại giao diện sau mỗi thay đổi của lõi.
     pub fn apply(self: &Rc<Self>, changes: Changes) {
         if changes.widgets {
             self.reconcile();
-            let through = self.session.borrow().config().any_click_through();
+        }
+        if changes.flags {
             if let Some(shell) = &*self.sheet.borrow() {
-                win::set_click_through(shell.window.window(), through);
+                self.push_state(&shell.window);
             }
         }
         if changes.selection {
@@ -357,12 +417,11 @@ impl App {
                 return;
             }
             // Các cửa sổ này chưa có: nối ở các ticket nhắc nhở, Cài đặt, Giới thiệu.
-            Action::Settings(_)
-            | Action::OpenAgenda
-            | Action::NewAppointment
-            | Action::Skin(_)
-            | Action::Hide(_)
-            | Action::ToggleLock(_) => return,
+            Action::Hide(key) => self.session.borrow_mut().set_visible(key, false),
+            Action::ToggleLock(key) => self.session.borrow_mut().toggle_lock(key),
+            Action::Settings(_) | Action::OpenAgenda | Action::NewAppointment | Action::Skin(_) => {
+                return
+            }
         };
         match result {
             Ok(changes) => self.apply(changes),

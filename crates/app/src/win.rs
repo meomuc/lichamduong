@@ -1,5 +1,6 @@
 //! Mọi lời gọi Win32 `unsafe` của app nằm ở đây: ẩn thanh tác vụ, một bản chạy, tự khởi động.
 
+use lunar_core::layout::WindowFlags;
 use lunar_core::snap::Rect;
 use slint::winit_030::{winit::platform::windows::WindowAttributesExtWindows, WinitWindowAccessor};
 use std::cell::RefCell;
@@ -17,9 +18,12 @@ use windows_sys::Win32::System::Registry::{
     HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_BINARY, REG_OPTION_NON_VOLATILE, REG_SZ,
 };
 use windows_sys::Win32::System::Threading::CreateMutexW;
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_MENU};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, FindWindowW, RegisterClassW, SendMessageW, HWND_MESSAGE,
-    WM_COPYDATA, WNDCLASSW,
+    CreateWindowExW, DefWindowProcW, FindWindowW, GetCursorPos, GetWindowLongW, RegisterClassW,
+    SendMessageW, SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowLongW, SetWindowPos,
+    GWLP_HWNDPARENT, GWL_EXSTYLE, HWND_BOTTOM, HWND_MESSAGE, HWND_NOTOPMOST, HWND_TOPMOST,
+    LWA_ALPHA, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, WM_COPYDATA, WNDCLASSW, WS_EX_LAYERED,
 };
 
 /// Cửa sổ Cài đặt có chỗ trên thanh tác vụ; mọi cửa sổ widget và cửa sổ báo thì không.
@@ -36,15 +40,6 @@ pub fn select_backend() -> Result<(), slint::PlatformError> {
             attributes.with_skip_taskbar(!in_taskbar)
         })
         .select()
-}
-
-/// Bấm xuyên: chuột đi qua cửa sổ xuống nền bên dưới.
-pub fn set_click_through(window: &slint::Window, on: bool) {
-    window.with_winit_window(|w| {
-        if let Err(e) = w.set_cursor_hittest(!on) {
-            eprintln!("không đổi được Bấm xuyên: {e}");
-        }
-    });
 }
 
 /// Bắt đầu kéo cả cửa sổ bằng chuột (gọi lúc nhấn chuột trên thanh tiêu đề).
@@ -143,14 +138,111 @@ pub fn work_areas() -> Vec<Rect> {
     areas
 }
 
+/// Vị trí con trỏ chuột (pixel vật lý).
+pub fn cursor() -> (i32, i32) {
+    let mut point = windows_sys::Win32::Foundation::POINT { x: 0, y: 0 };
+    // SAFETY: `point` là biến cục bộ nhận kết quả.
+    unsafe { GetCursorPos(&mut point) };
+    (point.x, point.y)
+}
+
+/// Phím Alt đang giữ.
+pub fn alt_down() -> bool {
+    // SAFETY: hàm chỉ đọc trạng thái bàn phím.
+    unsafe { GetAsyncKeyState(i32::from(VK_MENU)) < 0 }
+}
+
+fn progman() -> HWND {
+    let class = wide("Progman");
+    // SAFETY: tên lớp kết thúc bằng 0.
+    unsafe { FindWindowW(class.as_ptr(), std::ptr::null()) }
+}
+
+/// Cờ đã đặt lên một cửa sổ, kèm cửa sổ desktop lúc đặt (đổi khi Explorer khởi động lại).
+#[derive(Default)]
+pub struct Applied {
+    flags: Option<WindowFlags>,
+    desktop: usize,
+}
+
+fn hwnd_of(window: &slint::Window) -> Option<HWND> {
+    window
+        .with_winit_window(|w| {
+            use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+            match w.window_handle().ok()?.as_raw() {
+                RawWindowHandle::Win32(handle) => Some(handle.hwnd.get() as HWND),
+                _ => None,
+            }
+        })
+        .flatten()
+}
+
+/// MỘT chỗ duy nhất đổi cờ cửa sổ. winit ghi đè cả kiểu cửa sổ mỗi lần đổi một cờ, nên Độ đậm
+/// (cửa sổ layered) luôn được đặt lại SAU CÙNG.
+pub fn apply_flags(window: &slint::Window, flags: &WindowFlags, applied: &mut Applied) {
+    let Some(hwnd) = hwnd_of(window) else { return };
+    let desktop = progman() as usize;
+    let previous = applied.flags;
+    let explorer_restarted = flags.layer.desktop_owner && desktop != applied.desktop;
+    if previous == Some(*flags) && !explorer_restarted {
+        return;
+    }
+    if previous.is_none_or(|p| p.ignore_mouse != flags.ignore_mouse) {
+        window.with_winit_window(|w| {
+            if let Err(e) = w.set_cursor_hittest(!flags.ignore_mouse) {
+                eprintln!("không đổi được Bấm xuyên: {e}");
+            }
+        });
+    }
+    if previous.is_none_or(|p| p.layer != flags.layer) || explorer_restarted {
+        // SAFETY: HWND thuộc tiến trình này; chủ sở hữu là Progman hoặc không có (ADR 0002).
+        unsafe {
+            let owner = if flags.layer.desktop_owner {
+                progman()
+            } else {
+                std::ptr::null_mut()
+            };
+            SetWindowLongPtrW(hwnd, GWLP_HWNDPARENT, owner as isize);
+            let level = if flags.layer.top {
+                HWND_TOPMOST
+            } else {
+                HWND_NOTOPMOST
+            };
+            let keep = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+            SetWindowPos(hwnd, level, 0, 0, 0, 0, keep);
+            if flags.layer.bottom {
+                SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, keep);
+            }
+        }
+    }
+    // SAFETY: HWND hợp lệ; đặt kiểu layered rồi độ đậm, luôn là bước cuối.
+    unsafe {
+        let style = GetWindowLongW(hwnd, GWL_EXSTYLE);
+        SetWindowLongW(hwnd, GWL_EXSTYLE, style | WS_EX_LAYERED as i32);
+        SetLayeredWindowAttributes(hwnd, 0, (flags.opacity * 255 / 100) as u8, LWA_ALPHA);
+    }
+    applied.flags = Some(*flags);
+    applied.desktop = desktop;
+}
+
 fn wide(text: &str) -> Vec<u16> {
     text.encode_utf16().chain([0]).collect()
 }
 
 // ---- Một bản chạy ----
 
-const MUTEX_NAME: &str = "Local\\vn.lunarwidget.native.single";
-const MESSAGE_CLASS: &str = "VnLunarWidgetNativeMessages";
+const MUTEX_PREFIX: &str = "Local\\vn.lunarwidget.native.";
+const CLASS_PREFIX: &str = "VnLunarWidgetNative";
+
+/// Mỗi thư mục dữ liệu là một "bản chạy": hai thư mục khác nhau chạy song song được
+/// (app đã cài và bản thử, hoặc các lượt kiểm thử), cùng thư mục thì chỉ một.
+fn instance_name(prefix: &str, data_dir: &std::path::Path) -> String {
+    let mut hash: u32 = 0x811c_9dc5;
+    for byte in data_dir.to_string_lossy().to_lowercase().bytes() {
+        hash = (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193);
+    }
+    format!("{prefix}{hash:08x}")
+}
 /// Mã gửi kèm `WM_COPYDATA`: "hiện lại các widget".
 const COPY_SHOW: usize = 0x4c41;
 /// Mã gửi kèm `WM_COPYDATA`: làm một việc theo mã mục menu (dùng cho `--do` và kiểm thử).
@@ -176,8 +268,8 @@ pub enum Claim {
 }
 
 /// `action` là mã mục menu mà bản thứ hai nhờ bản đang chạy làm; không có thì chỉ nhờ hiện lại widget.
-pub fn claim_single_instance(action: Option<&str>) -> Claim {
-    let name = wide(MUTEX_NAME);
+pub fn claim_single_instance(data_dir: &std::path::Path, action: Option<&str>) -> Claim {
+    let name = wide(&instance_name(MUTEX_PREFIX, data_dir));
     // SAFETY: tên kết thúc bằng 0; thuộc tính bảo mật rỗng là hợp lệ.
     let (handle, error) = unsafe {
         let handle = CreateMutexW(std::ptr::null(), 0, name.as_ptr());
@@ -190,7 +282,7 @@ pub fn claim_single_instance(action: Option<&str>) -> Claim {
     // SAFETY: handle vừa tạo; chuỗi kết thúc bằng 0; dữ liệu gửi nằm trong biến cục bộ suốt lúc gửi.
     unsafe {
         CloseHandle(handle);
-        let class = wide(MESSAGE_CLASS);
+        let class = wide(&instance_name(CLASS_PREFIX, data_dir));
         let target = FindWindowW(class.as_ptr(), std::ptr::null());
         if !target.is_null() {
             let text = action.unwrap_or_default().as_bytes();
@@ -262,10 +354,14 @@ unsafe extern "system" fn message_proc(
 }
 
 /// Mở cửa sổ ẩn nhận lời nhắn từ bản chạy thứ hai: hiện lại widget, hoặc làm một việc theo mã mục menu. Gọi trên luồng giao diện.
-pub fn listen(on_show: impl Fn() + 'static, on_action: impl Fn(&str) + 'static) {
+pub fn listen(
+    data_dir: &std::path::Path,
+    on_show: impl Fn() + 'static,
+    on_action: impl Fn(&str) + 'static,
+) {
     ON_SHOW.with(|f| *f.borrow_mut() = Some(Box::new(on_show)));
     ON_ACTION.with(|f| *f.borrow_mut() = Some(Box::new(on_action)));
-    let class = wide(MESSAGE_CLASS);
+    let class = wide(&instance_name(CLASS_PREFIX, data_dir));
     // SAFETY: các chuỗi kết thúc bằng 0 và sống suốt lời gọi; lớp đăng ký một lần cho tiến trình.
     unsafe {
         let instance = GetModuleHandleW(std::ptr::null());

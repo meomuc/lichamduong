@@ -27,21 +27,22 @@ fn main() -> Result<(), slint::PlatformError> {
         .position(|a| a == "--do")
         .and_then(|i| args.get(i + 1))
         .map(String::as_str);
-    let win::Claim::First(_instance) = win::claim_single_instance(action) else {
+    let dir = data_dir();
+    let win::Claim::First(_instance) = win::claim_single_instance(&dir, action) else {
         return Ok(());
     };
     win::select_backend()?;
-    let dir = data_dir();
     if let Err(e) = std::fs::create_dir_all(&dir) {
         eprintln!("không tạo được thư mục dữ liệu: {e}");
     }
     let session = Session::open(Env {
         now: Local::now().naive_local(),
-        data_dir: dir,
+        data_dir: dir.clone(),
         scale: 1.0,
     });
     let app = app::App::new(session)?;
     win::listen(
+        &dir,
         {
             let app = app.clone();
             move || app.show_all()
