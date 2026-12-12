@@ -2,6 +2,7 @@
 
 mod app;
 mod face;
+mod fonts;
 mod notify;
 mod theme;
 mod win;

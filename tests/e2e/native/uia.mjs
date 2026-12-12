@@ -110,6 +110,8 @@ if ($o -ne [IntPtr]::Zero) { [Flags]::GetClassName($o, $sb, 256) | Out-Null }
     /** Trạng thái chọn của nút chọn được (tab, ô ngày), theo nhãn. */
     checked: (name, prefix = false) =>
       run(pid, `$e = Find ${quote(name)} $${prefix}; if ($e) { $e.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState }`, widget) === "On",
+    /** Đưa focus bàn phím vào phần tử `name` rồi gửi phím (cú pháp SendKeys, ví dụ `{ESC}`). */
+    press: (name, keys) => run(pid, `$e = Find ${quote(name)} $false; if (-not $e) { throw 'không thấy phần tử' }; $e.SetFocus(); Start-Sleep -Milliseconds 400; Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('${keys}'); 'ok'`, widget) === "ok",
     invoke: (name, prefix = false) =>
       run(
         pid,

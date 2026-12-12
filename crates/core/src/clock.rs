@@ -1,6 +1,8 @@
 //! Đồng hồ kim: góc kim, giờ chữ, mặt nào được vẽ và nhịp vẽ (ADR 0004: ẩn hoặc bị che thì ngừng vẽ).
 
-use chrono::{NaiveTime, Timelike};
+use crate::fengshui::{clock_info, Element};
+use crate::sheet::weekday_name;
+use chrono::{Datelike, NaiveDateTime, NaiveTime, Timelike};
 use std::time::Duration;
 
 /// Mặt đồng hồ bản native vẽ được. Mặt khác trong `settings.json` hiện Tối giản,
@@ -8,11 +10,115 @@ use std::time::Duration;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Face {
     Minimal,
+    LuoPan,
+    Dharma,
 }
 
+/// Các mặt người dùng chọn được: (mã lưu trong `settings.json`, tên hiện ra).
+pub const FACE_CHOICES: [(&str, &str); 3] = [
+    ("theme", "Theo theme"),
+    ("luopan", "La Kinh"),
+    ("dharma", "Pháp luân"),
+];
+
 impl Face {
-    pub fn resolve(_saved: &str) -> Self {
-        Face::Minimal
+    pub fn resolve(saved: &str) -> Self {
+        match saved {
+            "luopan" => Face::LuoPan,
+            "dharma" => Face::Dharma,
+            _ => Face::Minimal,
+        }
+    }
+
+    /// Mã trong `FACE_CHOICES` đang được chọn.
+    pub fn choice(self) -> &'static str {
+        match self {
+            Face::Minimal => "theme",
+            Face::LuoPan => "luopan",
+            Face::Dharma => "dharma",
+        }
+    }
+}
+
+/// Pháp luân quay một nấc 3° mỗi giây, hết một vòng sau 120 giây; đứng yên khi `moving` tắt
+/// (kim giây tắt, ngủ, hoặc Windows tắt hiệu ứng).
+pub fn wheel_angle(unix_seconds: i64, moving: bool) -> f32 {
+    if moving {
+        (unix_seconds.rem_euclid(120) * 3) as f32
+    } else {
+        0.0
+    }
+}
+
+/// Góc quay vòng 12 chi: một vòng mỗi 24 giờ, Tý ở đỉnh lúc nửa đêm.
+pub fn branch_turn(time: NaiveTime) -> f32 {
+    -(time.hour() as f32 + time.minute() as f32 / 60.0) * 15.0
+}
+
+pub const ELEMENT_NAMES: [(Element, &str); 5] = [
+    (Element::Wood, "Mộc"),
+    (Element::Fire, "Hỏa"),
+    (Element::Earth, "Thổ"),
+    (Element::Metal, "Kim"),
+    (Element::Water, "Thủy"),
+];
+
+fn element_name(element: Element) -> &'static str {
+    ELEMENT_NAMES
+        .iter()
+        .find(|(e, _)| *e == element)
+        .map_or("", |(_, name)| name)
+}
+
+/// Chữ trên bảng thông tin phong thủy dưới mặt đồng hồ.
+#[derive(Debug, Clone, PartialEq)]
+pub struct InfoPlate {
+    /// "Giờ Giáp Tý · Hoàng Đạo".
+    pub hour: String,
+    /// Hành của giờ.
+    pub element: &'static str,
+    pub element_tip: String,
+    pub hexagram: &'static str,
+    pub meaning: &'static str,
+    pub hexagram_tip: String,
+    /// Từ hào 1 (dưới cùng) tới hào 6; `true` là hào dương.
+    pub lines: [bool; 6],
+    pub moving_line: u8,
+    pub footer: String,
+}
+
+pub fn info_plate(now: NaiveDateTime) -> InfoPlate {
+    let info = clock_info(now);
+    let leap = if info.lunar.leap { " nhuận" } else { "" };
+    InfoPlate {
+        hour: format!(
+            "Giờ {} · {}",
+            info.hour.can_chi,
+            if info.hour.lucky {
+                "Hoàng Đạo"
+            } else {
+                "Hắc Đạo"
+            }
+        ),
+        element: element_name(info.hour.element),
+        element_tip: format!("Hành của giờ. Ngày: {}", info.day_nap_am),
+        hexagram: info.hexagram.name,
+        meaning: info.hexagram.meaning,
+        hexagram_tip: format!("Quẻ {}, lập theo Mai Hoa Dịch Số", info.hexagram.number),
+        lines: info.hexagram.lines,
+        moving_line: info.hexagram.moving_line,
+        footer: format!(
+            "{} {}/{} · Âm {}/{}{leap} {} · Ngày {} · {} · {}",
+            weekday_name(now.date()),
+            now.day(),
+            now.month(),
+            info.lunar.day,
+            info.lunar.month,
+            info.year_can_chi,
+            info.day_can_chi,
+            info.solar_term,
+            info.moon.name
+        ),
     }
 }
 
@@ -53,6 +159,11 @@ pub fn time_text(time: NaiveTime) -> String {
         time.minute(),
         time.second()
     )
+}
+
+/// Pháp luân chỉ quay khi kim giây bật, widget đang được thấy và Windows không tắt hiệu ứng.
+pub fn wheel_moves(second_hand: bool, asleep: bool, animations: bool) -> bool {
+    second_hand && !asleep && animations
 }
 
 /// Bao lâu vẽ lại một lần; `None` là không vẽ gì (ẩn hoặc bị che hết).
@@ -118,9 +229,71 @@ mod tests {
 
     #[test]
     fn faces_the_native_app_cannot_draw_show_minimal() {
-        for saved in ["theme", "ink", "luopan", "dharma", "không có mặt này"] {
+        for saved in ["theme", "ink", "bagua", "mandala", "không có mặt này"] {
             assert_eq!(Face::resolve(saved), Face::Minimal);
         }
+        assert_eq!(Face::resolve("luopan"), Face::LuoPan);
+        assert_eq!(Face::resolve("dharma"), Face::Dharma);
+        for (id, _) in FACE_CHOICES {
+            assert_eq!(Face::resolve(id).choice(), id);
+        }
+    }
+
+    #[test]
+    fn the_wheel_turns_three_degrees_a_second_and_stands_still_when_asked() {
+        assert_eq!(wheel_angle(0, true), 0.0);
+        assert_eq!(wheel_angle(1, true), 3.0);
+        assert_eq!(wheel_angle(119, true), 357.0);
+        assert_eq!(wheel_angle(120, true), 0.0);
+        assert_eq!(
+            wheel_angle(1_700_000_001, true),
+            (1_700_000_001 % 120 * 3) as f32
+        );
+        assert_eq!(wheel_angle(57, false), 0.0);
+    }
+
+    #[test]
+    fn the_wheel_stands_still_when_windows_turns_animations_off() {
+        assert!(wheel_moves(true, false, true));
+        assert!(!wheel_moves(true, false, false));
+        assert!(!wheel_moves(true, true, true));
+        assert!(!wheel_moves(false, false, true));
+    }
+
+    #[test]
+    fn the_branch_ring_makes_one_turn_a_day() {
+        assert_eq!(branch_turn(at(0, 0, 0, 0)), 0.0);
+        assert_eq!(branch_turn(at(6, 0, 0, 0)), -90.0);
+        assert_eq!(branch_turn(at(12, 30, 0, 0)), -187.5);
+    }
+
+    #[test]
+    fn the_info_plate_describes_the_given_moment() {
+        let now = chrono::NaiveDate::from_ymd_opt(2026, 12, 12)
+            .unwrap()
+            .and_hms_opt(9, 0, 0)
+            .unwrap();
+        let plate = info_plate(now);
+        assert!(
+            plate.hour.starts_with("Giờ ") && plate.hour.contains("Tỵ"),
+            "{}",
+            plate.hour
+        );
+        assert!(plate.hour.ends_with("Hoàng Đạo") || plate.hour.ends_with("Hắc Đạo"));
+        assert!(
+            plate.footer.starts_with("Thứ Bảy 12/12 · Âm 4/11 "),
+            "{}",
+            plate.footer
+        );
+        assert!(["Mộc", "Hỏa", "Thổ", "Kim", "Thủy"].contains(&plate.element));
+        assert!((1..=6).contains(&plate.moving_line));
+        // Giờ khác thì quẻ và giờ đổi theo, ngày giữ nguyên.
+        let evening = info_plate(now + chrono::Duration::hours(11));
+        assert_ne!(plate.hour, evening.hour);
+        assert_eq!(
+            plate.footer.split(" · ").nth(1),
+            evening.footer.split(" · ").nth(1)
+        );
     }
 
     #[test]

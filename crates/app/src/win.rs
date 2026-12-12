@@ -24,9 +24,10 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, FindWindowW, GetClassNameW, GetCursorPos, GetForegroundWindow,
     GetWindowLongPtrW, GetWindowLongW, GetWindowRect, GetWindowThreadProcessId, IsIconic,
     IsWindowVisible, RegisterClassW, SendMessageW, SetLayeredWindowAttributes, SetWindowLongPtrW,
-    SetWindowLongW, SetWindowPos, GWLP_HWNDPARENT, GWL_EXSTYLE, HWND_BOTTOM, HWND_MESSAGE,
-    HWND_NOTOPMOST, HWND_TOPMOST, LWA_ALPHA, MB_ICONEXCLAMATION, SWP_NOACTIVATE, SWP_NOMOVE,
-    SWP_NOSIZE, WM_COPYDATA, WNDCLASSW, WS_EX_LAYERED, WS_EX_TRANSPARENT,
+    SetWindowLongW, SetWindowPos, SystemParametersInfoW, GWLP_HWNDPARENT, GWL_EXSTYLE, HWND_BOTTOM,
+    HWND_MESSAGE, HWND_NOTOPMOST, HWND_TOPMOST, LWA_ALPHA, MB_ICONEXCLAMATION,
+    SPI_GETCLIENTAREAANIMATION, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, WM_COPYDATA, WNDCLASSW,
+    WS_EX_LAYERED, WS_EX_TRANSPARENT,
 };
 
 /// Cửa sổ Cài đặt có chỗ trên thanh tác vụ; mọi cửa sổ widget và cửa sổ báo thì không.
@@ -554,6 +555,21 @@ pub fn set_autostart(value: &str, enabled: bool) -> Result<(), String> {
         }
     }
     result
+}
+
+/// Windows có đang bật hiệu ứng động không (Cài đặt > Trợ năng > Hiệu ứng hình ảnh). Tắt thì Pháp luân đứng yên.
+pub fn animations_enabled() -> bool {
+    let mut on: i32 = 1;
+    // SAFETY: `on` là BOOL sống suốt lời gọi, đúng kích thước mà SPI_GETCLIENTAREAANIMATION ghi vào.
+    let ok = unsafe {
+        SystemParametersInfoW(
+            SPI_GETCLIENTAREAANIMATION,
+            0,
+            &mut on as *mut i32 as *mut std::ffi::c_void,
+            0,
+        )
+    };
+    ok == 0 || on != 0
 }
 
 /// Âm báo của Windows khi có nhắc nhở.

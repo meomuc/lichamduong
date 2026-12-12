@@ -99,7 +99,7 @@ pub struct App {
     tray: AppTray,
 }
 
-fn color(c: theme::Rgba) -> slint::Color {
+pub(super) fn color(c: theme::Rgba) -> slint::Color {
     slint::Color::from_argb_u8(c[3], c[0], c[1], c[2])
 }
 

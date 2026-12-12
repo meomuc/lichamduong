@@ -109,6 +109,8 @@ pub struct Session {
 pub struct ClockView {
     pub face: Face,
     pub second_hand: bool,
+    /// Bảng thông tin phong thủy dưới mặt đồng hồ.
+    pub show_info: bool,
     /// Số ngày kể từ đầu tháng âm, để vẽ pha trăng.
     pub moon_age: f64,
 }
@@ -156,8 +158,48 @@ impl Session {
         ClockView {
             face: Face::resolve(&clock.face),
             second_hand: clock.second_hand,
+            show_info: clock.show_info,
             moon_age: crate::fengshui::clock_info(now).moon.age,
         }
+    }
+
+    /// Chọn mặt đồng hồ (mã trong `FACE_CHOICES`).
+    pub fn set_clock_face(&mut self, id: &str) -> Result<Changes, String> {
+        if !crate::clock::FACE_CHOICES
+            .iter()
+            .any(|(choice, _)| *choice == id)
+        {
+            return Err(format!("Mặt đồng hồ không có: {id}"));
+        }
+        if self.config().clock.face == id {
+            return Ok(Changes::default());
+        }
+        self.config.update(json!({ "clock": { "face": id } }))?;
+        Ok(Changes {
+            clock: true,
+            ..Changes::default()
+        })
+    }
+
+    /// Hiện hoặc ẩn bảng thông tin phong thủy.
+    pub fn set_show_info(&mut self, on: bool) -> Result<Changes, String> {
+        if self.config().clock.show_info == on {
+            return Ok(Changes::default());
+        }
+        self.config.update(json!({ "clock": { "showInfo": on } }))?;
+        Ok(Changes {
+            clock: true,
+            ..Changes::default()
+        })
+    }
+
+    /// Độ đậm của widget (10–100%).
+    pub fn set_opacity(&mut self, key: &str, percent: u32) -> Result<Changes, String> {
+        self.patch_widgets(&[key], json!({ "opacity": percent.clamp(10, 100) }))
+    }
+
+    pub fn opacity(&self, key: &str) -> u32 {
+        self.config().widget(key).map_or(100, |w| w.opacity)
     }
 
     /// Bật hoặc tắt kim giây.
@@ -2127,7 +2169,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("settings.json"),
-            r#"{"clock":{"face":"luopan"}}"#,
+            r#"{"clock":{"face":"mandala"}}"#,
         )
         .unwrap();
         let mut session = open(&dir);
@@ -2136,7 +2178,7 @@ mod tests {
             crate::clock::Face::Minimal
         );
         session.set_second_hand(false).unwrap();
-        assert_eq!(session.config().clock.face, "luopan");
+        assert_eq!(session.config().clock.face, "mandala");
     }
 
     #[test]
@@ -2146,5 +2188,32 @@ mod tests {
         let first = session.clock(at(2026, 12, 12, 9)).moon_age;
         let later = session.clock(at(2026, 12, 15, 9)).moon_age;
         assert!((later - first - 3.0).abs() < 0.5, "{first} {later}");
+    }
+
+    #[test]
+    fn the_quick_settings_change_face_info_and_opacity_and_are_saved() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        assert!(session.set_clock_face("luopan").unwrap().clock);
+        assert_eq!(
+            session.clock(session.now()).face,
+            crate::clock::Face::LuoPan
+        );
+        assert!(!session.set_clock_face("luopan").unwrap().any());
+        assert!(session.set_clock_face("không có").is_err());
+        assert!(session.set_show_info(true).unwrap().clock);
+        assert!(session.clock(session.now()).show_info);
+        let changes = session.set_opacity("clock", 55).unwrap();
+        assert!(changes.flags);
+        assert_eq!(session.opacity("clock"), 55);
+        assert_eq!(
+            session
+                .set_opacity("clock", 3)
+                .map(|_| session.opacity("clock")),
+            Ok(10)
+        );
+        let again = open(&dir);
+        assert_eq!(again.clock(again.now()).face, crate::clock::Face::LuoPan);
+        assert!(again.clock(again.now()).show_info);
     }
 }

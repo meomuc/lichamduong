@@ -1,4 +1,20 @@
 import { Theme } from "theme.slint";
+import { Lucide, Icon, IconButton, TextButton, Label, Serif, Rule } from "parts.slint";
+
+export struct Choice { id: string, label: string }
+
+export struct InfoData {
+    hour: string,
+    element: string,
+    element-tip: string,
+    hexagram: string,
+    meaning: string,
+    hexagram-tip: string,
+    lines: [bool],
+    moving: int,
+    footer: string,
+}
+
 
 // Kim: đa giác tính góc ngay trong Slint (Slint không xoay được phần tử). Khung chỉ rộng bằng cây kim
 // nên mỗi nhịp chỉ phải vẽ lại một dải nhỏ.
@@ -34,6 +50,160 @@ component Hand inherits Path {
     Close {}
 }
 
+// Sáu hào, từ hào 1 (dưới cùng) lên; chấm bên phải đánh dấu hào động. Khung 34×30.
+component Hexagram inherits Rectangle {
+    in property <[bool]> lines;
+    in property <int> moving;
+    in property <length> unit: 1px * Theme.zoom;
+    width: 34 * root.unit;
+    height: 30 * root.unit;
+    accessible-role: text;
+    accessible-label: "Hào động " + root.moving;
+    for yang[i] in root.lines: Rectangle {
+        y: (26 - i * 5) * root.unit;
+        height: 3 * root.unit;
+        width: parent.width;
+        if yang: Rectangle { x: 0px; width: 26 * root.unit; background: Theme.colors.accent; }
+        if !yang: Rectangle { x: 0px; width: 11 * root.unit; background: Theme.colors.accent; }
+        if !yang: Rectangle { x: 15 * root.unit; width: 11 * root.unit; background: Theme.colors.accent; }
+        if i + 1 == root.moving: Rectangle {
+            x: 29 * root.unit;
+            y: -0.5 * root.unit;
+            width: 4 * root.unit;
+            height: 4 * root.unit;
+            border-radius: 2 * root.unit;
+            background: Theme.colors.accent;
+        }
+    }
+}
+
+component InfoPlate inherits Rectangle {
+    in property <InfoData> data;
+    height: 136px * Theme.zoom;
+    border-radius: Theme.radius-lg;
+    border-width: 1px * Theme.zoom;
+    border-color: Theme.colors.edge;
+    background: Theme.colors.paper;
+    accessible-role: groupbox;
+    accessible-label: "Thông tin phong thủy";
+    VerticalLayout {
+        padding-left: 12px * Theme.zoom;
+        padding-right: 12px * Theme.zoom;
+        padding-top: 6px * Theme.zoom;
+        padding-bottom: 6px * Theme.zoom;
+        spacing: 4px * Theme.zoom;
+        HorizontalLayout {
+            spacing: 8px * Theme.zoom;
+            Label { text: root.data.hour; font-size: Theme.title; font-weight: 600; horizontal-stretch: 1; }
+            Label { text: root.data.element; color: Theme.colors.accent; font-size: Theme.meta; accessible-description: root.data.element-tip; }
+        }
+        Rule { }
+        HorizontalLayout {
+            spacing: 12px * Theme.zoom;
+            alignment: start;
+            Hexagram { lines: root.data.lines; moving: root.data.moving; y: 0px; }
+            VerticalLayout {
+                alignment: center;
+                accessible-role: text;
+                accessible-label: "Quẻ " + root.data.hexagram + ": " + root.data.meaning;
+                accessible-description: root.data.hexagram-tip;
+                Serif { text: root.data.hexagram; font-size: Theme.day; }
+                Label { text: root.data.meaning; color: Theme.colors.muted; }
+            }
+        }
+        Rule { }
+        Text {
+            text: root.data.footer;
+            color: Theme.colors.muted;
+            font-family: Theme.sans;
+            font-size: Theme.meta;
+            wrap: word-wrap;
+            vertical-alignment: top;
+        }
+    }
+}
+
+// Một hàng của ngăn cài đặt nhanh: tên bên trái, các lựa chọn bên phải.
+component ChoiceRow inherits HorizontalLayout {
+    in property <string> legend;
+    in property <[Choice]> options;
+    in property <string> selected;
+    callback pick(string);
+    spacing: 8px * Theme.zoom;
+    Label { text: root.legend; font-size: Theme.meta; horizontal-stretch: 1; accessible-role: none; }
+    for option in root.options: TextButton {
+        text: option.label;
+        spoken: root.legend + ": " + option.label;
+        framed: true;
+        tab: true;
+        size: Theme.meta;
+        active: option.id == root.selected;
+        clicked => { root.pick(option.id); }
+    }
+}
+
+component QuickDrawer inherits Rectangle {
+    in property <[Choice]> faces;
+    in property <string> face;
+    in property <bool> show-info;
+    in property <bool> second-hand;
+    in property <int> strength;
+    callback set-face(string);
+    callback set-info(bool);
+    callback set-second-hand(bool);
+    callback change-opacity(int);
+    callback close;
+    property <[Choice]> on-off: [{ id: "on", label: "Bật" }, { id: "off", label: "Tắt" }];
+    height: body.preferred-height + 12px * Theme.zoom;
+    border-radius: Theme.radius-lg;
+    border-width: 1px * Theme.zoom;
+    border-color: Theme.colors.edge;
+    background: Theme.colors.paper;
+    accessible-role: groupbox;
+    accessible-label: "Cài đặt nhanh";
+    init => { scope.focus(); }
+    scope := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.close();
+                return accept;
+            }
+            reject
+        }
+        body := VerticalLayout {
+            padding-left: 12px * Theme.zoom;
+            padding-right: 12px * Theme.zoom;
+            padding-top: 6px * Theme.zoom;
+            padding-bottom: 6px * Theme.zoom;
+            spacing: 6px * Theme.zoom;
+            ChoiceRow {
+                legend: "Mặt đồng hồ";
+                options: root.faces;
+                selected: root.face;
+                pick(id) => { root.set-face(id); }
+            }
+            ChoiceRow {
+                legend: "Thông tin phong thủy";
+                options: root.on-off;
+                selected: root.show-info ? "on" : "off";
+                pick(id) => { root.set-info(id == "on"); }
+            }
+            ChoiceRow {
+                legend: "Kim giây";
+                options: root.on-off;
+                selected: root.second-hand ? "on" : "off";
+                pick(id) => { root.set-second-hand(id == "on"); }
+            }
+            HorizontalLayout {
+                spacing: 8px * Theme.zoom;
+                Label { text: "Độ đậm " + root.strength + "%"; font-size: Theme.meta; horizontal-stretch: 1; accessible-live-region: polite; }
+                IconButton { commands: Lucide.minus; label: "Giảm độ đậm"; enabled: root.strength > 10; clicked => { root.change-opacity(-5); } }
+                IconButton { commands: Lucide.plus; label: "Tăng độ đậm"; enabled: root.strength < 100; clicked => { root.change-opacity(5); } }
+            }
+        }
+    }
+}
+
 export component ClockWindow inherits Window {
     title: "Đồng hồ";
     no-frame: true;
@@ -41,78 +211,124 @@ export component ClockWindow inherits Window {
     always-on-top: false;
     // Ảnh mặt do Rust dựng đúng cỡ điểm ảnh thật; chữ số giờ và kim do Slint vẽ.
     in property <image> picture;
+    // Vành Pháp luân quay mỗi giây: ảnh riêng nằm trên mặt.
+    in property <image> wheel;
+    in property <bool> has-wheel;
     in property <string> time;
     in property <float> hour;
     in property <float> minute;
     in property <float> second;
     in property <bool> second-hand: true;
+    in property <color> hand-ink: Theme.colors.ink;
+    in property <color> hand-second: Theme.colors.accent;
+    in property <color> dial-color: Theme.colors.paper;
+    in property <bool> show-info;
+    in property <InfoData> info;
+    in property <[Choice]> faces;
+    in property <string> face;
+    in property <int> strength: 100;
     in property <bool> pinned;
     in property <bool> locked;
+    in-out property <bool> drawer-open;
     callback drag;
     callback pin;
     callback hide-widget;
-    callback toggle-second-hand;
+    callback set-second-hand(bool);
+    callback set-info(bool);
+    callback set-face(string);
+    callback change-opacity(int);
     callback chosen(string);
 
-    // Lề 8px trong suốt quanh mặt tròn 300px.
+    // Lề 8px trong suốt quanh mặt tròn 300px; bảng thông tin và ngăn cài đặt nằm dưới mặt.
     width: 316px * Theme.zoom;
-    height: 316px * Theme.zoom;
+    height: content.preferred-height;
     property <length> unit: 300px * Theme.zoom / 320;
 
-    Rectangle {
-        x: 8px * Theme.zoom;
-        y: 8px * Theme.zoom;
-        width: 300px * Theme.zoom;
-        height: 300px * Theme.zoom;
-        accessible-role: text;
-        accessible-label: "Đồng hồ";
+    content := VerticalLayout {
+        padding: 8px * Theme.zoom;
+        spacing: 8px * Theme.zoom;
+        Rectangle {
+            height: 300px * Theme.zoom;
+            accessible-role: text;
+            accessible-label: "Đồng hồ";
 
-        Image {
-            width: parent.width;
-            height: parent.height;
-            source: root.picture;
-        }
-        Text {
-            y: parent.height * 0.63;
-            width: parent.width;
-            text: root.time;
-            color: Theme.colors.ink;
-            font-family: Theme.sans;
-            font-size: 26px * Theme.zoom;
-            horizontal-alignment: center;
-        }
-        Hand { turn: root.hour; tip: 70; tail: 12; half: 3.5; unit: root.unit; fill: Theme.colors.ink; }
-        Hand { turn: root.minute; tip: 101; tail: 16; half: 2.4; unit: root.unit; fill: Theme.colors.ink; }
-        if root.second-hand: Hand { turn: root.second; tip: 106; tail: 30; half: 0.6; unit: root.unit; fill: Theme.colors.accent; }
-        Rectangle {
-            width: 10 * root.unit;
-            height: self.width;
-            border-radius: self.width / 2;
-            x: (parent.width - self.width) / 2;
-            y: (parent.height - self.height) / 2;
-            background: Theme.colors.accent;
-        }
-        Rectangle {
-            width: 3.6 * root.unit;
-            height: self.width;
-            border-radius: self.width / 2;
-            x: (parent.width - self.width) / 2;
-            y: (parent.height - self.height) / 2;
-            background: Theme.colors.paper;
-        }
-        // Kéo ở đâu trên mặt cũng di chuyển được cả cửa sổ (trừ khi đã khóa vị trí).
-        TouchArea {
-            mouse-cursor: root.locked ? MouseCursor.default : MouseCursor.move;
-            pointer-event(event) => {
-                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
-                    root.drag();
+            Image {
+                width: parent.width;
+                height: parent.height;
+                source: root.picture;
+            }
+            if root.has-wheel: Image {
+                width: parent.width;
+                height: parent.height;
+                source: root.wheel;
+            }
+            Text {
+                y: parent.height * 0.63;
+                width: parent.width;
+                text: root.time;
+                color: root.hand-ink;
+                font-family: Theme.sans;
+                font-size: 26px * Theme.zoom;
+                horizontal-alignment: center;
+            }
+            Hand { turn: root.hour; tip: 70; tail: 12; half: 3.5; unit: root.unit; fill: root.hand-ink; }
+            Hand { turn: root.minute; tip: 101; tail: 16; half: 2.4; unit: root.unit; fill: root.hand-ink; }
+            if root.second-hand: Hand { turn: root.second; tip: 106; tail: 30; half: 0.6; unit: root.unit; fill: root.hand-second; }
+            Rectangle {
+                width: 10 * root.unit;
+                height: self.width;
+                border-radius: self.width / 2;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                background: root.hand-second;
+            }
+            Rectangle {
+                width: 3.6 * root.unit;
+                height: self.width;
+                border-radius: self.width / 2;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                background: root.dial-color;
+            }
+            // Kéo ở đâu trên mặt cũng di chuyển được cả cửa sổ (trừ khi đã khóa vị trí).
+            TouchArea {
+                mouse-cursor: root.locked ? MouseCursor.default : MouseCursor.move;
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                        root.drag();
+                    }
                 }
             }
+            // Góc ngoài mặt tròn.
+            gear := IconButton {
+                x: parent.width - self.width;
+                y: 0px;
+                commands: root.drawer-open ? Lucide.x : Lucide.sliders;
+                label: root.drawer-open ? "Đóng cài đặt nhanh" : "Cài đặt nhanh";
+                active: root.drawer-open;
+                clicked => { root.drawer-open = !root.drawer-open; }
+            }
         }
+        if root.drawer-open: QuickDrawer {
+            faces: root.faces;
+            face: root.face;
+            show-info: root.show-info;
+            second-hand: root.second-hand;
+            strength: root.strength;
+            set-face(id) => { root.set-face(id); }
+            set-info(on) => { root.set-info(on); }
+            set-second-hand(on) => { root.set-second-hand(on); }
+            change-opacity(by) => { root.change-opacity(by); }
+            close => {
+                root.drawer-open = false;
+                gear.focus-it();
+            }
+        }
+        if !root.drawer-open && root.show-info: InfoPlate { data: root.info; }
     }
     ContextMenuArea {
         Menu {
-            MenuItem { title: root.second-hand ? "Tắt kim giây" : "Bật kim giây"; activated => { root.toggle-second-hand(); } }
+            MenuItem { title: root.second-hand ? "Tắt kim giây" : "Bật kim giây"; activated => { root.set-second-hand(!root.second-hand); } }
             MenuItem { title: root.pinned ? "Bỏ ghim" : "Ghim trên cùng"; activated => { root.pin(); } }
             MenuItem { title: root.locked ? "Mở khóa vị trí" : "Khóa vị trí"; activated => { root.chosen("ctx:clock:lock"); } }
             MenuItem { title: "Ẩn widget"; activated => { root.hide-widget(); } }
