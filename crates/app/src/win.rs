@@ -264,6 +264,17 @@ fn instance_name(prefix: &str, data_dir: &std::path::Path) -> String {
 const COPY_SHOW: usize = 0x4c41;
 /// Mã gửi kèm `WM_COPYDATA`: làm một việc theo mã mục menu (dùng cho `--do` và kiểm thử).
 const COPY_ACTION: usize = 0x4c42;
+/// Mã mục menu dài nhất được nhận (ví dụ `tray:toggle:calendar`); dài hơn là bỏ.
+const MAX_ACTION_BYTES: usize = 64;
+
+/// Mã mục menu từ dữ liệu nhận được: chỉ nhận chữ ASCII hiển thị được và không quá `MAX_ACTION_BYTES`,
+/// vì bất kỳ tiến trình nào cùng phiên đăng nhập cũng gửi được `WM_COPYDATA` tới cửa sổ này.
+fn action_id(bytes: &[u8]) -> Option<String> {
+    let valid = !bytes.is_empty()
+        && bytes.len() <= MAX_ACTION_BYTES
+        && bytes.iter().all(|b| b.is_ascii_graphic());
+    valid.then(|| String::from_utf8_lossy(bytes).into_owned())
+}
 
 /// Giữ mutex cho tới khi thoát.
 pub struct Instance(HANDLE);
@@ -340,11 +351,17 @@ unsafe extern "system" fn message_proc(
         // SAFETY: với WM_COPYDATA, lparam trỏ tới COPYDATASTRUCT hợp lệ trong lúc xử lý.
         let data = unsafe { &*(lparam as *const COPYDATASTRUCT) };
         if data.dwData == COPY_ACTION && !data.lpData.is_null() {
-            // SAFETY: lpData trỏ tới cbData byte hợp lệ trong lúc xử lý; chép ra trước khi hoãn.
+            // Quá dài thì bỏ ngay, không đọc vùng nhớ do bên gửi tự khai.
+            if data.cbData as usize > MAX_ACTION_BYTES {
+                return 0;
+            }
+            // SAFETY: lpData trỏ tới cbData (đã giới hạn) byte hợp lệ trong lúc xử lý; chép ra trước khi hoãn.
             let bytes = unsafe {
                 std::slice::from_raw_parts(data.lpData as *const u8, data.cbData as usize)
             };
-            let id = String::from_utf8_lossy(bytes).into_owned();
+            let Some(id) = action_id(bytes) else {
+                return 0;
+            };
             let _ = slint::invoke_from_event_loop(move || {
                 ON_ACTION.with(|f| {
                     if let Some(f) = &*f.borrow() {
@@ -694,5 +711,23 @@ mod tests {
         assert!(!autostart_enabled(PROBE));
         // Thử bằng tên riêng, giá trị thật của app không bị đụng tới.
         assert_eq!(autostart_enabled(AUTOSTART_VALUE), installed_before);
+    }
+
+    #[test]
+    fn only_short_printable_ascii_ids_are_accepted_from_other_processes() {
+        assert_eq!(
+            action_id(b"tray:show-all").as_deref(),
+            Some("tray:show-all")
+        );
+        assert_eq!(
+            action_id(&[b'a'; MAX_ACTION_BYTES]).map(|s| s.len()),
+            Some(64)
+        );
+        assert_eq!(action_id(&[b'a'; MAX_ACTION_BYTES + 1]), None);
+        assert_eq!(action_id(b""), None);
+        assert_eq!(action_id(b"tray:\x00x"), None);
+        assert_eq!(action_id(b"tray: show"), None);
+        assert_eq!(action_id("tray:ế".as_bytes()), None);
+        assert_eq!(action_id(&[0xff, 0xfe]), None);
     }
 }
