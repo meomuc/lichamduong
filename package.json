@@ -11,7 +11,9 @@
     "e2e": "node tests/e2e/run.mjs",
     "measure": "node tests/e2e/measure.mjs",
     "notices": "node scripts/third-party-notices.mjs",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "e2e:native": "node tests/e2e/native/run.mjs",
+    "measure:native": "node tests/e2e/native/measure.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
