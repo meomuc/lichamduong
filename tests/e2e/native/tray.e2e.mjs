@@ -5,14 +5,15 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { check, sleep } from "./common.mjs";
 
-const processCount = () =>
-  Number(execFileSync("powershell", ["-NoProfile", "-Command", "@(Get-Process lunar-widget -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*\\target\\*' }).Count"], { encoding: "utf8" }).trim());
+// Chỉ đếm tiến trình chạy đúng file đang kiểm, không đếm bản khác của người dùng đang mở.
+const processCount = (exe) =>
+  Number(execFileSync("powershell", ["-NoProfile", "-Command", `@(Get-Process lunar-widget -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq '${exe}' }).Count`], { encoding: "utf8" }).trim());
 
 export default async function tray(ui, app) {
   const send = (id) => execFileSync(app.exe, ["--do", id], { env: { ...process.env, LUNAR_NATIVE_DATA: app.data }, stdio: "ignore" });
   const saved = () => JSON.parse(readFileSync(join(app.data, "settings.json"), "utf8")).widgets.tearoff.visible;
 
-  check("mở lần hai không tạo thêm tiến trình", (send("tray:show-all"), processCount()) === 1);
+  check("mở lần hai không tạo thêm tiến trình", (send("tray:show-all"), processCount(app.exe)) === 1);
   check("Tờ lịch không có nút trên thanh tác vụ", !ui.hasInTaskbar());
 
   send("tray:toggle:tearoff");

@@ -6,12 +6,14 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
+// Thư mục build: đặt CARGO_TARGET_DIR để dựng nơi khác khi file chạy trong target/ đang được dùng.
+export const TARGET = process.env.CARGO_TARGET_DIR ?? join(ROOT, "target");
 export const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 export function build(profile) {
   const flag = profile === "release" ? "--release" : "";
   execSync(`cargo build -p lunar-native ${flag}`, { cwd: ROOT, stdio: "inherit" });
-  return join(ROOT, "target", profile, "lunar-widget.exe");
+  return join(TARGET, profile, "lunar-widget.exe");
 }
 
 /** Mở file chạy với thư mục dữ liệu tạm; trả về tiến trình và đường dẫn dữ liệu. */
