@@ -1,6 +1,6 @@
 # LunarWidget - Design System
 
-Widget nhỏ đặt trên desktop, người dùng liếc nhanh: súc tích, yên tĩnh, đọc được trên mọi hình nền. Ba chế độ: Sáng (mô phỏng giấy lịch, mặc định), Tối, Trong mờ; màu nhấn do người dùng chọn. Token khai báo tại `src/shared/styles.css`, giá trị theo theme tại `src/shared/theme.ts`; không dùng giá trị ngoài danh sách.
+Widget nhỏ đặt trên desktop, người dùng liếc nhanh: súc tích, yên tĩnh, đọc được trên mọi hình nền. Ba chế độ: Sáng (mô phỏng giấy lịch, mặc định), Tối, Trong mờ; màu nhấn do người dùng chọn. Giao diện vẽ bằng Slint (bộ vẽ phần mềm). Bảng màu tính ở `crates/app/src/theme.rs` rồi đẩy vào global `Theme` (`crates/app/ui/theme.slint`); thành phần chỉ đọc `Theme`, không viết màu riêng. Ngoại lệ có tên: global `Fixed` giữ ba màu không đổi theo theme (lớp phủ và chữ của Cửa sổ báo, bóng khung widget). Không dùng giá trị ngoài danh sách.
 
 ## Màu
 
@@ -22,7 +22,7 @@ Widget nhỏ đặt trên desktop, người dùng liếc nhanh: súc tích, yên
 
 - Trong mờ: bảng màu Sáng với `paper` đục 90%, `surface` và `field` 94%; không làm nhòe nền.
 - Màu nhấn người dùng nhập được kéo đậm/nhạt tới khi đạt 4.5:1 trên `paper` và `surface`.
-- Mọi màu chữ đạt 4.5:1 ở cả ba chế độ (kiểm bằng `src/shared/theme.test.ts`).
+- Mọi màu chữ đạt 4.5:1 ở cả ba chế độ (test trong `crates/app/src/theme.rs`).
 
 ## Màu riêng của widget
 
@@ -43,7 +43,7 @@ Widget nhỏ đặt trên desktop, người dùng liếc nhanh: súc tích, yên
 
 ## Bộ ký hiệu theo theme
 
-Theme khai tên hình trong `ThemeDefinition.marks`; hình vẽ ở `src/shared/marks.tsx`. Thành phần không rẽ nhánh theo tên theme. Các theme khác nhau bằng hình, không chỉ bằng màu (`marks.test.ts`).
+Bản native hiện chỉ có theme **Đơn giản**; các theme khác nằm trong bảng dưới để thêm sau. Hình ký hiệu là đường SVG khai trong `Theme.marks` (`theme.slint`), thành phần không rẽ nhánh theo tên theme. Các theme khác nhau bằng hình, không chỉ bằng màu (test `mark_tests`).
 
 | Ký hiệu | Đơn giản | Lịch Bloc | Thủy Mặc | Đạo Giáo | Mật Tông | Âm Dương | Thiền |
 |---|---|---|---|---|---|---|---|
@@ -69,50 +69,48 @@ Ngoại lệ: chế độ Năm dùng chung một kiểu (vòng tròn hôm nay, g
 
 ## Đánh dấu đang chọn
 
-- Không tô nền cho ngày, dòng hay nút phụ đang chọn; dùng viền.
+- Không tô nền cho ngày hay dòng đang chọn; dùng viền. Ngoại lệ: tab và nút chọn một trong nhóm (`TextButton` `active`) tô nền `accent` với chữ `on-accent`, vì chúng là điều khiển chính của hàng.
 - Ô ngày: vòng và dấu hôm nay theo bộ ký hiệu của theme. Dòng danh sách và tuần: viền `accent`.
+- Mọi điều khiển báo trạng thái chọn cho trình đọc màn hình (`accessible-checked`).
 
 ## Cửa sổ Cài đặt
 
 - Cửa sổ có thanh tiêu đề hệ thống, tối thiểu 640×440; không đặt nút cài đặt trên mặt widget.
-- Cột điều hướng trái 176px (Chung, Từng widget, Giao diện); nội dung cuộn dọc.
-- Mỗi nhóm là một khung `surface` viền `line`, các dòng ngăn bằng đường kẻ: nhãn và chú thích bên trái, điều khiển bên phải; hết chỗ thì xuống dòng.
-- Bật/tắt dùng công tắc kèm chữ "Bật"/"Tắt"; slider luôn kèm giá trị và đơn vị; chọn 1 trong vài mục dùng nhóm nút liền.
-- Thay đổi áp ngay, không có nút Lưu.
+- Cột điều hướng trái 176px: Chung, Giao diện, Từng widget, Giới thiệu; nội dung cuộn dọc. "Từng widget" có thêm hàng nút chọn widget.
+- Mỗi nhóm mở bằng một dòng tiêu đề (chữ serif), các dòng cách nhau bằng khoảng trắng, không bọc khung hay lồng thẻ. Nhãn và chú thích ở trên, điều khiển ở dưới hoặc bên phải.
+- Công tắc cao 24px, kèm chữ "Bật"/"Tắt" bên trái; slider luôn kèm giá trị và đơn vị, kéo chỉ ghi khi nhả chuột và dùng được bằng phím mũi tên; chọn 1 trong vài mục dùng nhóm nút; màu có ô gợi ý, nút "Theo theme", "Chọn…" và ô mã `#rrggbb`.
+- Thay đổi áp ngay, không có nút Lưu. Lỗi hiện thành một dòng đỏ báo lên trình đọc màn hình.
+- Trang Giới thiệu có phiên bản, tác giả, nút "Mời tác giả ly cà phê" mở mã QR, nguồn dữ liệu, quyền riêng tư và ghi công Slint (`AboutSlint`).
 
 ## Chữ
 
 - Heading, số ngày: `Cambria, "Times New Roman", serif`.
 - Body: `"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif`.
-- Thang: `meta` 11, `body` 13, `title` 15, `day` 17, `display` 96. Không dùng chữ dưới 11px ở 100%. Cỡ chữ riêng của widget nhân cả thang qua `--font-scale`.
+- Thang: `meta` 11, `body` 13, `title` 15, `day` 17, `display` 96 (`Theme.meta`, `Theme.body`…). Không dùng chữ dưới 11px ở 100%. Cỡ chữ riêng của widget nhân cả thang qua `Theme.scale`, kích thước widget qua `Theme.zoom`.
+- Slint không có line-height: mỗi dòng nhận chiều cao cố định (`Theme.meta-line`, `Theme.body-line`).
 
 ## Bố cục
 
-- Chiều cao theo nội dung: thân widget giữ cỡ tự nhiên (biến thể `auto-height:` cho lưới và khung chờ), chạm đáy màn hình thì cuộn.
+- Chiều cao theo nội dung (cài đặt "Chiều cao theo nội dung"): thân widget giữ cỡ tự nhiên, chạm đáy màn hình thì cuộn.
 - Spacing bội số 4px.
 - Bo góc: widget `lg` 12px, nút và ô `md` 8px, dấu nhỏ `sm` 4px.
-- Cửa sổ chừa lề trong suốt 8px; thẻ widget dùng `shadow-widget` (viền tối 1px + bóng) để tách khỏi hình nền.
+- Cửa sổ chừa lề trong suốt 8px; thẻ widget (`WidgetFrame`) có viền `ring` 1px và bóng `Fixed.shadow` để tách khỏi hình nền.
 - Thanh tiêu đề 40px, là vùng kéo, mang nội dung thật (tab, tháng, ngày) thay vì tên widget.
 - Chia nhóm bằng đường kẻ `line` và khoảng cách; không lồng thẻ trong thẻ.
 
 ## Trạng thái và tương tác
 
 - Đủ loading (skeleton tĩnh), empty, error (kèm nút thử lại), success.
-- Hover, active đổi màu tức thì; không transition, không hiệu ứng lặp khi chạy nền. Ngoại lệ duy nhất: icon làm mới quay trong lúc đang tải.
-- Focus: outline 2px `accent`. Nút bấm tối thiểu 24×24px.
-- Icon: Lucide; nút chỉ có icon phải có `aria-label` và `title`.
+- Hover, active đổi màu tức thì; không transition (kể cả công tắc), không hiệu ứng lặp khi chạy nền. Đồng hồ có ngoại lệ riêng ở `pages/clock.md`.
+- Focus: viền 2px `accent`. Vùng bấm tối thiểu 24×24px (ngoại lệ: ô ngày chế độ Năm, không bấm được).
+- Đi được bằng Tab, Enter và phím cách; mọi điều khiển có nhãn (`accessible-label`) và báo được trạng thái bật hoặc chọn.
+- Icon: Lucide (đường vẽ ở `Lucide` trong `parts.slint`); nút chỉ có icon phải có nhãn đọc to.
 
 ## Theme
-- Định nghĩa ở `src/shared/themes/<id>.ts`; thành phần chỉ dùng token, không viết màu riêng theo theme.
-- Thêm theme: tạo file định nghĩa, đăng ký trong `themes/index.ts`, thêm id vào `SKINS` (`config.rs`) và tên vào `menu.rs`.
-- Mọi cặp chữ/nền đạt 4.5:1, kể cả trên hình chìm (`theme.test.ts` kiểm tự động). Hình chìm tối đa 8%.
-- Mỗi theme có ít nhất hai chế độ và bốn màu nhấn trở lên; mỗi theme nhớ lựa chọn riêng. Họa tiết khác nhau theo chế độ khai ở `variants`, đổi màu một file SVG bằng `recolor`.
-- **Lịch Bloc:** Giấy ngà (`#EAE0C8`, dải `#B54434`, ngày thường `#2A4B6C`) và Giấy đêm (`#2A2119`, dải `#8F3327`). Đường chia mục dùng lớp `ruled`/`ruled-below`.
-- **Thủy Mặc:** đen trắng tương phản mạnh, Giấy trắng và Mực đêm; núi mực và nét cọ; son chỉ cho ấn, nút thêm, Chủ nhật, ngày lễ, ngày xấu.
-- **Đạo Giáo:** Gỗ mun (mặc định) và Hoàng chỉ; khung hồi văn 9-slice, thái cực bát quái (thứ tự Tiên Thiên), tờ lịch riêng.
-- **Mật Tông** (`vajrayana`): màu khoáng thangka, Vải Thangka và Lưu ly; thanh tiêu đề boóc đô với dải ngũ sắc (`strip`); tờ lịch có số ngày giữa mandala. Chỉ dùng hình học và biểu tượng cát tường, không vẽ thần Phật hay chân ngôn.
-- **Âm Dương** (`yinyang`): Dương và Âm đảo nhau; đối xứng; tờ lịch có Thái Cực, Bát Quái Hậu Thiên (Ly trên, Khảm dưới), vòng 12 chi (Tý dưới, Ngọ trên), tô chi ngày và viền đứt chi xung.
-- **Thiền** (`zen`): Giấy dó (`#F8F6F0`, mực `#2C2C2A`) và Gỗ mun (`#1C1917`, mực `#EFECE6`); rêu và vàng làm màu nhấn, chu sa dùng tiết chế; hình chìm hoa sen góc phải dưới; biểu tượng nét đơn ở `src/shared/zen/icons.tsx` (nét 1.25–1.5px, đầu tròn); chuyển màu 300ms ease-out, không nảy. Tờ lịch thoáng, một nút thắt vô tận ngăn ngày dương với ngày âm, ensō quanh câu nói. Không vẽ tượng Phật hay chân ngôn.
-- Slot của theme: `seal`, `rule.image`, `overlay.frame`, `strip`, `variants`, `sheet`, `glyphs` (biểu tượng riêng cho chuông và nút cài đặt, hiện chỉ Thiền có). Nền tối tự đặt thì bỏ nét cọ.
-- Cửa sổ Cài đặt giữ kiểu Đơn giản, theo sáng/tối của theme đang chọn.
+
+- Bản native hiện chỉ có **Đơn giản**. Theme đã chọn mà chưa có thì hiện tạm bằng Đơn giản (dùng lựa chọn đã nhớ của Đơn giản), `appearance.skin` giữ nguyên trong file và không tự tắt Đồng hồ hay Nhắc nhở; Cài đặt không liệt kê theme chưa có. Mặt đồng hồ chưa có hiện Tối giản, `clock.face` giữ nguyên.
+- Thêm theme: khai bảng màu và bộ ký hiệu dạng dữ liệu, đăng ký trong `SKINS` (`config.rs`); không viết màu riêng theo theme trong `.slint`.
+- Mọi cặp chữ/nền đạt 4.5:1, kể cả màu nền và màu chữ người dùng chọn (tự kéo về cực cho đạt). Hình chìm tối đa 8%.
+- Mỗi theme có ít nhất hai chế độ và bốn màu nhấn trở lên và nhớ lựa chọn riêng.
+- Mô tả bảy theme dự kiến (Lịch Bloc, Thủy Mặc, Đạo Giáo, Mật Tông, Âm Dương, Thiền) vẫn theo bảng ký hiệu ở trên; họa tiết và khung riêng sẽ khai khi theme được làm lại cho bản native.
 - Vùng bấm tối thiểu 24px.
