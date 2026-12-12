@@ -1,10 +1,17 @@
 //! Lõi nghiệp vụ không phụ thuộc Tauri, Slint hay Win32.
 
+pub mod alarm_queue;
 pub mod config;
 pub mod fengshui;
+pub mod layout;
 pub mod lunar;
+pub mod menu_action;
 pub mod observances;
+pub mod pointer;
 pub mod reminders;
+pub mod schedule;
+pub mod snap;
 pub mod state;
 pub mod storage;
+pub mod summary;
 pub mod xemngay;

@@ -1,6 +1,6 @@
 # 04: Lõi nhận các quy tắc đang nằm trong vỏ Tauri
 
-**Status:** ready-for-agent
+**Status:** done (12/12/2026)
 **Blocked by:** 02 (Lõi nhận phong thủy, ngày lễ, nhắc nhở, cấu hình, đọc ghi file)
 **Blocks:** 07, 08, 14, 15
 **Đặc tả:** [native-ui-spec.md](../../specs/native-ui-spec.md), user story 70
@@ -23,3 +23,7 @@
 
 - [ ] App Tauri báo hẹn, khay, Hít mép như cũ
 - [ ] `npm run check` và `npm run e2e` xanh
+
+## Resolution
+
+Lõi nhận hàng đợi Cửa sổ báo, đến giờ nhắc, tóm tắt khay, hành động menu, trạng thái chuột/ngủ, bố trí cửa sổ, Hít mép; app Tauri chạy như cũ.

@@ -2,11 +2,11 @@ mod alarm;
 mod behavior;
 mod commands;
 
+pub use lunar_core::{alarm_queue, layout, menu_action, pointer, schedule, snap, summary};
 pub use lunar_core::{config, fengshui, lunar, observances, reminders, state, storage, xemngay};
 mod input;
 mod menu;
 mod settings;
-mod snap;
 mod tray;
 mod win32;
 mod windows;
