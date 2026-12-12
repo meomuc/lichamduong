@@ -18,19 +18,6 @@ function crates() {
     .map((p) => ({ name: p.name, version: p.version, license: p.license, source: p.repository, dir: dirname(p.manifest_path) }));
 }
 
-function npmPackages() {
-  const seen = new Map();
-  const visit = (name) => {
-    if (seen.has(name)) return;
-    const dir = join(root, "node_modules", name);
-    const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
-    seen.set(name, { name, version: pkg.version, license: pkg.license, source: pkg.repository?.url ?? pkg.repository, dir });
-    Object.keys(pkg.dependencies ?? {}).forEach(visit);
-  };
-  Object.keys(JSON.parse(readFileSync(join(root, "package.json"), "utf8")).dependencies).forEach(visit);
-  return [...seen.values()];
-}
-
 const texts = (dir) =>
   existsSync(dir)
     ? readdirSync(dir, { withFileTypes: true })
@@ -38,7 +25,7 @@ const texts = (dir) =>
         .map((entry) => readFileSync(join(dir, entry.name), "utf8").replace(/\r\n/g, "\n").trim())
     : [];
 
-const packages = [...crates(), ...npmPackages()].sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
+const packages = crates().sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
 // Cùng một văn bản giấy phép chỉ in một lần.
 const byText = new Map();
 for (const p of packages) {

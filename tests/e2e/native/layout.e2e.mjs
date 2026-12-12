@@ -1,7 +1,7 @@
 // Vị trí, kéo và Hít mép: mở đúng chỗ đã lưu; kéo sát góc màn hình thì hít mép rồi ghi lại.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { check, sleep } from "../lib.mjs";
+import { check, sleep } from "./common.mjs";
 
 export default async function layout(ui, app) {
   const saved = () => JSON.parse(readFileSync(join(app.data, "settings.json"), "utf8")).widgets.tearoff;

@@ -11,7 +11,7 @@ export const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 export function build(profile) {
   const flag = profile === "release" ? "--release" : "";
   execSync(`cargo build -p lunar-native ${flag}`, { cwd: ROOT, stdio: "inherit" });
-  return join(ROOT, "target", profile, "lunar-native.exe");
+  return join(ROOT, "target", profile, "lunar-widget.exe");
 }
 
 /** Mở file chạy với thư mục dữ liệu tạm; trả về tiến trình và đường dẫn dữ liệu. */

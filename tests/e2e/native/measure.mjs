@@ -13,7 +13,7 @@ const value = (name, fallback) => {
 const LIMIT_MB = value("--limit", 30);
 const SECONDS = value("--seconds", 20);
 
-const exe = args.includes("--no-build") ? join(ROOT, "target", "release", "lunar-native.exe") : build("release");
+const exe = args.includes("--no-build") ? join(ROOT, "target", "release", "lunar-widget.exe") : build("release");
 // Bật đủ bốn widget (Đồng hồ chạy kim giây 60 nhịp mỗi giây là phần tốn nhất).
 const face = args.find((a) => a.startsWith("--face="))?.slice(7) ?? "theme";
 const app = await launch(exe, { version: 1, widgets: { tearoff: { visible: true }, calendar: { visible: true }, reminder: { visible: true }, clock: { visible: true } }, clock: { face, showInfo: args.includes("--info") } });

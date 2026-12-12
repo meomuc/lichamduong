@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200" fill="none" stroke="#8f7a45" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- Hoa sen nét đơn nở trên mặt nước. -->
-  <path d="M120 20c26 28 36 56 28 84-6 22-16 36-28 46-12-10-22-24-28-46-8-28 2-56 28-84Z"/>
-  <path d="M92 104C76 80 56 68 34 66c0 46 30 80 86 84"/>
-  <path d="M148 104c16-24 36-36 58-38 0 46-30 80-86 84"/>
-  <path d="M52 112c-14-4-28-3-40 2 18 34 54 48 108 36 54 12 90-2 108-36-12-5-26-6-40-2"/>
-  <path d="M40 172c26-6 54-6 80 0s54 6 80 0M76 188c15-3 29-3 44 0s29 3 44 0"/>
-</svg>

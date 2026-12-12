@@ -1,7 +1,7 @@
 // Mục dưới Tờ lịch: Phong thủy (Chi tiết ngày), Ngày tốt nhất khi Phong thủy gập, Xem ngày theo tuổi.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { check, sleep } from "../lib.mjs";
+import { check, sleep } from "./common.mjs";
 import { launch } from "./lib.mjs";
 import { attach } from "./uia.mjs";
 

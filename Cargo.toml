@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/app", "src-tauri"]
+members = ["crates/core", "crates/app"]
 
 # Bản phát hành: tối ưu xuyên crate và bỏ ký hiệu gỡ lỗi cho file nhỏ hơn.
 [profile.release]

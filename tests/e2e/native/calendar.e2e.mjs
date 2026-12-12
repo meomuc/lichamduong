@@ -1,5 +1,5 @@
 // Lịch tổng quan: đổi chế độ Tuần, Tháng, Năm; lùi, tiến; bấm ngày thì Tờ lịch đổi theo; Ngày tốt có trạng thái.
-import { check, sleep } from "../lib.mjs";
+import { check, sleep } from "./common.mjs";
 import { attach } from "./uia.mjs";
 
 export default async function calendar(_ui, app) {

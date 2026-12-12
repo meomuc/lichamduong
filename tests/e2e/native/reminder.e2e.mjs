@@ -2,7 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { check, sleep } from "../lib.mjs";
+import { check, sleep } from "./common.mjs";
 import { attach } from "./uia.mjs";
 
 export default async function reminder(_ui, app) {

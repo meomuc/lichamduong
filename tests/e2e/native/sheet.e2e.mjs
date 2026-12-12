@@ -1,5 +1,5 @@
 // Tờ lịch native: mở ra đúng ngày hôm nay, lùi rồi tiến từng ngày. Tính theo ngày hiện tại.
-import { check } from "../lib.mjs";
+import { check } from "./common.mjs";
 
 const WEEKDAYS = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 const two = (n) => String(n).padStart(2, "0");

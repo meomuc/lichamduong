@@ -14,7 +14,7 @@ const arg = (name, fallback) => {
 const makensis = process.env.MAKENSIS ?? join(process.env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), "tauri", "NSIS-3.13", "makensis.exe");
 if (!existsSync(makensis)) throw new Error(`Không thấy makensis: ${makensis} (đặt MAKENSIS)`);
 const version = /^version = "(.+)"/m.exec(readFileSync(join(root, "crates/app/Cargo.toml"), "utf8"))[1];
-const exe = resolve(arg("exe", join(root, "target/release/lunar-native.exe")));
+const exe = resolve(arg("exe", join(root, "target/release/lunar-widget.exe")));
 if (!existsSync(exe)) throw new Error(`Chưa có file chạy: ${exe} (chạy cargo build -p lunar-native --release)`);
 const out = resolve(arg("out", join(root, "target/installer", `LichAmDuong_${version}_x64-setup.exe`)));
 mkdirSync(dirname(out), { recursive: true });

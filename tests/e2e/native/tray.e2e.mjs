@@ -3,10 +3,10 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { check, sleep } from "../lib.mjs";
+import { check, sleep } from "./common.mjs";
 
 const processCount = () =>
-  Number(execFileSync("powershell", ["-NoProfile", "-Command", "@(Get-Process lunar-native -ErrorAction SilentlyContinue).Count"], { encoding: "utf8" }).trim());
+  Number(execFileSync("powershell", ["-NoProfile", "-Command", "@(Get-Process lunar-widget -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*\\target\\*' }).Count"], { encoding: "utf8" }).trim());
 
 export default async function tray(ui, app) {
   const send = (id) => execFileSync(app.exe, ["--do", id], { env: { ...process.env, LUNAR_NATIVE_DATA: app.data }, stdio: "ignore" });

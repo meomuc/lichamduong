@@ -8,7 +8,7 @@ license-file = "../../LICENSE"
 publish = false
 
 [[bin]]
-name = "lunar-native"
+name = "lunar-widget"
 path = "src/main.rs"
 
 [dependencies]

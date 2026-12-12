@@ -426,9 +426,8 @@ const APPROVED_KEY: &str =
 /// Giá trị Windows đọc là "đang bật".
 const APPROVED_ON: [u8; 12] = [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
-/// Tên giá trị riêng của bản native để không đè giá trị `LichAmDuong` của app đã cài.
-/// Ticket gỡ Tauri đổi về `LichAmDuong`.
-pub const AUTOSTART_VALUE: &str = "LichAmDuongNative";
+/// Giá trị khởi động cùng Windows, trùng với của bản 1.3.0 để nâng cấp vẫn tự khởi động.
+pub const AUTOSTART_VALUE: &str = "LichAmDuong";
 
 fn open_key(path: &str, access: u32) -> Option<HKEY> {
     let path = wide(path);
@@ -688,13 +687,12 @@ mod tests {
 
     #[test]
     fn autostart_can_be_switched_on_and_off_without_touching_the_installed_entry() {
-        let installed_before = autostart_enabled("LichAmDuong");
+        let installed_before = autostart_enabled(AUTOSTART_VALUE);
         assert!(set_autostart(PROBE, true).is_ok());
         assert!(autostart_enabled(PROBE));
         assert!(set_autostart(PROBE, false).is_ok());
         assert!(!autostart_enabled(PROBE));
-        assert_eq!(autostart_enabled("LichAmDuong"), installed_before);
-        // Bản thử dùng tên riêng, không phải giá trị của app đã cài.
-        assert_ne!(AUTOSTART_VALUE, "LichAmDuong");
+        // Thử bằng tên riêng, giá trị thật của app không bị đụng tới.
+        assert_eq!(autostart_enabled(AUTOSTART_VALUE), installed_before);
     }
 }

@@ -1,6 +1,6 @@
 # 21: Xóa Tauri và React, đổi tên file chạy
 
-**Status:** ready-for-agent
+**Status:** done (12/12/2026)
 **Blocked by:** 20 (Nghiệm thu bản native)
 **Blocks:** Không
 **Đặc tả:** [native-ui-spec.md](../../specs/native-ui-spec.md), user story 8
@@ -25,3 +25,7 @@ Repo chỉ còn lõi và app native, sẵn sàng phát hành.
 - [ ] Không còn phụ thuộc Tauri, WebView2, React
 - [ ] Tài liệu và lệnh khớp repo mới
 - [ ] Hỏi người dùng trước khi build bản phát hành
+
+## Resolution
+
+Repo chỉ còn lõi và app native

@@ -13,13 +13,14 @@ use std::{path::PathBuf, time::Duration};
 
 slint::include_modules!();
 
-/// Thư mục dữ liệu riêng của bản native, để chạy cạnh app đã cài.
+/// Thư mục dữ liệu: cùng chỗ với bản 1.3.0 (`identifier` cũ) để nâng cấp giữ nguyên dữ liệu.
+/// `LUNAR_NATIVE_DATA` cho bản đang phát triển và kiểm thử chạy với dữ liệu riêng.
 fn data_dir() -> PathBuf {
     if let Some(dir) = std::env::var_os("LUNAR_NATIVE_DATA") {
         return PathBuf::from(dir);
     }
     let base = std::env::var_os("APPDATA").map_or_else(std::env::temp_dir, PathBuf::from);
-    base.join("vn.lunarwidget.native")
+    base.join("vn.lunarwidget.desktop")
 }
 
 fn main() -> Result<(), slint::PlatformError> {

@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+### Changed
+- Giao diện chuyển sang Rust thuần (Slint, bộ vẽ phần mềm), không còn WebView2 hay React: bộ nhớ riêng dưới 30MB khi bật bốn Widget. Dữ liệu, nhắc nhở, vị trí Widget và mục khởi động cùng Windows giữ nguyên khi nâng cấp.
+- Bản đầu của giao diện mới chỉ có theme Đơn giản và ba mặt đồng hồ Tối giản, La Kinh, Pháp luân. Theme hoặc mặt khác đã chọn vẫn được giữ trong cài đặt, tạm hiện bằng Đơn giản hoặc Tối giản.
+
 ### Added
 - Ngày lễ truyền thống và ngày kỷ niệm của Việt Nam: tên ngắn hiện ngay trên Tờ lịch (bấm để đọc đầy đủ, ghi rõ "Nghỉ lễ"), và hai tab **Truyền thống**, **Kỷ niệm** trong Nhắc nhở. Cài đặt cho bật tắt từng nhóm ở từng nơi.
 

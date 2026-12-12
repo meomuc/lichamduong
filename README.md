@@ -14,7 +14,7 @@ Widget lịch âm dương trên màn hình nền Windows. Miễn phí. Tác gi�
 
 Cần Windows 10 hoặc 11 bản 64-bit (đã kiểm trên Windows 11).
 
-1. Chạy `LichAmDuong_1.3.0_x64-setup.exe`.
+1. Chạy bộ cài `LichAmDuong_<phiên bản>_x64-setup.exe`. Cài đè lên bản cũ thì giữ nguyên dữ liệu và mục tự khởi động.
 2. Bộ cài chưa được ký số nên Windows SmartScreen có thể cảnh báo. Nếu bạn lấy bộ cài từ chính tác giả, bấm **More info** rồi **Run anyway**.
 
 ## Dùng nhanh
@@ -48,4 +48,4 @@ Nếu thấy hữu ích, mở **Giới thiệu** từ menu khay và chọn **M�
 
 ## Dành cho người phát triển
 
-Tauri v2 (Rust), React, TypeScript, Tailwind v4. Lệnh và quy ước ở [AGENTS.md](AGENTS.md).
+Rust thuần, giao diện Slint (bộ vẽ phần mềm), không WebView. Lệnh và quy ước ở [AGENTS.md](AGENTS.md).
