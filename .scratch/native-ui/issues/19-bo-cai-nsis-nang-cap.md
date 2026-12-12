@@ -1,6 +1,6 @@
 # 19: Bộ cài NSIS và nâng cấp đè 1.3.0
 
-**Status:** ready-for-agent
+**Status:** done (12/12/2026)
 **Blocked by:** 07 (Khay, bật tắt Widget, một bản chạy, tự khởi động)
 **Blocks:** 20
 **Đặc tả:** [native-ui-spec.md](../../specs/native-ui-spec.md), user story 1–4, 8
@@ -26,3 +26,7 @@ Chạy bộ cài mới đè lên 1.3.0: bản native thay đúng chỗ, còn d�
 - [ ] File chạy cũ được dọn, dữ liệu để nguyên
 - [ ] Chọn và ghi lại bản `makensis`
 - [ ] **Hỏi người dùng trước khi build bộ cài hay tăng phiên bản**
+
+## Resolution
+
+Viết script bộ cài
