@@ -4,6 +4,7 @@ use lunar_core::layout::WindowFlags;
 use lunar_core::snap::Rect;
 use slint::winit_030::{winit::platform::windows::WindowAttributesExtWindows, WinitWindowAccessor};
 use std::cell::RefCell;
+use std::rc::Rc;
 use windows_sys::Win32::Foundation::{
     CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, ERROR_SUCCESS, HANDLE, HWND, LPARAM, LRESULT,
     RECT, WPARAM,
@@ -334,11 +335,27 @@ pub fn claim_single_instance(data_dir: &std::path::Path, action: Option<&str>) -
     Claim::Second
 }
 
-type ActionHandler = Box<dyn Fn(&str)>;
+type ActionHandler = Rc<dyn Fn(&str)>;
+type ShowHandler = Rc<dyn Fn()>;
 
 thread_local! {
-    static ON_SHOW: RefCell<Option<Box<dyn Fn()>>> = const { RefCell::new(None) };
+    static ON_SHOW: RefCell<Option<ShowHandler>> = const { RefCell::new(None) };
     static ON_ACTION: RefCell<Option<ActionHandler>> = const { RefCell::new(None) };
+}
+
+/// Gọi hàm xử lý sau khi đã nhả `RefCell`: hàm xử lý được phép đăng ký lại hàm khác mà không panic.
+fn run_action(id: &str) {
+    let handler = ON_ACTION.with(|f| f.borrow().clone());
+    if let Some(handler) = handler {
+        handler(id);
+    }
+}
+
+fn run_show() {
+    let handler = ON_SHOW.with(|f| f.borrow().clone());
+    if let Some(handler) = handler {
+        handler();
+    }
 }
 
 unsafe extern "system" fn message_proc(
@@ -362,24 +379,12 @@ unsafe extern "system" fn message_proc(
             let Some(id) = action_id(bytes) else {
                 return 0;
             };
-            let _ = slint::invoke_from_event_loop(move || {
-                ON_ACTION.with(|f| {
-                    if let Some(f) = &*f.borrow() {
-                        f(&id)
-                    }
-                })
-            });
+            let _ = slint::invoke_from_event_loop(move || run_action(&id));
             return 1;
         }
         if data.dwData == COPY_SHOW {
             // Hoãn tới vòng lặp giao diện để không chạm trạng thái giữa chừng một thao tác khác.
-            let _ = slint::invoke_from_event_loop(|| {
-                ON_SHOW.with(|f| {
-                    if let Some(f) = &*f.borrow() {
-                        f()
-                    }
-                })
-            });
+            let _ = slint::invoke_from_event_loop(run_show);
             return 1;
         }
     }
@@ -393,8 +398,8 @@ pub fn listen(
     on_show: impl Fn() + 'static,
     on_action: impl Fn(&str) + 'static,
 ) {
-    ON_SHOW.with(|f| *f.borrow_mut() = Some(Box::new(on_show)));
-    ON_ACTION.with(|f| *f.borrow_mut() = Some(Box::new(on_action)));
+    ON_SHOW.with(|f| *f.borrow_mut() = Some(Rc::new(on_show)));
+    ON_ACTION.with(|f| *f.borrow_mut() = Some(Rc::new(on_action)));
     let class = wide(&instance_name(CLASS_PREFIX, data_dir));
     // SAFETY: các chuỗi kết thúc bằng 0 và sống suốt lời gọi; lớp đăng ký một lần cho tiến trình.
     unsafe {
@@ -711,6 +716,28 @@ mod tests {
         assert!(!autostart_enabled(PROBE));
         // Thử bằng tên riêng, giá trị thật của app không bị đụng tới.
         assert_eq!(autostart_enabled(AUTOSTART_VALUE), installed_before);
+    }
+
+    #[test]
+    fn a_handler_may_register_another_handler_while_it_runs() {
+        let seen = Rc::new(RefCell::new(Vec::new()));
+        let log = seen.clone();
+        ON_ACTION.with(|f| {
+            *f.borrow_mut() = Some(Rc::new(move |id: &str| {
+                log.borrow_mut().push(id.to_string());
+                // Đăng ký lại ngay trong lúc chạy: trước đây là BorrowMutError.
+                let again = log.clone();
+                ON_ACTION.with(|g| {
+                    *g.borrow_mut() = Some(Rc::new(move |id: &str| {
+                        again.borrow_mut().push(format!("lần hai {id}"))
+                    }))
+                });
+            }))
+        });
+        run_action("a");
+        run_action("b");
+        assert_eq!(*seen.borrow(), ["a", "lần hai b"]);
+        run_show();
     }
 
     #[test]
