@@ -62,6 +62,7 @@ macro_rules! wire_frame {
     }};
 }
 
+mod alarm;
 mod calendar;
 mod extras;
 mod jobs;
@@ -89,6 +90,7 @@ pub struct App {
     sheet: RefCell<Option<Shell<TearoffWindow>>>,
     calendar: RefCell<Option<Shell<CalendarWindow>>>,
     reminder: RefCell<Option<Shell<ReminderWindow>>>,
+    alarm: RefCell<Option<alarm::Alarm>>,
     /// Lần đổi chữ biểu mẫu mà ô nhập đã nhận.
     reminder_epoch: Cell<u64>,
     fetcher: jobs::Fetcher,
@@ -177,6 +179,7 @@ impl App {
             sheet: RefCell::new(None),
             calendar: RefCell::new(None),
             reminder: RefCell::new(None),
+            alarm: RefCell::new(None),
             reminder_epoch: Cell::new(0),
             fetcher: jobs::Fetcher::default(),
             tray: AppTray::new()?,
@@ -398,6 +401,9 @@ impl App {
         if changes.reminders || changes.selection {
             self.refresh_reminders();
         }
+        if changes.alarm {
+            self.refresh_alarm();
+        }
         if changes.selection || changes.sheet {
             self.refresh_extras();
         }
@@ -418,6 +424,7 @@ impl App {
     pub fn tick(self: &Rc<Self>) {
         let changes = self.session.borrow_mut().tick(Local::now().naive_local());
         self.apply(changes);
+        self.check_alarms();
     }
 
     /// Hiện lại mọi widget (bản chạy thứ hai nhắn tới, hoặc mục "Hiện tất cả").

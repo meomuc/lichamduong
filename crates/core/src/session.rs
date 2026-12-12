@@ -3,6 +3,7 @@
 //! Giờ hiện tại, thư mục dữ liệu và tỉ lệ màn hình do app truyền vào; lõi không đọc đồng hồ máy.
 //! Mỗi thao tác trả về `Changes` (đã đổi gì) để app chỉ đổ lại phần bị ảnh hưởng.
 
+use crate::alarm_queue::{AlarmItem, Queue};
 use crate::calendar::{self, CalendarView, Context, Mode, View};
 use crate::config::{Config, ConfigStore, Layer, Look, Theme, SKINS, WIDGET_KEYS};
 use crate::data::{AgeKey, Done, Job};
@@ -20,6 +21,7 @@ use crate::reminder_form::{
     warnings_for, CalendarKind, Cycle, Draft, CYCLES,
 };
 use crate::reminders::{agenda, Occurrence, ReminderStore};
+use crate::schedule::{alarm_item, due};
 use crate::sheet::{sheet_of, SheetView};
 use crate::snap::{keep_on_screen, snap, Rect};
 use crate::state::AppState;
@@ -60,6 +62,8 @@ pub struct Changes {
     pub sheet: bool,
     /// Danh sách nhắc nhở hay biểu mẫu đổi: widget Nhắc nhở, dấu trên lịch và khay phải dựng lại.
     pub reminders: bool,
+    /// Hàng đợi Cửa sổ báo đổi: app mở, cập nhật hay đóng các cửa sổ báo.
+    pub alarm: bool,
 }
 
 impl Changes {
@@ -72,6 +76,7 @@ impl Changes {
             || self.calendar
             || self.sheet
             || self.reminders
+            || self.alarm
     }
 }
 
@@ -91,6 +96,16 @@ pub struct Session {
     form_epoch: u64,
     /// Ngày lễ sắp tới, tính một lần cho mỗi ngày.
     observance_cache: Option<(NaiveDate, Vec<Upcoming>)>,
+    /// Các lịch đang báo và đang hoãn của Cửa sổ báo.
+    alarms: Queue,
+}
+
+/// Kết quả một lần soát giờ hẹn.
+#[derive(Debug, Default)]
+pub struct Alerts {
+    pub changes: Changes,
+    /// Lịch phải báo bằng thông báo Windows (đã ghi "đã báo").
+    pub toasts: Vec<AlarmItem>,
 }
 
 impl Session {
@@ -112,6 +127,7 @@ impl Session {
             form_error: String::new(),
             form_epoch: 0,
             observance_cache: None,
+            alarms: Queue::default(),
             state,
         }
     }
@@ -212,6 +228,83 @@ impl Session {
             changes.selection = self.select(now.date()).selection;
         }
         changes
+    }
+
+    /// Soát giờ hẹn (app gọi mỗi 30 giây). Bật Cửa sổ báo thì lịch tới hạn vào hàng đợi và còn đó
+    /// tới khi người dùng tắt; tắt thì báo bằng thông báo Windows một lần.
+    pub fn check_alarms(&mut self, now: NaiveDateTime) -> Alerts {
+        let blocking = self.config().general.blocking_alarm;
+        let items: Vec<AlarmItem> = due(self.reminders.items(), now)
+            .iter()
+            .map(|d| alarm_item(d, now))
+            .collect();
+        let mut alerts = Alerts::default();
+        if !blocking {
+            for item in items {
+                self.mark_alarm_done(&item);
+                alerts.toasts.push(item);
+            }
+            return alerts;
+        }
+        let mut changed = self.alarms.refresh(now);
+        for item in items {
+            changed |= self.alarms.push(item);
+        }
+        let reminders = self.reminders.items();
+        changed |= self.alarms.wake(now, |old| {
+            due(reminders, now)
+                .iter()
+                .find(|d| d.reminder.id == old.id && d.date == old.date)
+                .map(|d| alarm_item(d, now))
+        });
+        alerts.changes.alarm = changed;
+        alerts
+    }
+
+    fn mark_alarm_done(&mut self, item: &AlarmItem) {
+        // Ghi không được thì lần soát sau báo lại: thà báo thừa còn hơn lỡ hẹn.
+        let _ = self
+            .reminders
+            .mark_notified(&item.id, item.date, item.offset);
+    }
+
+    pub fn alarm_items(&self) -> &[AlarmItem] {
+        self.alarms.active()
+    }
+
+    /// Tắt một lịch (`Some(id)`) hoặc tất cả (`None`) và ghi "đã báo".
+    pub fn dismiss_alarm(&mut self, id: Option<&str>) -> Changes {
+        let gone = self.alarms.dismiss(id);
+        for item in &gone {
+            self.mark_alarm_done(item);
+        }
+        Changes {
+            alarm: !gone.is_empty(),
+            ..Changes::default()
+        }
+    }
+
+    /// "Nhắc lại sau 5 phút" cho các lịch đang báo.
+    pub fn snooze_alarm(&mut self, now: NaiveDateTime) -> Changes {
+        let had = !self.alarms.active().is_empty();
+        self.alarms.snooze(now);
+        Changes {
+            alarm: had,
+            ..Changes::default()
+        }
+    }
+
+    /// Cửa sổ báo không mở được: chuyển các lịch đang báo sang thông báo Windows.
+    pub fn alarms_to_toast(&mut self) -> (Vec<AlarmItem>, Changes) {
+        let items = self.alarms.take_active();
+        for item in &items {
+            self.mark_alarm_done(item);
+        }
+        let changes = Changes {
+            alarm: !items.is_empty(),
+            ..Changes::default()
+        };
+        (items, changes)
     }
 
     /// Widget có đang bật không.
@@ -1848,5 +1941,125 @@ mod tests {
         let pick = rows[0].iso.parse().unwrap();
         assert!(session.select(pick).selection);
         assert!(session.observance_rows(Group::Traditional)[0].selected);
+    }
+
+    static SAVED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+    fn store_with(dir: &tempfile::TempDir, time: &str, warnings: Vec<u32>) -> String {
+        let mut store = ReminderStore::load(dir.path().join("reminders.json"));
+        store
+            .add(
+                crate::reminders::ReminderInput {
+                    title: "Họp nhóm".into(),
+                    date: "2026-12-12".into(),
+                    time: time.into(),
+                    repeat: crate::reminders::Repeat::None,
+                    note: String::new(),
+                    warnings,
+                },
+                at_min(8, SAVED.fetch_add(1, std::sync::atomic::Ordering::Relaxed)),
+            )
+            .unwrap()
+            .id
+    }
+
+    fn at_min(h: u32, m: u32) -> NaiveDateTime {
+        NaiveDate::from_ymd_opt(2026, 12, 12)
+            .unwrap()
+            .and_hms_opt(h, m, 0)
+            .unwrap()
+    }
+
+    #[test]
+    fn a_due_reminder_raises_one_alarm_and_stays_until_dismissed() {
+        let dir = tempfile::tempdir().unwrap();
+        let id = store_with(&dir, "10:00", vec![0]);
+        let mut session = open(&dir);
+        assert!(!session.check_alarms(at_min(9, 59)).changes.alarm);
+        let first = session.check_alarms(at_min(10, 0));
+        assert!(first.changes.alarm && first.toasts.is_empty());
+        assert_eq!(session.alarm_items().len(), 1);
+        assert!(!session.check_alarms(at_min(10, 1)).changes.alarm);
+        assert!(session.dismiss_alarm(Some(&id)).alarm);
+        assert!(session.alarm_items().is_empty());
+        assert!(!session.check_alarms(at_min(10, 2)).changes.alarm);
+    }
+
+    #[test]
+    fn an_alarm_left_open_comes_back_after_reopening_the_app() {
+        let dir = tempfile::tempdir().unwrap();
+        store_with(&dir, "10:00", vec![0]);
+        let mut session = open(&dir);
+        assert!(session.check_alarms(at_min(10, 0)).changes.alarm);
+        drop(session);
+        let mut reopened = open(&dir);
+        assert!(reopened.check_alarms(at_min(10, 5)).changes.alarm);
+        assert_eq!(reopened.alarm_items().len(), 1);
+    }
+
+    #[test]
+    fn snoozing_hides_the_alarm_for_five_minutes_then_brings_it_back() {
+        let dir = tempfile::tempdir().unwrap();
+        store_with(&dir, "10:00", vec![0]);
+        let mut session = open(&dir);
+        session.check_alarms(at_min(10, 0));
+        assert!(session.snooze_alarm(at_min(10, 0)).alarm);
+        assert!(session.alarm_items().is_empty());
+        assert!(!session.check_alarms(at_min(10, 4)).changes.alarm);
+        assert!(session.check_alarms(at_min(10, 5)).changes.alarm);
+        assert_eq!(session.alarm_items().len(), 1);
+    }
+
+    #[test]
+    fn a_missed_appointment_alarms_once_for_the_nearest_level() {
+        let dir = tempfile::tempdir().unwrap();
+        store_with(&dir, "10:00", vec![0, 60, 1440]);
+        let mut session = open(&dir);
+        let late = session.check_alarms(at_min(10, 30));
+        assert!(late.changes.alarm);
+        assert_eq!(session.alarm_items().len(), 1);
+        assert_eq!(session.alarm_items()[0].offset, 0);
+    }
+
+    #[test]
+    fn with_blocking_off_the_alarm_becomes_a_toast_and_is_not_repeated() {
+        let dir = tempfile::tempdir().unwrap();
+        store_with(&dir, "10:00", vec![0]);
+        std::fs::write(
+            dir.path().join("settings.json"),
+            r#"{"general":{"blockingAlarm":false}}"#,
+        )
+        .unwrap();
+        let mut session = open(&dir);
+        let first = session.check_alarms(at_min(10, 0));
+        assert_eq!(first.toasts.len(), 1);
+        assert!(!first.changes.alarm && session.alarm_items().is_empty());
+        assert!(session.check_alarms(at_min(10, 1)).toasts.is_empty());
+        drop(session);
+        assert!(open(&dir).check_alarms(at_min(10, 2)).toasts.is_empty());
+    }
+
+    #[test]
+    fn when_the_window_cannot_open_the_alarm_falls_back_to_a_toast() {
+        let dir = tempfile::tempdir().unwrap();
+        store_with(&dir, "10:00", vec![0]);
+        let mut session = open(&dir);
+        session.check_alarms(at_min(10, 0));
+        let (toasts, changes) = session.alarms_to_toast();
+        assert_eq!(toasts.len(), 1);
+        assert!(changes.alarm && session.alarm_items().is_empty());
+        assert!(!session.check_alarms(at_min(10, 1)).changes.alarm);
+    }
+
+    #[test]
+    fn dismissing_everything_clears_the_queue() {
+        let dir = tempfile::tempdir().unwrap();
+        store_with(&dir, "10:00", vec![0]);
+        store_with(&dir, "10:00", vec![0]);
+        let mut session = open(&dir);
+        session.check_alarms(at_min(10, 0));
+        assert_eq!(session.alarm_items().len(), 2);
+        assert!(session.dismiss_alarm(None).alarm);
+        assert!(session.alarm_items().is_empty());
     }
 }

@@ -6,9 +6,10 @@ Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
 $ErrorActionPreference = 'Stop'
 $top = [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
 $root = $null
-foreach ($w in $top) { if ($w.Current.ProcessId -eq [int]$env:UIA_PID -and $w.Current.Name -eq $env:UIA_TITLE) { $root = $w; break } }
+$all = @()
+# Một widget thường có một cửa sổ; Cửa sổ báo có một cửa sổ cho mỗi màn hình: gom hết.
+foreach ($w in $top) { if ($w.Current.ProcessId -eq [int]$env:UIA_PID -and $w.Current.Name -eq $env:UIA_TITLE) { if (-not $root) { $root = $w }; $all += @($w.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) } }
 if (-not $root) { throw 'chưa có cửa sổ' }
-$all = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
 function Find($name, $prefix) {
   foreach ($e in $all) { $n = $e.Current.Name; if ($n -ceq $name -or ($prefix -and $n.StartsWith($name))) { return $e } }
   return $null
@@ -94,7 +95,7 @@ if ($o -ne [IntPtr]::Zero) { [Flags]::GetClassName($o, $sb, 256) | Out-Null }
     hasInTaskbar: () =>
       run0(
         pid,
-        "Add-Type -AssemblyName UIAutomationClient; $a = [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition); if (@($a | Where-Object { $_.Current.Name -like '*lunar-native*' }).Count -gt 0) { 'yes' } else { 'no' }",
+        "Add-Type -AssemblyName UIAutomationClient; $a = [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition); if (@($a | Where-Object { $_.Current.Name -like '*lunar-native*' -and $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' }).Count -gt 0) { 'yes' } else { 'no' }",
       ) === "yes",
     names: () => JSON.parse(run(pid, `@($all | ForEach-Object { $_.Current.Name } | Where-Object { $_ }) | ConvertTo-Json -Compress`, widget) || "[]"),
     has: (name, prefix = false) => run(pid, `if (Find ${quote(name)} $${prefix}) { 'yes' } else { 'no' }`, widget) === "yes",

@@ -3736,6 +3736,7 @@ dependencies = [
  "lunar-core",
  "slint",
  "slint-build",
+ "tauri-winrt-notification",
  "windows-sys 0.61.2",
 ]
 

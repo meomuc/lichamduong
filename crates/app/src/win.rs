@@ -12,6 +12,7 @@ use windows_sys::Win32::Graphics::Gdi::{
     EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFO,
 };
 use windows_sys::Win32::System::DataExchange::COPYDATASTRUCT;
+use windows_sys::Win32::System::Diagnostics::Debug::MessageBeep;
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::System::Registry::{
     RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegQueryValueExW, RegSetValueExW, HKEY,
@@ -20,10 +21,11 @@ use windows_sys::Win32::System::Registry::{
 use windows_sys::Win32::System::Threading::CreateMutexW;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_MENU};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, FindWindowW, GetCursorPos, GetWindowLongW, RegisterClassW,
-    SendMessageW, SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowLongW, SetWindowPos,
-    GWLP_HWNDPARENT, GWL_EXSTYLE, HWND_BOTTOM, HWND_MESSAGE, HWND_NOTOPMOST, HWND_TOPMOST,
-    LWA_ALPHA, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, WM_COPYDATA, WNDCLASSW, WS_EX_LAYERED,
+    CreateWindowExW, DefWindowProcW, FindWindowW, GetClassNameW, GetCursorPos, GetForegroundWindow,
+    GetWindowLongW, RegisterClassW, SendMessageW, SetLayeredWindowAttributes, SetWindowLongPtrW,
+    SetWindowLongW, SetWindowPos, GWLP_HWNDPARENT, GWL_EXSTYLE, HWND_BOTTOM, HWND_MESSAGE,
+    HWND_NOTOPMOST, HWND_TOPMOST, LWA_ALPHA, MB_ICONEXCLAMATION, SWP_NOACTIVATE, SWP_NOMOVE,
+    SWP_NOSIZE, WM_COPYDATA, WNDCLASSW, WS_EX_LAYERED,
 };
 
 /// Cửa sổ Cài đặt có chỗ trên thanh tác vụ; mọi cửa sổ widget và cửa sổ báo thì không.
@@ -83,14 +85,14 @@ unsafe extern "system" fn collect_monitor(
     _rect: *mut RECT,
     data: LPARAM,
 ) -> i32 {
-    // SAFETY: `data` là con trỏ tới Vec<Rect> do `work_areas` truyền vào và còn sống suốt lúc liệt kê.
-    let areas = unsafe { &mut *(data as *mut Vec<Rect>) };
+    // SAFETY: `data` là con trỏ tới (bool, Vec<Rect>) do `enumerate` truyền vào và còn sống suốt lúc liệt kê.
+    let (full, areas) = unsafe { &mut *(data as *mut (bool, Vec<Rect>)) };
     // SAFETY: MONITORINFO khởi tạo đúng cbSize; monitor do hệ thống đưa vào.
     unsafe {
         let mut info: MONITORINFO = std::mem::zeroed();
         info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
         if GetMonitorInfoW(monitor, &mut info) != 0 {
-            let r = info.rcWork;
+            let r = if *full { info.rcMonitor } else { info.rcWork };
             areas.push(Rect {
                 x: r.left,
                 y: r.top,
@@ -121,16 +123,26 @@ pub fn work_area_at(rect: &Rect) -> Rect {
 
 /// Vùng làm việc (không gồm thanh tác vụ) của mọi màn hình, theo pixel vật lý; màn hình chính đứng đầu.
 pub fn work_areas() -> Vec<Rect> {
-    let mut areas: Vec<Rect> = Vec::new();
+    enumerate(false)
+}
+
+/// Toàn bộ từng màn hình (kể cả vùng thanh tác vụ), màn hình chính đứng đầu: chỗ Cửa sổ báo phủ lên.
+pub fn monitors() -> Vec<Rect> {
+    enumerate(true)
+}
+
+fn enumerate(full: bool) -> Vec<Rect> {
+    let mut found: (bool, Vec<Rect>) = (full, Vec::new());
     // SAFETY: gọi đồng bộ; con trỏ tới `areas` chỉ dùng trong lúc liệt kê.
     unsafe {
         EnumDisplayMonitors(
             std::ptr::null_mut(),
             std::ptr::null(),
             Some(collect_monitor),
-            &mut areas as *mut Vec<Rect> as LPARAM,
+            &mut found as *mut (bool, Vec<Rect>) as LPARAM,
         );
     }
+    let mut areas = found.1;
     // Màn hình chính có gốc tại (0, 0): đưa lên đầu để chỗ dự phòng rơi vào đó.
     if let Some(at) = areas.iter().position(|a| a.x == 0 && a.y == 0) {
         areas.swap(0, at);
@@ -541,6 +553,51 @@ pub fn set_autostart(value: &str, enabled: bool) -> Result<(), String> {
         }
     }
     result
+}
+
+/// Âm báo của Windows khi có nhắc nhở.
+pub fn alert_sound() {
+    // SAFETY: MessageBeep chỉ nhận một hằng số.
+    unsafe { MessageBeep(MB_ICONEXCLAMATION) };
+}
+
+fn foreground_window() -> HWND {
+    // SAFETY: không nhận tham số, trả về handle hoặc null.
+    unsafe { GetForegroundWindow() }
+}
+
+/// Cửa sổ báo không được che Task Manager: đó là lối thoát khi có sự cố.
+pub fn foreground_is_task_manager() -> bool {
+    let mut name = [0u16; 64];
+    // SAFETY: bộ đệm đủ dài theo tham số truyền kèm; handle không hợp lệ trả 0.
+    let length =
+        unsafe { GetClassNameW(foreground_window(), name.as_mut_ptr(), name.len() as i32) };
+    String::from_utf16_lossy(&name[..length.max(0) as usize]) == "TaskManagerWindow"
+}
+
+fn order(window: isize, after: HWND) {
+    // SAFETY: handle không còn sống thì lời gọi chỉ thất bại, không đụng bộ nhớ.
+    unsafe {
+        SetWindowPos(
+            window as HWND,
+            after,
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+        )
+    };
+}
+
+/// Giữ cửa sổ trên cùng mà không lấy focus. Task Manager đang ở trước thì đặt ngay dưới nó: đó là lối thoát khi có sự cố.
+pub fn hold_on_top(window: &slint::Window, below_foreground: bool) {
+    let Some(hwnd) = hwnd_of(window) else { return };
+    if below_foreground {
+        order(hwnd as isize, foreground_window());
+    } else {
+        order(hwnd as isize, HWND_TOPMOST);
+    }
 }
 
 #[cfg(test)]

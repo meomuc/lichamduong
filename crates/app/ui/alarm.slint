@@ -1,0 +1,233 @@
+import { Theme } from "theme.slint";
+import { Lucide, Label, Serif, Icon } from "parts.slint";
+
+export struct AlarmRow {
+    id: string,
+    time: string,
+    title: string,
+    lead: string,
+    lunar: string,
+    note: string,
+}
+
+// Nút lớn của Cửa sổ báo. `locked` khóa nút ngay sau khi có nhắc nhở mới, để phím Enter đang giữ
+// không tắt nhầm nhắc nhở vừa hiện.
+component AlarmButton inherits Rectangle {
+    in property <string> text;
+    in property <string> label;
+    in property <string> commands;
+    in property <bool> primary;
+    in property <bool> enabled: true;
+    callback clicked;
+    public function focus-it() { focus.focus(); }
+
+    opacity: root.enabled ? 1 : 0.4;
+    height: 40px * Theme.zoom;
+    min-width: 96px * Theme.zoom;
+    border-radius: Theme.radius-md;
+    border-width: (focus.has-focus ? 2px : 1px) * Theme.zoom;
+    border-color: focus.has-focus ? Theme.colors.accent : Theme.colors.edge;
+    background: root.primary ? Theme.colors.accent : touch.has-hover ? Theme.colors.line : Theme.colors.surface;
+    accessible-role: button;
+    accessible-label: root.label != "" ? root.label : root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+
+    focus := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (root.enabled && (event.text == " " || event.text == Key.Return)) {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    touch := TouchArea { enabled: root.enabled; clicked => { root.clicked(); } }
+    HorizontalLayout {
+        padding-left: 14px * Theme.zoom;
+        padding-right: 14px * Theme.zoom;
+        spacing: 8px * Theme.zoom;
+        alignment: center;
+        if root.commands != "": Icon {
+            commands: root.commands;
+            size: 16px * Theme.zoom;
+            tint: root.primary ? Theme.colors.on-accent : Theme.colors.ink;
+            y: (root.height - self.height) / 2;
+        }
+        Text {
+            text: root.text;
+            color: root.primary ? Theme.colors.on-accent : Theme.colors.ink;
+            font-family: Theme.sans;
+            font-size: Theme.body;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component AlarmLine inherits Rectangle {
+    in property <AlarmRow> entry;
+    in property <bool> enabled;
+    callback dismiss;
+
+    height: 52px * Theme.zoom;
+    HorizontalLayout {
+        spacing: 12px * Theme.zoom;
+        Text {
+            text: root.entry.time;
+            color: Theme.colors.accent;
+            font-family: Theme.serif;
+            font-size: Theme.day;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+        VerticalLayout {
+            alignment: center;
+            Label { text: root.entry.title; font-weight: 700; }
+            Label { text: root.entry.lead != "" ? root.entry.lead : "Đã đến giờ"; color: Theme.colors.muted; font-size: Theme.meta; height: Theme.meta-line; }
+        }
+        AlarmButton {
+            text: "Tắt";
+            label: "Tắt: " + root.entry.title;
+            commands: Lucide.bell-off;
+            enabled: root.enabled;
+            clicked => { root.dismiss(); }
+        }
+    }
+}
+
+// Thẻ nội dung của màn hình chính.
+component AlarmCard inherits VerticalLayout {
+    in property <[AlarmRow]> rows;
+    in property <int> more;
+    in property <string> heading;
+    in property <bool> locked;
+    // Tăng mỗi khi có nhắc nhở mới: đưa focus vào nút đầu để bàn phím và trình đọc màn hình dùng được ngay.
+    in property <int> focus-tick;
+    callback dismiss(string);
+    callback dismiss-all;
+    callback snooze;
+    alignment: center;
+    init => { snooze-button.focus-it(); }
+    changed focus-tick => { snooze-button.focus-it(); }
+    HorizontalLayout {
+        alignment: center;
+    Rectangle {
+        width: 460px * Theme.zoom;
+        height: card.preferred-height + 48px * Theme.zoom;
+        background: Theme.colors.paper;
+        border-radius: Theme.radius-lg;
+        border-width: 1px * Theme.zoom;
+        border-color: Theme.colors.edge;
+        card := VerticalLayout {
+            padding: 24px * Theme.zoom;
+            spacing: 12px * Theme.zoom;
+            HorizontalLayout {
+                spacing: 8px * Theme.zoom;
+                Icon { commands: Lucide.bell; size: 20px * Theme.zoom; tint: Theme.colors.accent; y: 2px * Theme.zoom; }
+                Serif {
+                    text: root.heading;
+                    accessible-role: text;
+                    accessible-live-region: assertive;
+                }
+            }
+            if root.rows.length == 1: VerticalLayout {
+                spacing: 4px * Theme.zoom;
+                Text {
+                    text: root.rows[0].time;
+                    color: Theme.colors.accent;
+                    font-family: Theme.serif;
+                    font-size: Theme.display;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: root.rows[0].title;
+                    color: Theme.colors.ink;
+                    font-family: Theme.serif;
+                    font-size: Theme.day;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+                Label { text: root.rows[0].lead != "" ? root.rows[0].lead : "Đã đến giờ"; color: Theme.colors.muted; horizontal-alignment: center; }
+                Label { text: root.rows[0].lunar; color: Theme.colors.muted; horizontal-alignment: center; }
+                if root.rows[0].note != "": Text {
+                    text: root.rows[0].note;
+                    color: Theme.colors.ink;
+                    font-family: Theme.sans;
+                    font-size: Theme.body;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+            if root.rows.length > 1: VerticalLayout {
+                spacing: 4px * Theme.zoom;
+                for row in root.rows: AlarmLine {
+                    entry: row;
+                    enabled: !root.locked;
+                    dismiss => { root.dismiss(row.id); }
+                }
+                if root.more > 0: Label { text: "Còn " + root.more + " nhắc nhở khác"; color: Theme.colors.muted; }
+            }
+            HorizontalLayout {
+                spacing: 8px * Theme.zoom;
+                alignment: center;
+                snooze-button := AlarmButton {
+                    text: "Nhắc lại sau 5 phút";
+                    commands: Lucide.clock;
+                    enabled: !root.locked;
+                    clicked => { root.snooze(); }
+                }
+                AlarmButton {
+                    text: root.rows.length > 1 ? "Tắt tất cả" : "Tắt";
+                    label: root.rows.length > 1 ? "Tắt tất cả nhắc nhở" : "Tắt: " + root.rows[0].title;
+                    commands: Lucide.bell-off;
+                    primary: true;
+                    enabled: !root.locked;
+                    clicked => { root.dismiss-all(); }
+                }
+            }
+        }
+    }
+
+    }
+}
+
+// Một cửa sổ cho mỗi màn hình. Màn hình chính có nội dung và nút; màn hình phụ chỉ mờ nền
+// (không dựng nút nào, để trình đọc màn hình và UI Automation chỉ thấy một bộ nút).
+export component AlarmWindow inherits Window {
+    title: "Nhắc nhở đến giờ";
+    no-frame: true;
+    always-on-top: true;
+    background: #080c18b8;
+    in property <[AlarmRow]> rows;
+    in property <int> more;
+    in property <string> heading: "Đến giờ nhắc";
+    in property <bool> primary: true;
+    in property <bool> locked;
+    in property <int> focus-tick;
+    callback dismiss(string);
+    callback dismiss-all;
+    callback snooze;
+
+    if !root.primary: Text {
+        text: "Chi tiết nhắc nhở ở màn hình chính.";
+        color: #e8ecf5;
+        font-family: Theme.sans;
+        font-size: Theme.title;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if root.primary: AlarmCard {
+        rows: root.rows;
+        more: root.more;
+        heading: root.heading;
+        locked: root.locked;
+        focus-tick: root.focus-tick;
+        dismiss(id) => { root.dismiss(id); }
+        dismiss-all => { root.dismiss-all(); }
+        snooze => { root.snooze(); }
+    }
+}

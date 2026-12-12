@@ -5,7 +5,7 @@ import { failures } from "../lib.mjs";
 import { build, launch, ROOT } from "./lib.mjs";
 import { attach } from "./uia.mjs";
 
-const SCENARIOS = ["./sheet.e2e.mjs", "./calendar.e2e.mjs", "./layout.e2e.mjs", "./fengshui.e2e.mjs", "./reminder.e2e.mjs", "./flags.e2e.mjs", "./tray.e2e.mjs"];
+const SCENARIOS = ["./sheet.e2e.mjs", "./calendar.e2e.mjs", "./layout.e2e.mjs", "./fengshui.e2e.mjs", "./reminder.e2e.mjs", "./alarm.e2e.mjs", "./flags.e2e.mjs", "./tray.e2e.mjs"];
 
 const exe = process.argv.includes("--no-build") ? join(ROOT, "target", "debug", "lunar-native.exe") : build("debug");
 // Chỗ đặt sẵn để kiểm khôi phục vị trí và Hít mép.

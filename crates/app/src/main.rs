@@ -1,6 +1,7 @@
 //! Widget Lịch Âm Dương, giao diện native.
 
 mod app;
+mod notify;
 mod theme;
 mod win;
 
@@ -52,6 +53,9 @@ fn main() -> Result<(), slint::PlatformError> {
             move |id| app.choose(id)
         },
     );
+
+    // Lịch đã đến hạn lúc app tắt thì báo ngay khi mở lại.
+    app.check_alarms();
 
     // Qua nửa đêm thì Tờ lịch đang xem "hôm nay" tự sang ngày mới.
     let clock = slint::Timer::default();
