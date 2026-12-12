@@ -1,0 +1,339 @@
+import { Theme } from "theme.slint";
+import { Lucide, Label, Serif, IconButton, TextButton, Rule, Icon, Card, HeaderBar, Focusable, Field } from "parts.slint";
+
+export struct ReminderItem {
+    id: string,
+    occurs: string,
+    time: string,
+    title: string,
+    repeat: string,
+    repeat-label: string,
+    lunar: bool,
+    warnings: string,
+    when: string,
+    note: string,
+    done: bool,
+}
+
+export struct RemindersData {
+    info: string,
+    editing: bool,
+    form-error: string,
+    store-error: string,
+    today: [ReminderItem],
+    upcoming: [ReminderItem],
+}
+
+// Ô tích hoàn thành: vuông bo, có dấu tích khi xong.
+component DoneBox inherits Focusable {
+    in property <bool> done;
+    callback toggled;
+    width: 24px * Theme.zoom;
+    height: 24px * Theme.zoom;
+    checkable: true;
+    checked: root.done;
+    activated => { root.toggled(); }
+    Rectangle {
+        width: 16px * Theme.zoom;
+        height: 16px * Theme.zoom;
+        border-radius: Theme.radius-sm;
+        border-width: 1.5px * Theme.zoom;
+        border-color: root.done ? Theme.colors.accent : Theme.colors.edge;
+        background: root.done ? Theme.colors.accent : parent.has-hover ? Theme.colors.line : transparent;
+        if root.done: Icon { commands: Lucide.check; size: 12px * Theme.zoom; tint: Theme.colors.on-accent; x: 2px * Theme.zoom; y: 2px * Theme.zoom; }
+    }
+}
+
+component Row inherits VerticalLayout {
+    in property <ReminderItem> item;
+    in property <bool> show-when;
+    in property <bool> confirming;
+    callback done(bool);
+    callback edit;
+    callback ask-delete;
+    callback cancel-delete;
+    callback delete;
+    Rule {}
+    HorizontalLayout {
+        padding-top: 6px * Theme.zoom;
+        padding-bottom: 6px * Theme.zoom;
+        spacing: 8px * Theme.zoom;
+        DoneBox {
+            label: "Đánh dấu hoàn thành: " + root.item.title;
+            done: root.item.done;
+            toggled => { root.done(!root.item.done); }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            HorizontalLayout {
+                spacing: 6px * Theme.zoom;
+                Text {
+                    text: root.item.time;
+                    font-size: Theme.body;
+                    font-weight: 700;
+                    color: Theme.colors.accent;
+                    vertical-alignment: top;
+                }
+                if root.item.repeat != "": Text {
+                    text: (root.item.lunar ? "☾ " : "⟳ ") + root.item.repeat;
+                    font-size: Theme.meta;
+                    color: Theme.colors.gold;
+                    vertical-alignment: center;
+                    accessible-label: root.item.repeat-label;
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    text: root.item.title;
+                    wrap: word-wrap;
+                    font-size: Theme.body;
+                    color: root.item.done ? Theme.colors.muted : Theme.colors.ink;
+                }
+            }
+            if root.item.warnings != "": Text {
+                text: "Báo trước: " + root.item.warnings;
+                font-size: Theme.meta;
+                color: Theme.colors.muted;
+                wrap: word-wrap;
+            }
+            if root.show-when: Text {
+                text: root.item.when;
+                font-size: Theme.meta;
+                color: Theme.colors.muted;
+                wrap: word-wrap;
+            }
+            if root.item.note != "": Text {
+                text: root.item.note;
+                font-size: Theme.meta;
+                color: Theme.colors.muted;
+                wrap: word-wrap;
+            }
+            if root.confirming: HorizontalLayout {
+                spacing: 8px * Theme.zoom;
+                padding-top: 4px * Theme.zoom;
+                Text {
+                    text: root.item.repeat == "" ? "Xóa nhắc nhở này?" : "Xóa cả chuỗi lặp?";
+                    font-size: Theme.meta;
+                    color: Theme.colors.red;
+                    vertical-alignment: center;
+                    accessible-role: text;
+                }
+                IconButton { commands: Lucide.trash; label: "Xóa"; clicked => { root.delete(); } }
+                IconButton { commands: Lucide.undo; label: "Giữ lại"; clicked => { root.cancel-delete(); } }
+            }
+        }
+        VerticalLayout {
+            alignment: start;
+            IconButton { commands: Lucide.pencil; label: "Sửa: " + root.item.title; clicked => { root.edit(); } }
+        }
+        VerticalLayout {
+            alignment: start;
+            IconButton { commands: Lucide.trash; label: "Xóa: " + root.item.title; clicked => { root.ask-delete(); } }
+        }
+    }
+}
+
+component SectionTitle inherits HorizontalLayout {
+    in property <string> text;
+    in property <int> count;
+    spacing: 6px * Theme.zoom;
+    Serif { text: root.text; horizontal-stretch: 0; }
+    if root.count > 0: Text {
+        text: root.count;
+        font-size: Theme.meta;
+        color: Theme.colors.muted;
+        vertical-alignment: center;
+    }
+}
+
+// Lề 8px trong suốt quanh thẻ giấy; cỡ cửa sổ theo nội dung. Mọi số đo nhân với Theme.zoom.
+export component ReminderWindow inherits Window {
+    title: "Nhắc nhở";
+    no-frame: true;
+    background: transparent;
+    always-on-top: false;
+    in property <RemindersData> data;
+    in property <length> screen-limit: 900px;
+    in property <bool> pinned;
+    in property <bool> locked;
+    // Chữ trong ô nhập do Rust đẩy vào khi bắt đầu sửa, hủy, lưu xong; còn lại do người dùng gõ.
+    in-out property <string> title-text;
+    in-out property <string> time-text: "08:00";
+    in-out property <string> note-text;
+    callback submit(string, string, string);
+    callback cancel-edit;
+    callback edit(string, string);
+    callback delete(string);
+    callback set-done(string, string, bool);
+    callback normalize-time(string) -> string;
+    callback drag;
+    callback pin;
+    callback hide-widget;
+    callback chosen(string);
+    public function focus-title() { title-field.focus-field(); }
+
+    property <string> confirming;
+    property <bool> all-upcoming;
+    property <bool> over-input: title-field.hovered || time-field.hovered || note-field.hovered;
+    // Ghi chú chỉ mở ra khi đã bắt đầu nhập, để danh sách có thêm chỗ.
+    property <bool> show-note: root.data.editing || root.title-text != "" || root.note-text != "";
+    property <int> shown-limit: 5;
+
+    width: 356px * Theme.zoom;
+    height: min(body.preferred-height + 58px * Theme.zoom, root.screen-limit);
+
+    Card {
+        VerticalLayout {
+            HeaderBar {
+                drag => { root.drag(); }
+                Serif { text: "Nhắc nhở"; height: 40px * Theme.zoom; horizontal-stretch: 1; }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        commands: Lucide.pin;
+                        icon-size: 14px * Theme.zoom;
+                        label: root.pinned ? "Bỏ ghim" : "Ghim trên cùng";
+                        active: root.pinned;
+                        clicked => { root.pin(); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        commands: Lucide.minus;
+                        label: "Ẩn widget";
+                        clicked => { root.hide-widget(); }
+                    }
+                }
+            }
+            Flickable {
+                content-height: body.preferred-height;
+                body := VerticalLayout {
+                    padding: 12px * Theme.zoom;
+                    spacing: 6px * Theme.zoom;
+                    Text {
+                        text: root.data.info;
+                        wrap: word-wrap;
+                        font-size: Theme.meta;
+                        color: Theme.colors.muted;
+                        accessible-role: text;
+                    }
+                    HorizontalLayout {
+                        spacing: 8px * Theme.zoom;
+                        title-field := Field {
+                            horizontal-stretch: 1;
+                            label: "Tiêu đề sự kiện";
+                            placeholder: "Thêm nhắc nhở…";
+                            text <=> root.title-text;
+                            accepted => { root.submit(root.title-text, root.time-text, root.note-text); }
+                        }
+                        if root.data.editing: VerticalLayout {
+                            alignment: start;
+                            IconButton {
+                                width: 32px * Theme.zoom;
+                                height: 32px * Theme.zoom;
+                                commands: Lucide.x;
+                                label: "Hủy sửa";
+                                clicked => { root.cancel-edit(); }
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: start;
+                            IconButton {
+                                width: 40px * Theme.zoom;
+                                height: 32px * Theme.zoom;
+                                commands: root.data.editing ? Lucide.check : Lucide.plus;
+                                label: root.data.editing ? "Lưu" : "Thêm";
+                                active: true;
+                                clicked => { root.submit(root.title-text, root.time-text, root.note-text); }
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px * Theme.zoom;
+                        time-field := Field {
+                            width: 72px * Theme.scale * Theme.zoom;
+                            label: "Giờ nhắc (HH:MM)";
+                            placeholder: "HH:MM";
+                            text <=> root.time-text;
+                            blurred => { root.time-text = root.normalize-time(root.time-text); }
+                            accepted => { root.submit(root.title-text, root.time-text, root.note-text); }
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+                    note-field := Field {
+                        visible: root.show-note;
+                        height: root.show-note ? 64px * Theme.scale * Theme.zoom : 0px;
+                        multiline: true;
+                        label: "Ghi chú";
+                        placeholder: "Ghi chú";
+                        text <=> root.note-text;
+                    }
+                    if root.data.form-error != "": Text {
+                        text: root.data.form-error;
+                        wrap: word-wrap;
+                        color: Theme.colors.red;
+                        font-size: Theme.body;
+                        accessible-role: text;
+                        accessible-live-region: assertive;
+                    }
+                    if root.data.store-error != "": Text {
+                        text: root.data.store-error;
+                        wrap: word-wrap;
+                        color: Theme.colors.red;
+                        font-size: Theme.body;
+                        accessible-role: text;
+                    }
+                    SectionTitle { text: "Hôm nay"; count: root.data.today.length; }
+                    if root.data.today.length == 0: Text {
+                        text: "Hôm nay không có nhắc nhở.";
+                        color: Theme.colors.muted;
+                        font-size: Theme.body;
+                    }
+                    for item in root.data.today: Row {
+                        item: item;
+                        confirming: root.confirming == item.id;
+                        done(value) => { root.set-done(item.id, item.occurs, value); }
+                        edit => { root.edit(item.id, item.occurs); }
+                        ask-delete => { root.confirming = item.id; }
+                        cancel-delete => { root.confirming = ""; }
+                        delete => { root.confirming = ""; root.delete(item.id); }
+                    }
+                    SectionTitle { text: "Sắp tới"; count: root.data.upcoming.length; }
+                    if root.data.upcoming.length == 0: Text {
+                        text: "Chưa có nhắc nhở sắp tới.";
+                        color: Theme.colors.muted;
+                        font-size: Theme.body;
+                    }
+                    for item[index] in root.data.upcoming: VerticalLayout {
+                        if root.all-upcoming || index < root.shown-limit: Row {
+                            item: item;
+                            show-when: true;
+                            confirming: root.confirming == item.id;
+                            done(value) => { root.set-done(item.id, item.occurs, value); }
+                            edit => { root.edit(item.id, item.occurs); }
+                            ask-delete => { root.confirming = item.id; }
+                            cancel-delete => { root.confirming = ""; }
+                            delete => { root.confirming = ""; root.delete(item.id); }
+                        }
+                    }
+                    if root.data.upcoming.length > root.shown-limit: HorizontalLayout {
+                        TextButton {
+                            text: root.all-upcoming ? "Thu gọn" : "Xem thêm " + (root.data.upcoming.length - root.shown-limit) + " mục";
+                            framed: true;
+                            clicked => { root.all-upcoming = !root.all-upcoming; }
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+                }
+            }
+        }
+    }
+    ContextMenuArea {
+        enabled: !root.over-input;
+        Menu {
+            MenuItem { title: "Cài đặt…"; activated => { root.chosen("ctx:reminder:settings"); } }
+            MenuItem { title: root.locked ? "Mở khóa vị trí" : "Khóa vị trí"; activated => { root.chosen("ctx:reminder:lock"); } }
+            MenuItem { title: "Ẩn widget"; activated => { root.chosen("ctx:reminder:hide"); } }
+        }
+    }
+}

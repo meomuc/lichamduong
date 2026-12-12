@@ -13,7 +13,11 @@ use crate::good_days::{GoodDays, MonthKey};
 use crate::layout::{window_flags, WindowFlags, GUTTER};
 use crate::loader::{Loader, Status};
 use crate::pointer::{pointer, Pointer};
-use crate::reminders::{agenda, ReminderStore};
+use crate::reminder_form::{
+    after_date_change, draft_for, due_label, repeat_label, repeat_parts, to_input, validate,
+    warning_summary, Cycle, Draft, CYCLES,
+};
+use crate::reminders::{agenda, Occurrence, ReminderStore};
 use crate::sheet::{sheet_of, SheetView};
 use crate::snap::{keep_on_screen, snap, Rect};
 use crate::state::AppState;
@@ -52,6 +56,8 @@ pub struct Changes {
     pub calendar: bool,
     /// Chi tiết ngày, Ngày tốt nhất, Xem ngày theo tuổi hoặc trạng thái gập mở của Tờ lịch đổi.
     pub sheet: bool,
+    /// Danh sách nhắc nhở hay biểu mẫu đổi: widget Nhắc nhở, dấu trên lịch và khay phải dựng lại.
+    pub reminders: bool,
 }
 
 impl Changes {
@@ -63,6 +69,7 @@ impl Changes {
             || self.flags
             || self.calendar
             || self.sheet
+            || self.reminders
     }
 }
 
@@ -76,6 +83,10 @@ pub struct Session {
     ui: UiStore,
     details: Loader<NaiveDate, DayDetail>,
     ages: Loader<AgeKey, AgeMonth>,
+    form: Draft,
+    form_error: String,
+    /// Tăng mỗi khi Rust thay chữ trong biểu mẫu (bắt đầu sửa, hủy, lưu xong): app đẩy lại chữ vào ô nhập.
+    form_epoch: u64,
 }
 
 impl Session {
@@ -93,6 +104,9 @@ impl Session {
             ui,
             details: Loader::default(),
             ages: Loader::default(),
+            form: Draft::default(),
+            form_error: String::new(),
+            form_epoch: 0,
             state,
         }
     }
@@ -152,8 +166,15 @@ impl Session {
             return Changes::default();
         }
         self.state.select(date);
+        let was_editing = self.form.editing.is_some();
+        self.form = after_date_change(std::mem::take(&mut self.form));
+        self.form_error.clear();
+        if was_editing {
+            self.form_epoch += 1;
+        }
         Changes {
             selection: true,
+            reminders: was_editing,
             ..Changes::default()
         }
     }
@@ -603,6 +624,206 @@ impl Session {
         }
     }
 
+    fn occurrence(&self, id: &str, occurs: NaiveDate) -> Option<Occurrence> {
+        let today = self.today();
+        let list = agenda(self.reminders.items(), today);
+        list.today
+            .into_iter()
+            .chain(list.upcoming)
+            .find(|o| o.reminder.id == id && o.occurs == occurs)
+    }
+
+    fn reminders_changed(&mut self) -> Changes {
+        Changes {
+            reminders: true,
+            calendar: true,
+            tray: true,
+            ..Changes::default()
+        }
+    }
+
+    /// Bắt đầu sửa một lần xảy ra của nhắc nhở.
+    pub fn start_edit(&mut self, id: &str, occurs: NaiveDate) -> Changes {
+        let Some(item) = self.occurrence(id, occurs) else {
+            return Changes::default();
+        };
+        self.form = draft_for(&item);
+        self.form_error.clear();
+        self.form_epoch += 1;
+        Changes {
+            reminders: true,
+            ..Changes::default()
+        }
+    }
+
+    /// Hủy sửa, hoặc xóa biểu mẫu đang gõ dở.
+    pub fn cancel_edit(&mut self) -> Changes {
+        self.form = Draft::default();
+        self.form_error.clear();
+        self.form_epoch += 1;
+        Changes {
+            reminders: true,
+            ..Changes::default()
+        }
+    }
+
+    /// Menu khay "Thêm nhắc nhở…": biểu mẫu trắng, hướng vào ngày đang chọn.
+    pub fn new_reminder(&mut self) -> Result<Changes, String> {
+        let mut changes = self.set_visible("reminder", true)?;
+        self.form = Draft::default();
+        self.form_error.clear();
+        self.form_epoch += 1;
+        changes.reminders = true;
+        Ok(changes)
+    }
+
+    /// Lưu biểu mẫu: thêm mới cho ngày đang chọn, hoặc sửa nhắc nhở đang sửa. Lỗi hiện ngay dưới biểu mẫu.
+    pub fn submit_form(&mut self, title: &str, time: &str, note: &str) -> Changes {
+        self.form.title = title.to_string();
+        self.form.time = time.to_string();
+        self.form.note = note.to_string();
+        if let Some(error) = validate(&self.form) {
+            self.form_error = error.to_string();
+            return Changes {
+                reminders: true,
+                ..Changes::default()
+            };
+        }
+        let input = to_input(&self.form, self.selected());
+        let now = self.env.now;
+        let result = match &self.form.editing {
+            Some(editing) => self.reminders.update(&editing.id, input, now),
+            None => self.reminders.add(input, now),
+        };
+        match result {
+            Ok(_) => {
+                self.form = Draft::default();
+                self.form_error.clear();
+                self.form_epoch += 1;
+                self.reminders_changed()
+            }
+            Err(error) => {
+                self.form_error = error;
+                Changes {
+                    reminders: true,
+                    ..Changes::default()
+                }
+            }
+        }
+    }
+
+    /// Xóa cả chuỗi nhắc nhở (người dùng đã xác nhận).
+    pub fn delete_reminder(&mut self, id: &str) -> Changes {
+        match self.reminders.delete(id) {
+            Ok(()) => {
+                if self.form.editing.as_ref().is_some_and(|e| e.id == id) {
+                    self.form = Draft::default();
+                    self.form_epoch += 1;
+                }
+                self.form_error.clear();
+                self.reminders_changed()
+            }
+            Err(error) => {
+                self.form_error = error;
+                Changes {
+                    reminders: true,
+                    ..Changes::default()
+                }
+            }
+        }
+    }
+
+    /// Đánh dấu hoàn thành đúng một lần xảy ra.
+    pub fn set_reminder_done(&mut self, id: &str, occurs: NaiveDate, done: bool) -> Changes {
+        match self.reminders.set_done(id, occurs, done) {
+            Ok(()) => {
+                self.form_error.clear();
+                self.reminders_changed()
+            }
+            Err(error) => {
+                self.form_error = error;
+                Changes {
+                    reminders: true,
+                    ..Changes::default()
+                }
+            }
+        }
+    }
+
+    /// Widget Nhắc nhở: danh sách Hôm nay và Sắp tới, cùng trạng thái biểu mẫu.
+    pub fn reminders_view(&self) -> RemindersView {
+        let today = self.today();
+        let list = agenda(self.reminders.items(), today);
+        let row = |o: &Occurrence, upcoming: bool| {
+            let r = &o.reminder;
+            let (cycle, _) = repeat_parts(r.repeat);
+            let short = CYCLES
+                .iter()
+                .find(|(c, _, _)| *c == cycle && cycle != Cycle::None)
+                .map_or("", |(_, _, short)| *short);
+            let when = if upcoming {
+                format!(
+                    "{}, {} · {}",
+                    crate::sheet::weekday_name(o.occurs),
+                    o.occurs.format("%d/%m/%Y"),
+                    due_label(today, o.occurs)
+                )
+            } else {
+                String::new()
+            };
+            ReminderRow {
+                id: r.id.clone(),
+                occurs: o.occurs.format("%Y-%m-%d").to_string(),
+                time: r.time.clone(),
+                title: r.title.clone(),
+                repeat: if short.is_empty() {
+                    String::new()
+                } else {
+                    short.to_string()
+                },
+                repeat_label: repeat_label(r.repeat).to_string(),
+                lunar: matches!(
+                    r.repeat,
+                    crate::reminders::Repeat::LunarMonthly | crate::reminders::Repeat::LunarYearly
+                ),
+                warnings: warning_summary(&r.warnings).unwrap_or_default(),
+                when,
+                note: r.note.clone(),
+                done: o.done,
+            }
+        };
+        let selected = self.selected();
+        let info = match &self.form.editing {
+            Some(editing) => format!(
+                "Đang sửa nhắc nhở ngày {}",
+                editing.occurs.format("%d/%m/%Y")
+            ),
+            None => {
+                let lunar = crate::lunar::solar_to_lunar(selected);
+                format!(
+                    "Thêm cho {}, {} · âm {}/{}{}",
+                    crate::sheet::weekday_name(selected),
+                    selected.format("%d/%m/%Y"),
+                    lunar.day,
+                    lunar.month,
+                    if lunar.leap { " nhuận" } else { "" }
+                )
+            }
+        };
+        RemindersView {
+            today: list.today.iter().map(|o| row(o, false)).collect(),
+            upcoming: list.upcoming.iter().map(|o| row(o, true)).collect(),
+            info,
+            editing: self.form.editing.is_some(),
+            form_error: self.form_error.clone(),
+            store_error: self.reminders.health().err(),
+            epoch: self.form_epoch,
+            title: self.form.title.clone(),
+            time: self.form.time.clone(),
+            note: self.form.note.clone(),
+        }
+    }
+
     /// Thư mục cache (Ngày tốt theo tháng).
     pub fn cache_dir(&self) -> PathBuf {
         self.env.data_dir.join("cache")
@@ -611,6 +832,41 @@ impl Session {
     pub fn sheet(&self) -> SheetView {
         sheet_of(self.selected(), &self.config().general.observances)
     }
+}
+
+/// Một dòng nhắc nhở trong danh sách.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReminderRow {
+    pub id: String,
+    /// Ngày của lần xảy ra này, `YYYY-MM-DD`.
+    pub occurs: String,
+    pub time: String,
+    pub title: String,
+    /// "ngày", "tuần"...; rỗng nếu không lặp.
+    pub repeat: String,
+    pub repeat_label: String,
+    pub lunar: bool,
+    /// Rỗng nếu chỉ báo đúng giờ.
+    pub warnings: String,
+    /// Chỉ ở danh sách sắp tới: "Thứ Hai, 14/12/2026 · Còn 2 ngày".
+    pub when: String,
+    pub note: String,
+    pub done: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RemindersView {
+    pub today: Vec<ReminderRow>,
+    pub upcoming: Vec<ReminderRow>,
+    pub info: String,
+    pub editing: bool,
+    pub form_error: String,
+    /// `reminders.json` không đọc hoặc ghi được: phải báo, không để danh sách trống lặng lẽ.
+    pub store_error: Option<String>,
+    pub epoch: u64,
+    pub title: String,
+    pub time: String,
+    pub note: String,
 }
 
 /// Mục Phong thủy (Chi tiết ngày).
@@ -1193,5 +1449,116 @@ mod tests {
             .jobs()
             .iter()
             .any(|j| matches!(j, Job::Age(r) if r.key.1 == (2027, 2))));
+    }
+
+    fn stored(dir: &tempfile::TempDir) -> serde_json::Value {
+        serde_json::from_slice(&std::fs::read(dir.path().join("reminders.json")).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn adding_a_reminder_saves_it_in_the_existing_format_and_lists_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        let changes = session.submit_form("  Họp nhóm  ", "9:5", "Mang laptop");
+        assert!(changes.reminders && changes.calendar && changes.tray);
+        let file = stored(&dir);
+        let item = &file[0];
+        assert_eq!(item["title"], "Họp nhóm");
+        assert_eq!(item["date"], "2026-12-12");
+        assert_eq!(item["time"], "09:05");
+        assert_eq!(item["repeat"], "none");
+        assert_eq!(item["note"], "Mang laptop");
+        assert_eq!(item["warnings"], serde_json::json!([0]));
+        let view = session.reminders_view();
+        assert_eq!(view.today.len(), 1);
+        assert_eq!(view.today[0].title, "Họp nhóm");
+        assert!(view.upcoming.is_empty());
+        // Biểu mẫu trống lại và ô nhập được đẩy lại.
+        assert!(view.title.is_empty() && view.epoch > 0);
+    }
+
+    #[test]
+    fn a_bad_form_shows_its_error_and_saves_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        assert!(session.submit_form("  ", "08:00", "").reminders);
+        assert!(session.reminders_view().form_error.contains("tiêu đề"));
+        session.submit_form("Họp", "99", "");
+        assert!(session.reminders_view().form_error.contains("HH:MM"));
+        assert!(!dir.path().join("reminders.json").exists());
+    }
+
+    #[test]
+    fn editing_keeps_the_series_and_changing_the_date_cancels_the_edit() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        session.submit_form("Uống thuốc", "07:00", "");
+        let row = session.reminders_view().today.remove(0);
+        let occurs: NaiveDate = row.occurs.parse().unwrap();
+        assert!(session.start_edit(&row.id, occurs).reminders);
+        let view = session.reminders_view();
+        assert!(view.editing && view.title == "Uống thuốc" && view.info.contains("Đang sửa"));
+        session.submit_form("Uống thuốc sáng", "07:30", "");
+        let file = stored(&dir);
+        assert_eq!(file.as_array().unwrap().len(), 1);
+        assert_eq!(file[0]["title"], "Uống thuốc sáng");
+        assert_eq!(file[0]["time"], "07:30");
+        // Bắt đầu sửa rồi chọn ngày khác: thoát chế độ sửa.
+        session.start_edit(&row.id, occurs);
+        let epoch = session.reminders_view().epoch;
+        let changes = session.select(NaiveDate::from_ymd_opt(2026, 12, 20).unwrap());
+        assert!(changes.selection && changes.reminders);
+        let view = session.reminders_view();
+        assert!(!view.editing && view.epoch > epoch && view.info.starts_with("Thêm cho"));
+    }
+
+    #[test]
+    fn done_is_recorded_per_occurrence_and_delete_removes_the_whole_series() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        session.submit_form("Giỗ", "08:00", "");
+        let row = session.reminders_view().today.remove(0);
+        let occurs: NaiveDate = row.occurs.parse().unwrap();
+        assert!(session.set_reminder_done(&row.id, occurs, true).reminders);
+        assert!(session.reminders_view().today[0].done);
+        assert_eq!(
+            stored(&dir)[0]["doneDates"],
+            serde_json::json!(["2026-12-12"])
+        );
+        session.set_reminder_done(&row.id, occurs, false);
+        assert!(!session.reminders_view().today[0].done);
+        assert!(session.delete_reminder(&row.id).reminders);
+        assert!(session.reminders_view().today.is_empty());
+        assert_eq!(stored(&dir), serde_json::json!([]));
+    }
+
+    #[test]
+    fn a_broken_reminders_file_is_set_aside_and_never_overwritten_silently() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("reminders.json"), "không phải json").unwrap();
+        let mut session = open(&dir);
+        assert!(session.reminders_view().today.is_empty());
+        session.submit_form("Họp", "08:00", "");
+        assert_eq!(stored(&dir).as_array().unwrap().len(), 1);
+        // File hỏng cũ được giữ lại bên cạnh để người dùng cứu dữ liệu.
+        let kept = std::fs::read_dir(dir.path())
+            .unwrap()
+            .filter_map(Result::ok)
+            .filter(|e| {
+                e.file_name().to_string_lossy().starts_with("reminders")
+                    && e.file_name() != "reminders.json"
+            })
+            .count();
+        assert_eq!(kept, 1);
+    }
+
+    #[test]
+    fn the_tray_new_reminder_shows_the_widget_with_a_blank_form() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        assert!(!session.is_visible("reminder"));
+        let changes = session.new_reminder().unwrap();
+        assert!(changes.widgets && changes.reminders);
+        assert!(session.is_visible("reminder"));
     }
 }

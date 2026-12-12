@@ -7,6 +7,12 @@ export global Lucide {
     out property <string> left: "M15 18l-6-6 6-6";
     out property <string> right: "M9 18l6-6-6-6";
     out property <string> down: "M6 9l6 6 6-6";
+    out property <string> plus: "M5 12h14 M12 5v14";
+    out property <string> check: "M20 6 9 17l-5-5";
+    out property <string> x: "M18 6 6 18 M6 6l12 12";
+    out property <string> pencil: "M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z M15 5l4 4";
+    out property <string> trash: "M3 6h18 M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6 M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2 M10 11v6 M14 11v6";
+    out property <string> undo: "M9 14 4 9l5-5 M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11";
     out property <string> refresh: "M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8 M21 3v5h-5";
 }
 
@@ -238,3 +244,63 @@ export component Focusable inherits Rectangle {
     }
 }
 
+
+// Ô nhập chữ: một dòng hoặc nhiều dòng, có menu chuột phải Cắt, Sao chép, Dán, Chọn tất cả.
+export component Field inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> placeholder;
+    in property <string> label;
+    in property <bool> multiline;
+    out property <bool> hovered: touch.has-hover;
+    out property <bool> focused: input.has-focus;
+    callback edited(string);
+    callback accepted;
+    callback blurred;
+    public function focus-field() { input.focus(); }
+
+    min-height: 32px * Theme.zoom;
+    border-width: input.has-focus ? 2px * Theme.zoom : 1px * Theme.zoom;
+    border-color: input.has-focus ? Theme.colors.accent : Theme.colors.edge;
+    border-radius: Theme.radius-md;
+    background: Theme.colors.paper;
+    touch := TouchArea {
+        mouse-cursor: MouseCursor.text;
+        clicked => { input.focus(); }
+    }
+    VerticalLayout {
+        padding-left: 8px * Theme.zoom;
+        padding-right: 8px * Theme.zoom;
+        padding-top: 6px * Theme.zoom;
+        padding-bottom: 6px * Theme.zoom;
+        input := TextInput {
+            single-line: !root.multiline;
+            wrap: root.multiline ? TextWrap.word-wrap : TextWrap.no-wrap;
+            font-family: Theme.sans;
+            font-size: Theme.body;
+            color: Theme.colors.ink;
+            selection-background-color: Theme.colors.accent;
+            selection-foreground-color: Theme.colors.on-accent;
+            accessible-label: root.label;
+            edited => { root.edited(self.text); }
+            accepted => { root.accepted(); }
+        }
+    }
+    if input.text == "": Text {
+        x: 8px * Theme.zoom;
+        y: 6px * Theme.zoom;
+        text: root.placeholder;
+        font-family: Theme.sans;
+        font-size: Theme.body;
+        color: Theme.colors.muted;
+        accessible-role: none;
+    }
+    changed focused => { if (!root.focused) { root.blurred(); } }
+    ContextMenuArea {
+        Menu {
+            MenuItem { title: "Cắt"; activated => { input.cut(); } }
+            MenuItem { title: "Sao chép"; activated => { input.copy(); } }
+            MenuItem { title: "Dán"; activated => { input.paste(); } }
+            MenuItem { title: "Chọn tất cả"; activated => { input.select-all(); } }
+        }
+    }
+}

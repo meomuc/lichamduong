@@ -13,6 +13,7 @@ pub mod lunar;
 pub mod menu_action;
 pub mod observances;
 pub mod pointer;
+pub mod reminder_form;
 pub mod reminders;
 pub mod schedule;
 pub mod session;

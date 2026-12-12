@@ -100,6 +100,12 @@ if ($o -ne [IntPtr]::Zero) { [Flags]::GetClassName($o, $sb, 256) | Out-Null }
     has: (name, prefix = false) => run(pid, `if (Find ${quote(name)} $${prefix}) { 'yes' } else { 'no' }`, widget) === "yes",
     /** Nhãn đầy đủ của phần tử tìm theo phần đầu của nhãn, hoặc null. */
     label: (start) => run(pid, `$e = Find ${quote(start)} $true; if ($e) { $e.Current.Name }`, widget) || null,
+    /** Đặt chữ cho ô nhập (ValuePattern), như khi người dùng gõ hay dán cả chuỗi. */
+    setText: (name, text) =>
+      run(pid, `$e = Find ${quote(name)} $false; if (-not $e) { throw 'không thấy ô nhập' }; $e.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue(${quote(text)}); 'ok'`, widget) === "ok",
+    /** Chữ hiện trong ô nhập. */
+    textOf: (name) =>
+      run(pid, `$e = Find ${quote(name)} $false; if ($e) { $e.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value }`, widget),
     /** Trạng thái chọn của nút chọn được (tab, ô ngày), theo nhãn. */
     checked: (name, prefix = false) =>
       run(pid, `$e = Find ${quote(name)} $${prefix}; if ($e) { $e.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState }`, widget) === "On",

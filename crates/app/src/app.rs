@@ -3,7 +3,8 @@
 use crate::theme;
 use crate::win;
 use crate::{
-    AppTray, CalendarWindow, Marks, Observance, Palette, Sheet, TearoffWindow, Theme, TrayItem,
+    AppTray, CalendarWindow, Marks, Observance, Palette, ReminderWindow, Sheet, TearoffWindow,
+    Theme, TrayItem,
 };
 use chrono::Local;
 use lunar_core::menu_action::{parse_action, Action};
@@ -64,6 +65,7 @@ macro_rules! wire_frame {
 mod calendar;
 mod extras;
 mod jobs;
+mod reminders;
 
 /// Cửa sổ đứng yên bao lâu thì coi như kéo xong.
 const SETTLE: Duration = Duration::from_millis(300);
@@ -86,6 +88,9 @@ pub struct App {
     session: RefCell<Session>,
     sheet: RefCell<Option<Shell<TearoffWindow>>>,
     calendar: RefCell<Option<Shell<CalendarWindow>>>,
+    reminder: RefCell<Option<Shell<ReminderWindow>>>,
+    /// Lần đổi chữ biểu mẫu mà ô nhập đã nhận.
+    reminder_epoch: Cell<u64>,
     fetcher: jobs::Fetcher,
     tray: AppTray,
 }
@@ -171,6 +176,8 @@ impl App {
             session: RefCell::new(session),
             sheet: RefCell::new(None),
             calendar: RefCell::new(None),
+            reminder: RefCell::new(None),
+            reminder_epoch: Cell::new(0),
             fetcher: jobs::Fetcher::default(),
             tray: AppTray::new()?,
         });
@@ -191,6 +198,7 @@ impl App {
     /// Mở hoặc đóng cửa sổ để khớp với widget nào đang bật; widget tắt không giữ cửa sổ nào.
     pub fn reconcile(self: &Rc<Self>) {
         self.reconcile_calendar();
+        self.reconcile_reminder();
         let wanted = self.session.borrow().is_visible("tearoff");
         let open = self.sheet.borrow().is_some();
         match (wanted, open) {
@@ -238,6 +246,11 @@ impl App {
         let mut rects = Vec::new();
         if key != "tearoff" {
             if let Some(shell) = &*self.sheet.borrow() {
+                rects.extend(win::outer_rect(shell.window.window()));
+            }
+        }
+        if key != "reminder" {
+            if let Some(shell) = &*self.reminder.borrow() {
                 rects.extend(win::outer_rect(shell.window.window()));
             }
         }
@@ -380,6 +393,10 @@ impl App {
                 self.push_state(&shell.window);
             }
             self.push_calendar_state();
+            self.push_reminder_state();
+        }
+        if changes.reminders {
+            self.refresh_reminders();
         }
         if changes.selection || changes.sheet {
             self.refresh_extras();
@@ -461,9 +478,14 @@ impl App {
             // Các cửa sổ này chưa có: nối ở các ticket nhắc nhở, Cài đặt, Giới thiệu.
             Action::Hide(key) => self.session.borrow_mut().set_visible(key, false),
             Action::ToggleLock(key) => self.session.borrow_mut().toggle_lock(key),
-            Action::Settings(_) | Action::OpenAgenda | Action::NewAppointment | Action::Skin(_) => {
-                return
+            Action::NewAppointment => {
+                let result = self.session.borrow_mut().new_reminder();
+                self.finish(result);
+                self.focus_reminder_title();
+                return;
             }
+            Action::OpenAgenda => self.session.borrow_mut().set_visible("reminder", true),
+            Action::Settings(_) | Action::Skin(_) => return,
         };
         match result {
             Ok(changes) => self.apply(changes),
