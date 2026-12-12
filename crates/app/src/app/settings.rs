@@ -23,6 +23,7 @@ fn kind_name(kind: Kind) -> &'static str {
         Kind::Color => "color",
         Kind::Action => "action",
         Kind::Note => "note",
+        Kind::Text => "text",
     }
 }
 
@@ -98,6 +99,11 @@ impl App {
                 *settings.tab.borrow_mut() = Tab::Widget;
                 *settings.widget.borrow_mut() = key.to_string();
             }
+            // Mục "Giới thiệu" và "Ủng hộ" của khay: Ủng hộ mở sẵn mã QR.
+            if matches!(focus, Some("about" | "donate")) {
+                *settings.tab.borrow_mut() = Tab::About;
+                settings.window.set_coffee(focus == Some("donate"));
+            }
             if let Err(e) = settings.window.show() {
                 eprintln!("không hiện được Cài đặt: {e}");
             }
@@ -108,7 +114,13 @@ impl App {
     fn build_settings(self: &Rc<Self>) -> Result<Settings, slint::PlatformError> {
         let window = SettingsWindow::new()?;
         push_theme(&window.global::<Theme>(), &self.session.borrow(), "");
-        window.set_tabs(choices(&[("general", "Chung"), ("widget", "Từng widget")]));
+        window.set_tabs(choices(&[
+            ("general", "Chung"),
+            ("appearance", "Giao diện"),
+            ("widget", "Từng widget"),
+            ("about", "Giới thiệu"),
+        ]));
+        window.set_version(env!("CARGO_PKG_VERSION").into());
         window.set_widgets(choices(&WIDGETS));
         let rows = Rc::new(VecModel::default());
         window.set_rows(ModelRc::from(rows.clone()));
@@ -117,10 +129,11 @@ impl App {
             move |id| {
                 let Some(app) = app.upgrade() else { return };
                 if let Some(s) = &*app.settings.borrow() {
-                    *s.tab.borrow_mut() = if id == "widget" {
-                        Tab::Widget
-                    } else {
-                        Tab::General
+                    *s.tab.borrow_mut() = match id.as_str() {
+                        "widget" => Tab::Widget,
+                        "appearance" => Tab::Appearance,
+                        "about" => Tab::About,
+                        _ => Tab::General,
                     };
                 }
                 app.refresh_settings();
@@ -192,10 +205,11 @@ impl App {
             settings.rows.set_vec(next);
         }
         settings.window.set_tab(
-            if tab == Tab::Widget {
-                "widget"
-            } else {
-                "general"
+            match tab {
+                Tab::General => "general",
+                Tab::Appearance => "appearance",
+                Tab::Widget => "widget",
+                Tab::About => "about",
             }
             .into(),
         );
@@ -253,13 +267,17 @@ impl App {
                 }
             }
             Effect::PickColor(id) => {
-                let current = self.session.borrow().config().widget(widget).and_then(|w| {
-                    if id == "w.textColor" {
-                        w.text_color.clone()
-                    } else {
-                        w.background.clone()
-                    }
-                });
+                let current = if id == "appearance.accent" {
+                    Some(self.session.borrow().look().accent)
+                } else {
+                    self.session.borrow().config().widget(widget).and_then(|w| {
+                        if id == "w.textColor" {
+                            w.text_color.clone()
+                        } else {
+                            w.background.clone()
+                        }
+                    })
+                };
                 let initial = current
                     .as_deref()
                     .and_then(theme::parse_hex)

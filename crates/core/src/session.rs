@@ -6,7 +6,7 @@
 use crate::alarm_queue::{AlarmItem, Queue};
 use crate::calendar::{self, CalendarView, Context, Mode, View};
 use crate::clock::Face;
-use crate::config::{Config, ConfigStore, Layer, Look, Theme, SKINS, WIDGET_KEYS};
+use crate::config::{Config, ConfigStore, Layer, Look, WIDGET_KEYS};
 use crate::data::{AgeKey, Done, Job};
 use crate::detail_view::{
     age_view, detail_view, good_row, offline_text, AgeView, DetailView, GoodRow,
@@ -219,7 +219,14 @@ impl Session {
         } else if patch.as_object().is_some_and(|o| !o.is_empty()) {
             let before = self.config().clone();
             self.config.update(patch)?;
-            diff(&before, self.config())
+            let after = self.config().clone();
+            // Đổi hay bỏ ngày sinh thì bản tra cứu theo tuổi đã lưu không còn dùng.
+            if before.general.birth_date != after.general.birth_date {
+                crate::xemngay::age::forget(&self.cache_dir());
+            }
+            let mut changes = diff(&before, &after);
+            changes.sheet |= before.general.birth_date != after.general.birth_date;
+            changes
         } else {
             Changes::default()
         };
@@ -323,18 +330,7 @@ impl Session {
     /// Vẻ đang hiển thị. Bản đầu chỉ có theme Đơn giản: theme khác được hiển thị như Đơn giản,
     /// dùng lựa chọn đã nhớ của Đơn giản; `appearance.skin` giữ nguyên trong file.
     pub fn look(&self) -> Look {
-        let simple = SKINS[0];
-        let appearance = &self.config().appearance;
-        if appearance.skin == simple {
-            return Look {
-                theme: appearance.theme,
-                accent: appearance.accent.clone(),
-            };
-        }
-        appearance.looks.get(simple).cloned().unwrap_or(Look {
-            theme: Theme::Light,
-            accent: "#1e3a8a".into(),
-        })
+        self.config().simple_look()
     }
 
     /// Chọn một ngày; ngoài khoảng hỗ trợ hay không đổi thì không có gì thay đổi.
@@ -1303,6 +1299,7 @@ pub struct Extras {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::Theme;
 
     fn at(y: i32, m: u32, d: u32, h: u32) -> NaiveDateTime {
         NaiveDate::from_ymd_opt(y, m, d)
@@ -1415,6 +1412,85 @@ mod tests {
         let look = session.look();
         assert_eq!((look.theme, look.accent.as_str()), (Theme::Dark, "#166534"));
         assert_eq!(session.config().appearance.skin, "zen");
+    }
+
+    #[test]
+    fn appearance_edits_on_an_unavailable_theme_go_to_simple_and_keep_the_skin_and_widgets() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("settings.json"),
+            r##"{"version":1,"appearance":{"theme":"dark","accent":"#4a5d4e","skin":"zen"},"widgets":{"clock":{"visible":true},"reminder":{"visible":true}}}"##,
+        )
+        .unwrap();
+        let mut session = open(&dir);
+        let (changes, _) = session
+            .settings_change("calendar", "appearance.theme", "glass")
+            .unwrap();
+        assert!(changes.look);
+        assert_eq!(session.look().theme, Theme::Glass);
+        assert_eq!(session.config().appearance.skin, "zen");
+        // Vẻ của theme đang chọn (zen) không bị đụng tới; chỉ lựa chọn của Đơn giản đổi.
+        assert_eq!(session.config().appearance.theme, Theme::Light);
+        assert_eq!(
+            session.config().appearance.looks["modern"].theme,
+            Theme::Glass
+        );
+        assert!(session.config().widget("clock").unwrap().visible);
+        assert!(session.config().widget("reminder").unwrap().visible);
+        session
+            .settings_change("calendar", "appearance.accent", "#A62C21")
+            .unwrap();
+        assert_eq!(session.look().accent, "#a62c21");
+    }
+
+    #[test]
+    fn an_unavailable_clock_face_is_kept_while_the_page_offers_only_existing_ones() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("settings.json"),
+            r##"{"version":1,"clock":{"face":"bagua"}}"##,
+        )
+        .unwrap();
+        let mut session = open(&dir);
+        assert_eq!(session.config().clock.face, "bagua");
+        let groups = session.settings_page(Tab::Appearance, "calendar", false);
+        let face = groups
+            .iter()
+            .flat_map(|g| &g.rows)
+            .find(|r| r.id == "clock.face")
+            .unwrap();
+        assert_eq!(face.selected, "");
+        assert_eq!(face.options.len(), 3);
+        assert!(face.hint.contains("Tối giản"));
+        assert!(session
+            .settings_change("calendar", "clock.face", "bagua")
+            .is_err());
+        assert_eq!(session.config().clock.face, "bagua");
+    }
+
+    #[test]
+    fn removing_the_birth_date_also_removes_the_saved_age_lookups() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        let cache = session.cache_dir();
+        std::fs::create_dir_all(&cache).unwrap();
+        session
+            .settings_change("calendar", "birth", "15/06/1985")
+            .unwrap();
+        assert_eq!(
+            session.config().general.birth_date.as_deref(),
+            Some("1985-06-15")
+        );
+        std::fs::write(cache.join("age-abc.json"), "{}").unwrap();
+        std::fs::write(cache.join("keep.json"), "{}").unwrap();
+        let (changes, _) = session.settings_change("calendar", "birth", "").unwrap();
+        assert!(changes.sheet);
+        assert_eq!(session.config().general.birth_date, None);
+        assert!(!cache.join("age-abc.json").exists());
+        assert!(cache.join("keep.json").exists());
+        assert!(session
+            .settings_change("calendar", "birth", "31/02/1985")
+            .is_err());
     }
 
     #[test]

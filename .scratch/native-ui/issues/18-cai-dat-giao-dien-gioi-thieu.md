@@ -1,6 +1,6 @@
 # 18: Cài đặt: Giao diện, Giới thiệu, ngày sinh, theme và mặt chưa có
 
-**Status:** ready-for-agent
+**Status:** done (12/12/2026)
 **Blocked by:** 11 (Chi tiết ngày, Ngày tốt nhất, hợp tuổi trên Tờ lịch); 16 (La Kinh, Pháp luân, bảng thông tin, ngăn cài đặt nhanh); 17 (Cài đặt: Chung và Từng widget)
 **Blocks:** 20
 **Đặc tả:** [native-ui-spec.md](../../specs/native-ui-spec.md), user story 5–7, 24, 63–65
@@ -26,3 +26,7 @@ Chọn chế độ Sáng, Tối, Trong mờ, màu nhấn, Mặt đồng hồ; nh
 - [ ] Ghi rõ ngày sinh được gửi tới xemngay.com
 - [ ] Mục "Giới thiệu" ở khay mở đúng trang
 - [ ] Làm giao diện bằng Impeccable, theo `design-system/MASTER.md`, icon Lucide; đi được bằng Tab, Enter, phím cách, thấy viền focus; mọi điều khiển có nhãn và báo được trạng thái chọn.
+
+## Resolution
+
+Cài đặt Giao diện, ngày sinh, Giới thiệu

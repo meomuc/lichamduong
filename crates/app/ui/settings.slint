@@ -1,6 +1,7 @@
 import { Theme } from "theme.slint";
 import { Lucide, Icon, IconButton, TextButton, Label, Serif, Rule, Field } from "parts.slint";
 import { Choice } from "clock.slint";
+import { AboutSlint } from "std-widgets.slint";
 
 // Một dòng của trang Cài đặt. Lõi dựng, giao diện chỉ vẽ: `kind` là heading, toggle, choice, slider, color, action, note.
 export struct SettingRow {
@@ -248,6 +249,24 @@ component RowView inherits Rectangle {
                 }
             }
         }
+        if data.kind == "text": VerticalLayout {
+            spacing: 4px;
+            Label { text: data.label; accessible-role: none; accessible-label: ""; }
+            if data.hint != "": Text { accessible-role: none; text: data.hint; color: Theme.colors.muted; font-family: Theme.sans; font-size: Theme.meta; wrap: word-wrap; }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                Field {
+                    width: 160px;
+                    label: data.label;
+                    placeholder: "ngày/tháng/năm";
+                    text: data.selected;
+                    accepted => { root.changed(data.id, self.text); }
+                    blurred => { if (self.text != data.selected) { root.changed(data.id, self.text); } }
+                }
+                TextButton { text: "Xóa"; spoken: data.label + ": xóa"; framed: true; clicked => { root.changed(data.id, ""); } }
+            }
+        }
         if data.kind == "action": HorizontalLayout {
             alignment: start;
             TextButton { text: data.label; framed: true; clicked => { root.changed(data.id, ""); } }
@@ -269,6 +288,8 @@ export component SettingsWindow inherits Window {
     in property <string> widget;
     in property <[SettingRow]> rows;
     in property <string> message;
+    in property <string> version;
+    in-out property <bool> coffee;
     callback select-tab(string);
     callback select-widget(string);
     callback changed(string, string);
@@ -298,7 +319,7 @@ export component SettingsWindow inherits Window {
             padding-top: 16px;
             spacing: 8px;
             horizontal-stretch: 1;
-            Serif { text: root.tab == "widget" ? "Từng widget" : "Chung"; font-size: Theme.day; accessible-role: text; }
+            Serif { text: root.tab == "widget" ? "Từng widget" : root.tab == "appearance" ? "Giao diện" : root.tab == "about" ? "Giới thiệu" : "Chung"; font-size: Theme.day; accessible-role: text; }
             if root.message != "": Text {
                 text: root.message;
                 color: Theme.colors.red;
@@ -320,7 +341,44 @@ export component SettingsWindow inherits Window {
                     clicked => { root.select-widget(w.id); }
                 }
             }
-            Flickable {
+            if root.tab == "about": Flickable {
+                vertical-stretch: 1;
+                content-height: about.preferred-height;
+                about := VerticalLayout {
+                    spacing: 12px;
+                    padding-bottom: 16px;
+                    HorizontalLayout {
+                        spacing: 16px;
+                        alignment: start;
+                        Image { source: @image-url("../assets/icon.png"); width: 64px; height: 64px; accessible-role: none; }
+                        VerticalLayout {
+                            alignment: center;
+                            Serif { text: "Lịch Âm Dương"; font-size: Theme.day; accessible-role: text; }
+                            Text { text: (root.version != "" ? "Phiên bản " + root.version + " · " : "") + "Tác giả: Anh Tiên Sinh"; color: Theme.colors.muted; font-family: Theme.sans; font-size: Theme.body; accessible-role: text; }
+                        }
+                    }
+                    Serif { text: "Ủng hộ tác giả"; accessible-role: text; }
+                    Text { text: "Phần mềm miễn phí, mọi tính năng dùng được ngay, không quảng cáo. Nếu thấy hữu ích, bạn có thể mời tác giả một ly cà phê."; wrap: word-wrap; color: Theme.colors.ink; font-family: Theme.sans; font-size: Theme.body; accessible-role: text; }
+                    HorizontalLayout {
+                        alignment: start;
+                        TextButton {
+                            text: "Mời tác giả ly cà phê";
+                            framed: true;
+                            clicked => { root.coffee = !root.coffee; }
+                        }
+                    }
+                    if root.coffee: VerticalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        Image { source: @image-url("../assets/donate-qr.png"); width: 224px; height: 224px; image-fit: contain; accessible-role: image; accessible-description: "Mã QR để mời tác giả ly cà phê"; }
+                        Text { text: "Quét mã bằng điện thoại, kiểm tra tên người nhận trước khi chuyển."; color: Theme.colors.muted; font-family: Theme.sans; font-size: Theme.meta; wrap: word-wrap; accessible-role: text; }
+                    }
+                    Serif { text: "Dữ liệu và quyền riêng tư"; accessible-role: text; }
+                    Text { text: "Nội dung ngày tốt xấu lấy từ xemngay.com, chỉ để tham khảo. Âm lịch tính theo thuật toán của Hồ Ngọc Đức. Nhắc nhở và cài đặt lưu trên máy này. Chỉ khi dùng “Xem ngày theo tuổi”, ngày sinh bạn nhập được gửi tới xemngay.com để lọc ngày."; wrap: word-wrap; color: Theme.colors.ink; font-family: Theme.sans; font-size: Theme.body; accessible-role: text; }
+                    AboutSlint { height: 120px; }
+                }
+            }
+            if root.tab != "about": Flickable {
                 vertical-stretch: 1;
                 content-height: list.preferred-height;
                 list := VerticalLayout {

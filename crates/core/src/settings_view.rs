@@ -1,13 +1,16 @@
 //! Trang Cài đặt dạng dữ liệu: lõi dựng các nhóm hàng điều khiển từ cấu hình, giao diện chỉ vẽ.
 //! Mỗi thay đổi trở thành một bản vá JSON đi qua `ConfigStore::update` (đọc lại file, trộn, kẹp, ghi).
 
-use crate::config::{Config, Layer, WIDGET_KEYS};
+use crate::clock::FACE_CHOICES;
+use crate::config::{default_look, Config, Layer, SKINS, WIDGET_KEYS};
 use serde_json::{json, Value};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
     General,
+    Appearance,
     Widget,
+    About,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -17,6 +20,8 @@ pub enum Kind {
     Slider,
     Color,
     Action,
+    /// Ô gõ chữ; `selected` là chữ hiện có, "" là xóa.
+    Text,
     /// Ghi chú tĩnh, không điều khiển được.
     Note,
 }
@@ -170,6 +175,95 @@ fn action(id: &str, label: &str) -> Row {
     Row::new(id, Kind::Action, label)
 }
 
+const THEMES: [(&str, &str); 3] = [("light", "Sáng"), ("dark", "Tối"), ("glass", "Trong mờ")];
+
+const ACCENTS: [(&str, &str); 6] = [
+    ("#1e3a8a", "Xanh chàm"),
+    ("#a62c21", "Đỏ son"),
+    ("#166534", "Xanh lục"),
+    ("#6d4b06", "Nâu đồng"),
+    ("#4a5d4e", "Xanh rêu"),
+    ("#6b21a8", "Tím"),
+];
+
+/// "15/06/1985" → "1985-06-15", hoặc `None` khi gõ dở, không có thật, trước 1900 hay sau hôm nay.
+pub fn parse_birth_input(text: &str, today: chrono::NaiveDate) -> Option<String> {
+    let parts: Vec<&str> = text.trim().split('/').collect();
+    let [d, m, y] = parts[..] else { return None };
+    if y.len() != 4 || d.len() > 2 || m.len() > 2 {
+        return None;
+    }
+    let date = chrono::NaiveDate::from_ymd_opt(y.parse().ok()?, m.parse().ok()?, d.parse().ok()?)?;
+    let earliest = chrono::NaiveDate::from_ymd_opt(1900, 1, 1)?;
+    (earliest..=today)
+        .contains(&date)
+        .then(|| date.format("%Y-%m-%d").to_string())
+}
+
+fn birth_text(iso: Option<&str>) -> String {
+    iso.map(|s| s.split('-').rev().collect::<Vec<_>>().join("/"))
+        .unwrap_or_default()
+}
+
+fn appearance_page(config: &Config) -> Vec<Group> {
+    let look = config.simple_look();
+    let theme_id = match look.theme {
+        crate::config::Theme::Light => "light",
+        crate::config::Theme::Dark => "dark",
+        crate::config::Theme::Glass => "glass",
+    };
+    let mut colors = vec![
+        Row {
+            selected: theme_id.into(),
+            options: pairs(&THEMES),
+            ..Row::new("appearance.theme", Kind::Choice, "Chế độ màu")
+        },
+        color(
+            "appearance.accent",
+            "Màu nhấn",
+            Some(&look.accent),
+            &ACCENTS,
+        ),
+    ];
+    if config.appearance.skin != SKINS[0] {
+        colors.insert(
+            0,
+            Row::new(
+                "appearance.note",
+                Kind::Note,
+                "Theme đã chọn chưa có trong bản này, đang hiện tạm theme Đơn giản.",
+            )
+            .hint("Lựa chọn của bạn vẫn được giữ, không bị đổi."),
+        );
+    }
+    let saved_face = config.clock.face.as_str();
+    let known = FACE_CHOICES.iter().any(|(id, _)| *id == saved_face);
+    let mut face = Row {
+        selected: if known {
+            saved_face.into()
+        } else {
+            String::new()
+        },
+        options: pairs(&FACE_CHOICES),
+        ..Row::new("clock.face", Kind::Choice, "Mặt đồng hồ")
+    };
+    if !known {
+        face = face.hint(
+            "Mặt đã chọn chưa có trong bản này, đang hiện tạm mặt Tối giản; lựa chọn được giữ.",
+        );
+    }
+    vec![
+        Group {
+            title: "Màu sắc".into(),
+            rows: colors,
+        },
+        Group {
+            title: "Đồng hồ".into(),
+            rows: vec![face],
+        },
+    ]
+}
+
 fn general(config: &Config, ctx: &Context) -> Vec<Group> {
     let g = &config.general;
     let obs = |id: &str, label: &str, hint: &str, on: bool| toggle(id, label, on).hint(hint);
@@ -217,6 +311,15 @@ fn general(config: &Config, ctx: &Context) -> Vec<Group> {
                     g.observances.modern.list,
                 ),
             ],
+        },
+        Group {
+            title: "Xem ngày theo tuổi".into(),
+            rows: vec![Row {
+                selected: birth_text(g.birth_date.as_deref()),
+                ..Row::new("birth", Kind::Text, "Ngày sinh (dương lịch)").hint(
+                    "Gõ ngày/tháng/năm, ví dụ 15/06/1985. Ngày sinh được gửi tới xemngay.com để tra ngày hợp tuổi, và lưu trên máy này. Xóa ô để bỏ.",
+                )
+            }],
         },
         Group {
             title: "Nhắc nhở".into(),
@@ -347,12 +450,28 @@ fn widget_page(config: &Config, key: &str) -> Vec<Group> {
 pub fn page(config: &Config, tab: Tab, widget: &str, ctx: &Context) -> Vec<Group> {
     match tab {
         Tab::General => general(config, ctx),
+        Tab::Appearance => appearance_page(config),
         Tab::Widget => widget_page(config, widget),
+        // Trang Giới thiệu do app vẽ (mã QR, phiên bản), không có dòng điều khiển.
+        Tab::About => Vec::new(),
     }
 }
 
 fn is_hex(text: &str) -> bool {
     text.len() == 7 && text.starts_with('#') && text[1..].chars().all(|c| c.is_ascii_hexdigit())
+}
+
+/// Vá vẻ đang hiện: theme khác Đơn giản thì sửa lựa chọn đã nhớ của Đơn giản, để `appearance.skin` giữ nguyên.
+fn look_patch(config: &Config, fields: Value) -> Value {
+    if config.appearance.skin == SKINS[0] {
+        json!({ "appearance": fields })
+    } else {
+        let mut look = serde_json::to_value(config.simple_look()).unwrap_or_default();
+        if let (Some(base), Some(new)) = (look.as_object_mut(), fields.as_object()) {
+            base.extend(new.clone());
+        }
+        json!({ "appearance": { "looks": { SKINS[0]: look } } })
+    }
 }
 
 /// Đổi một hàng thành bản vá cấu hình và việc app phải làm thêm.
@@ -395,6 +514,34 @@ pub fn change(
         }
         "obs.modern.list" => general_patch(json!({ "observances": { "modern": { "list": on } } })),
         "clock.showInfo" => Ok((json!({ "clock": { "showInfo": on } }), Effect::None)),
+        "clock.face" if FACE_CHOICES.iter().any(|(f, _)| *f == value) => {
+            Ok((json!({ "clock": { "face": value } }), Effect::None))
+        }
+        "appearance.theme" if THEMES.iter().any(|(t, _)| *t == value) => {
+            Ok((look_patch(config, json!({ "theme": value })), Effect::None))
+        }
+        "appearance.accent" => {
+            let accent = match value {
+                "" => default_look(SKINS[0]).accent,
+                v if is_hex(v) => v.to_lowercase(),
+                "pick" => return Ok((json!({}), Effect::PickColor(id.into()))),
+                _ => return Err("Mã màu cần đúng dạng #rrggbb".into()),
+            };
+            Ok((
+                look_patch(config, json!({ "accent": accent })),
+                Effect::None,
+            ))
+        }
+        "birth" => {
+            let text = value.trim();
+            if text.is_empty() {
+                return general_patch(json!({ "birthDate": Value::Null }));
+            }
+            let today = chrono::Local::now().date_naive();
+            let iso = parse_birth_input(text, today)
+                .ok_or("Nhập dạng ngày/tháng/năm, từ 1900 đến hôm nay, ví dụ 15/06/1985.")?;
+            general_patch(json!({ "birthDate": iso }))
+        }
         "w.visible" => widget_patch("visible", json!(on)),
         "w.layer" if LAYERS.iter().any(|(l, _)| *l == value) => widget_patch("layer", json!(value)),
         "w.locked" => widget_patch("locked", json!(on)),
@@ -511,6 +658,56 @@ mod tests {
         assert!(change(&config, "calendar", "w.textColor", "#12345").is_err());
         let (_, effect) = change(&config, "calendar", "w.background", "pick").unwrap();
         assert_eq!(effect, Effect::PickColor("w.background".into()));
+    }
+
+    #[test]
+    fn birth_input_needs_a_real_day_between_1900_and_today() {
+        let today = chrono::NaiveDate::from_ymd_opt(2026, 12, 12).unwrap();
+        assert_eq!(
+            parse_birth_input("15/06/1985", today).as_deref(),
+            Some("1985-06-15")
+        );
+        assert_eq!(
+            parse_birth_input(" 5/6/1985 ", today).as_deref(),
+            Some("1985-06-05")
+        );
+        for bad in [
+            "",
+            "15/06",
+            "31/02/1985",
+            "15/06/85",
+            "15-06-1985",
+            "01/01/1899",
+            "13/12/2026",
+            "a/b/cccc",
+        ] {
+            assert_eq!(parse_birth_input(bad, today), None, "{bad}");
+        }
+        assert_eq!(
+            parse_birth_input("12/12/2026", today).as_deref(),
+            Some("2026-12-12")
+        );
+        assert_eq!(birth_text(Some("1985-06-05")), "05/06/1985");
+        assert_eq!(birth_text(None), "");
+    }
+
+    #[test]
+    fn the_appearance_page_lists_modes_accents_and_only_existing_faces() {
+        let groups = page(&Config::default(), Tab::Appearance, "", &Context::default());
+        let theme = find(&groups, "appearance.theme");
+        assert_eq!(theme.selected, "light");
+        assert_eq!(theme.options.len(), 3);
+        assert!(!rows(&groups)
+            .iter()
+            .any(|r| r.id == "appearance.skin" || r.id == "clock.bagua"));
+        assert!(!rows(&groups).iter().any(|r| r.id == "appearance.note"));
+        let face = find(&groups, "clock.face");
+        let ids: Vec<_> = face.options.iter().map(|(id, _)| id.as_str()).collect();
+        assert_eq!(ids, ["theme", "luopan", "dharma"]);
+        let mut config = Config::default();
+        config.appearance.skin = "zen".into();
+        let groups = page(&config, Tab::Appearance, "", &Context::default());
+        assert!(rows(&groups).iter().any(|r| r.id == "appearance.note"));
     }
 
     #[test]

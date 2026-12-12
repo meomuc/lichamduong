@@ -103,7 +103,7 @@ pub struct Look {
 
 /// Vẻ ban đầu của mỗi theme; `accent` là sắc sáng của màu đầu tiên theme khai
 /// trong `src/shared/themes` (test giao diện kiểm hai bên khớp nhau).
-fn default_look(skin: &str) -> Look {
+pub fn default_look(skin: &str) -> Look {
     let (theme, accent) = match skin {
         "bloc" => (Theme::Light, "#a62c21"),
         "inkwash" => (Theme::Light, "#080808"),
@@ -116,6 +116,26 @@ fn default_look(skin: &str) -> Look {
     Look {
         theme,
         accent: accent.into(),
+    }
+}
+
+impl Config {
+    /// Vẻ đang hiển thị. Bản đầu chỉ có theme Đơn giản: theme khác hiện như Đơn giản,
+    /// dùng lựa chọn đã nhớ của Đơn giản; `appearance.skin` giữ nguyên trong file.
+    pub fn simple_look(&self) -> Look {
+        let simple = SKINS[0];
+        let appearance = &self.appearance;
+        if appearance.skin == simple {
+            return Look {
+                theme: appearance.theme,
+                accent: appearance.accent.clone(),
+            };
+        }
+        appearance
+            .looks
+            .get(simple)
+            .cloned()
+            .unwrap_or_else(|| default_look(simple))
     }
 }
 

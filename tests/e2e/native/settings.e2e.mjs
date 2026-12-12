@@ -39,7 +39,19 @@ export default async function settings(_ui, shared) {
 
 
 
-    check("Tờ lịch vẫn mở sau khi đổi (thấy ngay)", _ui.windowOpen("Tờ lịch"));
+    ui.invoke("Giao diện");
+    await sleep(900);
+    check("tab Giao diện: có chế độ màu và mặt đồng hồ", ["Chế độ màu: Sáng", "Chế độ màu: Tối", "Chế độ màu: Trong mờ", "Mặt đồng hồ: La Kinh"].every((n) => ui.has(n)) && ui.checked("Chế độ màu: Sáng"));
+    check("không có chỗ chọn theme", !ui.names().some((n) => /theme/i.test(n) && n.startsWith("Chọn theme")));
+    ui.invoke("Chế độ màu: Tối");
+    await sleep(900);
+    check("chọn Tối: ghi file, nút báo đang chọn", saved().appearance.theme === "dark" && ui.checked("Chế độ màu: Tối"));
+
+    send("tray:donate");
+    await sleep(1500);
+    check("mục Ủng hộ ở khay mở trang Giới thiệu", ui.has("Mời tác giả ly cà phê") && ui.has("Ủng hộ tác giả"));
+
+        check("Tờ lịch vẫn mở sau khi đổi (thấy ngay)", _ui.windowOpen("Tờ lịch"));
   } finally {
     // Đóng cửa sổ Cài đặt: app vẫn chạy, cửa sổ biến mất.
     execFileSync("powershell", ["-NoProfile", "-Command", `Add-Type -AssemblyName UIAutomationClient; foreach ($w in [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)) { if ($w.Current.ProcessId -eq [int]$env:UIA_PID -and $w.Current.Name -eq '${TITLE}') { try { $w.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close() } catch {} } }`], { env: { ...process.env, UIA_PID: String(app.pid) }, stdio: "ignore" });
