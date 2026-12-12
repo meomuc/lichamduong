@@ -52,7 +52,6 @@ component Switch inherits Rectangle {
         y: 4px;
         x: root.on ? parent.width - self.width - 5px : 5px;
         background: root.on ? Theme.colors.on-accent : Theme.colors.muted;
-        animate x { duration: 100ms; }
     }
 }
 
@@ -285,8 +284,8 @@ export component SettingsWindow inherits Window {
     title: "Cài đặt";
     preferred-width: 780px;
     preferred-height: 600px;
-    min-width: 560px;
-    min-height: 360px;
+    min-width: 640px;
+    min-height: 440px;
     background: Theme.colors.paper;
     in property <[Choice]> tabs;
     in property <string> tab;
