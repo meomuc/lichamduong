@@ -28,18 +28,20 @@ export global Theme {
     in property <Marks> marks;
     in property <string> sans: "Segoe UI Variable Text";
     in property <string> serif: "Cambria";
+    // Cỡ chữ (85–130%) và Kích thước cả widget (75–150%) là hai mức độc lập.
     in property <float> scale: 1;
+    in property <float> zoom: 1;
 
-    out property <length> meta: 11px * scale;
-    out property <length> body: 13px * scale;
-    out property <length> title: 15px * scale;
-    out property <length> day: 17px * scale;
-    out property <length> display: 96px * scale;
+    out property <length> meta: 11px * scale * zoom;
+    out property <length> body: 13px * scale * zoom;
+    out property <length> title: 15px * scale * zoom;
+    out property <length> day: 17px * scale * zoom;
+    out property <length> display: 96px * scale * zoom;
     // Slint không có line-height: mỗi dòng chữ nhận chiều cao cố định theo thang.
-    out property <length> meta-line: 16px * scale;
-    out property <length> body-line: 20px * scale;
+    out property <length> meta-line: 16px * scale * zoom;
+    out property <length> body-line: 20px * scale * zoom;
 
-    out property <length> radius-sm: 4px;
-    out property <length> radius-md: 8px;
-    out property <length> radius-lg: 12px;
+    out property <length> radius-sm: 4px * zoom;
+    out property <length> radius-md: 8px * zoom;
+    out property <length> radius-lg: 12px * zoom;
 }

@@ -2,6 +2,8 @@
 
 use crate::config::{Layer, WIDGET_KEYS};
 
+/// Viền trong suốt quanh thẻ widget, tính theo pixel logic ở scale 100%.
+pub const GUTTER: f64 = 8.0;
 const MIN_FITTED: f64 = 120.0;
 
 #[derive(Debug, PartialEq, Eq)]

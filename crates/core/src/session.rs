@@ -4,8 +4,10 @@
 //! Mỗi thao tác trả về `Changes` (đã đổi gì) để app chỉ đổ lại phần bị ảnh hưởng.
 
 use crate::config::{Config, ConfigStore, Look, Theme, SKINS, WIDGET_KEYS};
+use crate::layout::GUTTER;
 use crate::reminders::{agenda, ReminderStore};
 use crate::sheet::{sheet_of, SheetView};
+use crate::snap::{keep_on_screen, snap, Rect};
 use crate::state::AppState;
 use crate::summary::summarize;
 use crate::tray_menu::{tray_menu, TrayMenu, TrayState};
@@ -207,6 +209,81 @@ impl Session {
         })
     }
 
+    /// Kích thước (Kích thước 75–150%) của widget, 1.0 là 100%.
+    pub fn zoom(&self, key: &str) -> f64 {
+        self.config()
+            .widget(key)
+            .map_or(1.0, |w| f64::from(w.scale) / 100.0)
+    }
+
+    /// Cỡ chữ (85–130%) của widget, 1.0 là 100%, độc lập với Kích thước.
+    pub fn font_scale(&self, key: &str) -> f64 {
+        self.config()
+            .widget(key)
+            .map_or(1.0, |w| f64::from(w.font_scale) / 100.0)
+    }
+
+    /// Chỗ đặt widget khi mở: chỗ đã lưu, hoặc góc màn hình đầu nếu chỗ đó không còn
+    /// (rút màn hình phụ, đổi độ phân giải). `size` và `screens` tính bằng pixel vật lý.
+    pub fn restore_position(
+        &self,
+        key: &str,
+        size: (i32, i32),
+        screens: &[Rect],
+    ) -> Option<(i32, i32)> {
+        let widget = self.config().widget(key)?;
+        let wanted = Rect {
+            x: widget.x,
+            y: widget.y,
+            w: size.0,
+            h: size.1,
+        };
+        Some(keep_on_screen(wanted, screens).unwrap_or((widget.x, widget.y)))
+    }
+
+    /// Kéo xong: hít mép nếu đang bật rồi ghi chỗ mới. `window` là cả cửa sổ (kể cả viền trong suốt),
+    /// `others` là cửa sổ các widget khác đang hiện, `dpi` là tỉ lệ của màn hình đang đứng.
+    /// Trả về vị trí cuối cùng của cửa sổ để app đặt lại.
+    pub fn finish_move(
+        &mut self,
+        key: &str,
+        window: Rect,
+        others: &[Rect],
+        screens: &[Rect],
+        dpi: f64,
+    ) -> Result<(i32, i32), String> {
+        let general = self.config().general.clone();
+        let zoom = self.zoom(key);
+        let (mut x, mut y) = (window.x, window.y);
+        if general.snap {
+            let physical = |logical: f64| (logical * dpi).round() as i32;
+            let gutter = physical(GUTTER * zoom);
+            let card_of = |r: Rect| Rect {
+                x: r.x + gutter,
+                y: r.y + gutter,
+                w: r.w - 2 * gutter,
+                h: r.h - 2 * gutter,
+            };
+            let others: Vec<Rect> = others.iter().map(|r| card_of(*r)).collect();
+            let (dx, dy) = snap(
+                card_of(window),
+                &others,
+                screens,
+                physical(f64::from(general.snap_distance)),
+                gutter,
+            );
+            (x, y) = (x + dx, y + dy);
+        }
+        if self
+            .config()
+            .widget(key)
+            .is_some_and(|w| (w.x, w.y) != (x, y))
+        {
+            self.patch_widgets(&[key], json!({ "x": x, "y": y }))?;
+        }
+        Ok((x, y))
+    }
+
     pub fn sheet(&self) -> SheetView {
         sheet_of(self.selected(), &self.config().general.observances)
     }
@@ -389,5 +466,129 @@ mod tests {
         assert_eq!(menu.next.title, "Nhắc kế tiếp: 15:00 Họp");
         assert_eq!(menu.today_title, "Nhắc hôm nay (1)");
         assert!(menu.autostart.checked);
+    }
+
+    fn screen() -> Rect {
+        Rect {
+            x: 0,
+            y: 0,
+            w: 1920,
+            h: 1080,
+        }
+    }
+
+    fn card(x: i32, y: i32) -> Rect {
+        Rect {
+            x,
+            y,
+            w: 356,
+            h: 400,
+        }
+    }
+
+    #[test]
+    fn a_dropped_position_is_written_and_read_back() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        session
+            .config
+            .update(json!({ "general": { "snap": false } }))
+            .unwrap();
+        let placed = session
+            .finish_move("tearoff", card(700, 300), &[], &[screen()], 1.0)
+            .unwrap();
+        assert_eq!(placed, (700, 300));
+        let again = open(&dir);
+        assert_eq!(
+            again.restore_position("tearoff", (356, 400), &[screen()]),
+            Some((700, 300))
+        );
+    }
+
+    #[test]
+    fn a_widget_dropped_near_a_screen_edge_snaps_leaving_the_gap() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        // Viền trong suốt 8px: thẻ sát mép (cách 8px) khi cửa sổ ở 0,0.
+        let placed = session
+            .finish_move("tearoff", card(3, 2), &[], &[screen()], 1.0)
+            .unwrap();
+        assert_eq!(placed, (0, 0));
+        // Xa mép hơn khoảng hút thì giữ nguyên.
+        let far = session
+            .finish_move("tearoff", card(60, 70), &[], &[screen()], 1.0)
+            .unwrap();
+        assert_eq!(far, (60, 70));
+    }
+
+    #[test]
+    fn snapping_can_be_turned_off_and_its_reach_changed() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        session
+            .config
+            .update(json!({ "general": { "snap": false } }))
+            .unwrap();
+        assert_eq!(
+            session
+                .finish_move("tearoff", card(3, 2), &[], &[screen()], 1.0)
+                .unwrap(),
+            (3, 2)
+        );
+        session
+            .config
+            .update(json!({ "general": { "snap": true, "snapDistance": 20 } }))
+            .unwrap();
+        assert_eq!(
+            session
+                .finish_move("tearoff", card(15, 12), &[], &[screen()], 1.0)
+                .unwrap(),
+            (0, 0)
+        );
+    }
+
+    #[test]
+    fn a_widget_snaps_beside_another_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        let other = card(0, 0);
+        let placed = session
+            .finish_move("tearoff", card(350, 4), &[other], &[screen()], 1.0)
+            .unwrap();
+        // Hai thẻ cách nhau đúng khoảng viền: 356 - 8 = 348.
+        assert_eq!(placed, (348, 0));
+    }
+
+    #[test]
+    fn a_position_off_every_screen_is_brought_back() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        session
+            .config
+            .update(json!({ "general": { "snap": false } }))
+            .unwrap();
+        session
+            .finish_move("tearoff", card(5000, 5000), &[], &[screen()], 1.0)
+            .unwrap();
+        assert_eq!(
+            session.restore_position("tearoff", (356, 400), &[screen()]),
+            Some((40, 40))
+        );
+    }
+
+    #[test]
+    fn zoom_and_font_scale_come_from_the_widget_settings() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        session
+            .patch_widgets(&["tearoff"], json!({ "scale": 150, "fontScale": 85 }))
+            .unwrap();
+        assert_eq!(session.zoom("tearoff"), 1.5);
+        assert_eq!(session.font_scale("tearoff"), 0.85);
+        // Ngoài giới hạn thì bị kéo về trong khoảng.
+        session
+            .patch_widgets(&["tearoff"], json!({ "scale": 500 }))
+            .unwrap();
+        assert_eq!(session.zoom("tearoff"), 1.5);
     }
 }

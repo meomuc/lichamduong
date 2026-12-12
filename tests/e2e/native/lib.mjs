@@ -1,6 +1,6 @@
 // Dựng và mở lunar-native với dữ liệu riêng; không đụng app đã cài hay mục khởi động cùng Windows.
 import { execSync, spawn } from "node:child_process";
-import { existsSync, mkdtempSync } from "node:fs";
+import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,9 +15,10 @@ export function build(profile) {
 }
 
 /** Mở file chạy với thư mục dữ liệu tạm; trả về tiến trình và đường dẫn dữ liệu. */
-export async function launch(exe) {
+export async function launch(exe, settings = null) {
   if (!existsSync(exe)) throw new Error(`không thấy ${exe}`);
   const data = mkdtempSync(join(tmpdir(), "lunar-native-"));
+  if (settings) writeFileSync(join(data, "settings.json"), JSON.stringify(settings));
   const child = spawn(exe, [], { env: { ...process.env, LUNAR_NATIVE_DATA: data }, stdio: "ignore" });
   await sleep(2500);
   return { pid: child.pid, data, exe, kill: () => child.kill() };

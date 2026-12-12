@@ -18,7 +18,7 @@ export struct Sheet {
     label: string,
 }
 
-// Lề 8px trong suốt quanh thẻ giấy; cỡ cửa sổ theo nội dung.
+// Lề 8px trong suốt quanh thẻ giấy; cỡ cửa sổ theo nội dung. Mọi số đo nhân với Theme.zoom.
 export component TearoffWindow inherits Window {
     title: "Tờ lịch";
     no-frame: true;
@@ -30,48 +30,50 @@ export component TearoffWindow inherits Window {
     // Ngày lễ đang mở rộng (tên đầy đủ), -1 là không có.
     in-out property <int> open-observance: -1;
     callback step-day(int);
+    callback drag;
 
-    width: 356px;
+    width: 356px * Theme.zoom;
     // 8px lề trên dưới, 1px viền trên dưới, 40px thanh tiêu đề.
-    height: min(body.preferred-height + 58px, root.screen-limit);
+    height: min(body.preferred-height + 58px * Theme.zoom, root.screen-limit);
 
     Card {
         VerticalLayout {
             HeaderBar {
-                Serif { text: root.sheet.title; height: 40px; horizontal-stretch: 1; }
+                drag => { root.drag(); }
+                Serif { text: root.sheet.title; height: 40px * Theme.zoom; horizontal-stretch: 1; }
             }
             Flickable {
                 content-height: body.preferred-height;
                 body := VerticalLayout {
                 Rectangle {
-                    height: 12px;
+                    height: 12px * Theme.zoom;
                     background: Theme.colors.band;
                     HorizontalLayout {
                         alignment: space-around;
                         for i in 8: VerticalLayout {
                             alignment: center;
-                            Rectangle { width: 4px; height: 4px; border-radius: 2px; background: Theme.colors.paper; }
+                            Rectangle { width: 4px * Theme.zoom; height: 4px * Theme.zoom; border-radius: 2px * Theme.zoom; background: Theme.colors.paper; }
                         }
                     }
                 }
                 VerticalLayout {
-                    padding-left: 12px;
-                    padding-right: 12px;
-                    padding-bottom: 12px;
+                    padding-left: 12px * Theme.zoom;
+                    padding-right: 12px * Theme.zoom;
+                    padding-bottom: 12px * Theme.zoom;
                     Serif {
                         text: root.sheet.weekday;
-                        height: 28px * Theme.scale;
+                        height: 28px * Theme.scale * Theme.zoom;
                         horizontal-alignment: center;
                         color: root.sheet.red ? Theme.colors.red : Theme.colors.accent;
                     }
                     HorizontalLayout {
-                        height: 100px * Theme.scale;
+                        height: 100px * Theme.scale * Theme.zoom;
                         VerticalLayout {
                             alignment: center;
                             IconButton {
-                                width: 32px;
-                                height: 32px;
-                                icon-size: 20px;
+                                width: 32px * Theme.zoom;
+                                height: 32px * Theme.zoom;
+                                icon-size: 20px * Theme.zoom;
                                 commands: Lucide.left;
                                 label: "Ngày trước";
                                 enabled: root.sheet.can-back;
@@ -93,9 +95,9 @@ export component TearoffWindow inherits Window {
                         VerticalLayout {
                             alignment: center;
                             IconButton {
-                                width: 32px;
-                                height: 32px;
-                                icon-size: 20px;
+                                width: 32px * Theme.zoom;
+                                height: 32px * Theme.zoom;
+                                icon-size: 20px * Theme.zoom;
                                 commands: Lucide.right;
                                 label: "Ngày sau";
                                 enabled: root.sheet.can-forward;
@@ -107,8 +109,8 @@ export component TearoffWindow inherits Window {
                         HorizontalLayout {
                             alignment: center;
                             Rectangle {
-                                height: 24px * Theme.scale;
-                                width: name.preferred-width + 16px;
+                                height: 24px * Theme.scale * Theme.zoom;
+                                width: name.preferred-width + 16px * Theme.zoom;
                                 border-radius: Theme.radius-sm;
                                 background: touch.has-hover ? Theme.colors.surface : transparent;
                                 accessible-role: button;
@@ -136,7 +138,7 @@ export component TearoffWindow inherits Window {
                                     accessible-role: none;
                                 }
                                 if focus.has-focus: Rectangle {
-                                    border-width: 2px;
+                                    border-width: 2px * Theme.zoom;
                                     border-color: Theme.colors.accent;
                                     border-radius: Theme.radius-sm;
                                 }
@@ -159,8 +161,8 @@ export component TearoffWindow inherits Window {
                     }
                     Rule {}
                     VerticalLayout {
-                        padding-top: 8px;
-                        padding-bottom: 8px;
+                        padding-top: 8px * Theme.zoom;
+                        padding-bottom: 8px * Theme.zoom;
                         Serif { text: root.sheet.lunar; horizontal-alignment: center; }
                         Label {
                             text: root.sheet.can-chi;
@@ -172,7 +174,7 @@ export component TearoffWindow inherits Window {
                     }
                     Rule {}
                     VerticalLayout {
-                        padding: 8px;
+                        padding: 8px * Theme.zoom;
                         Text {
                             text: "“" + root.sheet.quote + "”";
                             horizontal-alignment: center;

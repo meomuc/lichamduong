@@ -1,6 +1,6 @@
 # 08: Kéo, đổi cỡ, nhớ vị trí, Hít mép, nhiều màn hình
 
-**Status:** ready-for-agent
+**Status:** done (12/12/2026)
 **Blocked by:** 04 (Lõi nhận các quy tắc đang nằm trong vỏ Tauri); 05 (Tờ lịch native đầu tiên)
 **Blocks:** 09
 **Đặc tả:** [native-ui-spec.md](../../specs/native-ui-spec.md), user story 10, 11, 17, 19, 22
@@ -25,3 +25,7 @@
 - [ ] Khung Widget dùng lại được cho ba Widget còn lại
 - [ ] Kéo giữa hai màn hình khác mức phóng không lệch, không mờ
 - [ ] Làm giao diện bằng Impeccable, theo `design-system/MASTER.md`, icon Lucide; đi được bằng Tab, Enter, phím cách, thấy viền focus; mọi điều khiển có nhãn và báo được trạng thái chọn.
+
+## Resolution
+
+Widget đặt đâu nằm đó, Hít mép, Kích thước/Cỡ chữ theo cài đặt, khung dùng lại cho ba widget còn lại.

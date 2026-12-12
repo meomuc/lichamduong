@@ -31,8 +31,31 @@ function run0(pid, script) {
 const quote = (text) => `'${String(text).replace(/'/g, "''")}'`;
 
 /** Cửa sổ của tiến trình `pid`. `prefix` cho phép tìm theo phần đầu của nhãn. */
+const MOUSE = `
+Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+Add-Type @'
+using System;using System.Runtime.InteropServices;
+public class Mouse{[DllImport("user32.dll")]public static extern bool SetProcessDPIAware();[DllImport("user32.dll")]public static extern void mouse_event(uint f,int x,int y,uint d,int e);}
+'@
+[Mouse]::SetProcessDPIAware() | Out-Null
+`;
+
 export function attach(pid) {
   return {
+    /** Khung ngoài của cửa sổ widget (pixel vật lý). */
+    rect: (title = "Tờ lịch") =>
+      JSON.parse(
+        run0(
+          pid,
+          `Add-Type -AssemblyName UIAutomationClient; ${MOUSE} foreach ($w in [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)) { if ($w.Current.ProcessId -eq [int]$env:UIA_PID -and $w.Current.Name -eq '${title}') { $b = $w.Current.BoundingRectangle; @{ x = [int]$b.X; y = [int]$b.Y; w = [int]$b.Width; h = [int]$b.Height } | ConvertTo-Json -Compress } }`,
+        ),
+      ),
+    /** Kéo chuột trái từ (x, y) một đoạn (dx, dy), như người dùng kéo thanh tiêu đề. */
+    drag: (x, y, dx, dy) =>
+      run0(
+        pid,
+        `${MOUSE} [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(${x}, ${y}); Start-Sleep -Milliseconds 300; [Mouse]::mouse_event(0x2,0,0,0,0); for ($i = 1; $i -le 20; $i++) { [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point((${x} + [int](${dx} * $i / 20)), (${y} + [int](${dy} * $i / 20))); Start-Sleep -Milliseconds 30 }; [Mouse]::mouse_event(0x4,0,0,0,0)`,
+      ),
     /** Tiến trình còn cửa sổ chính không. */
     windowOpen: (title = "Tờ lịch") =>
       run0(

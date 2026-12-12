@@ -7,13 +7,35 @@ use chrono::Local;
 use lunar_core::menu_action::{parse_action, Action};
 use lunar_core::session::{Changes, Session};
 use lunar_core::sheet::SheetView;
+use lunar_core::snap::Rect;
 use lunar_core::tray_menu::{TrayItem as CoreItem, TrayMenu};
+use slint::winit_030::{winit::event::WindowEvent, EventResult, WinitWindowAccessor};
 use slint::{ComponentHandle, ModelRc, VecModel};
-use std::{cell::RefCell, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+    time::{Duration, Instant},
+};
+
+/// Cửa sổ đứng yên bao lâu thì coi như kéo xong.
+const SETTLE: Duration = Duration::from_millis(300);
+
+/// Việc của khung widget đang chờ làm khi vòng lặp rảnh.
+#[derive(Default)]
+struct Pending {
+    moved_at: Cell<Option<Instant>>,
+    rescale: Cell<bool>,
+}
+
+/// Khung dùng chung cho mọi widget: giữ cửa sổ, hẹn giờ xử lý kéo xong và đổi DPI.
+pub struct Shell<C: ComponentHandle> {
+    pub window: C,
+    _timer: slint::Timer,
+}
 
 pub struct App {
     session: RefCell<Session>,
-    sheet: RefCell<Option<TearoffWindow>>,
+    sheet: RefCell<Option<Shell<TearoffWindow>>>,
     tray: AppTray,
 }
 
@@ -114,8 +136,8 @@ impl App {
                 Err(e) => eprintln!("không mở được Tờ lịch: {e}"),
             },
             (false, true) => {
-                if let Some(window) = self.sheet.borrow_mut().take() {
-                    if let Err(e) = window.hide() {
+                if let Some(shell) = self.sheet.borrow_mut().take() {
+                    if let Err(e) = shell.window.hide() {
                         eprintln!("không ẩn được Tờ lịch: {e}");
                     }
                 }
@@ -124,10 +146,21 @@ impl App {
         }
     }
 
-    fn open_sheet(self: &Rc<Self>) -> Result<TearoffWindow, slint::PlatformError> {
+    fn open_sheet(self: &Rc<Self>) -> Result<Shell<TearoffWindow>, slint::PlatformError> {
         let window = TearoffWindow::new()?;
         push_theme(&window, &self.session.borrow());
+        let theme = window.global::<Theme>();
+        theme.set_scale(self.session.borrow().font_scale("tearoff") as f32);
+        theme.set_zoom(self.session.borrow().zoom("tearoff") as f32);
         push_sheet(&window, &self.session.borrow().sheet());
+        window.on_drag({
+            let weak = window.as_weak();
+            move || {
+                if let Some(window) = weak.upgrade() {
+                    win::drag(window.window());
+                }
+            }
+        });
         window.on_step_day({
             let weak = Rc::downgrade(self);
             move |by| {
@@ -138,17 +171,110 @@ impl App {
             }
         });
         window.show()?;
-        // Cửa sổ hệ điều hành chỉ có sau khi vòng lặp chạy: đặt Bấm xuyên ở lượt sau.
-        let (weak, through) = (
-            window.as_weak(),
-            self.session.borrow().config().any_click_through(),
-        );
-        slint::Timer::single_shot(std::time::Duration::from_millis(0), move || {
-            if let Some(window) = weak.upgrade() {
-                win::set_click_through(window.window(), through);
+        Ok(self.attach("tearoff", window, |w, height| w.set_screen_limit(height)))
+    }
+
+    /// Cửa sổ của các widget khác đang hiện (để Hít mép vào nhau).
+    fn other_rects(&self, key: &str) -> Vec<Rect> {
+        let mut rects = Vec::new();
+        if key != "tearoff" {
+            if let Some(shell) = &*self.sheet.borrow() {
+                rects.extend(win::outer_rect(shell.window.window()));
+            }
+        }
+        rects
+    }
+
+    /// Gắn khung chung vào một cửa sổ widget vừa tạo: vị trí đã lưu, Kích thước theo DPI,
+    /// kéo bằng thanh tiêu đề, Hít mép khi thả, ghi lại chỗ mới.
+    fn attach<C: ComponentHandle + 'static>(
+        self: &Rc<Self>,
+        key: &'static str,
+        window: C,
+        limit_height: fn(&C, f32),
+    ) -> Shell<C> {
+        let pending = Rc::new(Pending::default());
+        pending.rescale.set(true);
+        window.window().on_winit_window_event({
+            let pending = pending.clone();
+            move |_, event| {
+                match event {
+                    WindowEvent::Moved(_) => pending.moved_at.set(Some(Instant::now())),
+                    WindowEvent::ScaleFactorChanged { .. } => pending.rescale.set(true),
+                    _ => {}
+                }
+                EventResult::Propagate
             }
         });
-        Ok(window)
+        let timer = slint::Timer::default();
+        timer.start(slint::TimerMode::Repeated, Duration::from_millis(100), {
+            let (weak, app) = (window.as_weak(), Rc::downgrade(self));
+            move || {
+                let (Some(window), Some(app)) = (weak.upgrade(), app.upgrade()) else {
+                    return;
+                };
+                if !window.window().has_winit_window() {
+                    return;
+                }
+                if pending.rescale.replace(false) {
+                    // Mở ra, hoặc sang màn hình khác mức phóng: đặt lại chỗ và chiều cao tối đa.
+                    app.place(key, window.window());
+                    if let Some(rect) = win::outer_rect(window.window()) {
+                        let area = win::work_area_at(&rect);
+                        limit_height(
+                            &window,
+                            (f64::from(area.h) / win::dpi(window.window())) as f32,
+                        );
+                    }
+                }
+                if pending
+                    .moved_at
+                    .get()
+                    .is_some_and(|at| at.elapsed() >= SETTLE)
+                {
+                    pending.moved_at.set(None);
+                    app.settle(key, window.window());
+                }
+            }
+        });
+        Shell {
+            window,
+            _timer: timer,
+        }
+    }
+
+    /// Đặt cửa sổ ở chỗ đã lưu (đưa về màn hình nếu chỗ cũ không còn).
+    fn place(&self, key: &str, window: &slint::Window) {
+        let Some(rect) = win::outer_rect(window) else {
+            return;
+        };
+        let position =
+            self.session
+                .borrow()
+                .restore_position(key, (rect.w, rect.h), &win::work_areas());
+        if let Some((x, y)) = position.filter(|p| *p != (rect.x, rect.y)) {
+            win::move_to(window, x, y);
+        }
+    }
+
+    /// Kéo xong: Hít mép, ghi chỗ mới.
+    fn settle(&self, key: &str, window: &slint::Window) {
+        let Some(rect) = win::outer_rect(window) else {
+            return;
+        };
+        let others = self.other_rects(key);
+        let result = self.session.borrow_mut().finish_move(
+            key,
+            rect,
+            &others,
+            &win::work_areas(),
+            win::dpi(window),
+        );
+        match result {
+            Ok((x, y)) if (x, y) != (rect.x, rect.y) => win::move_to(window, x, y),
+            Ok(_) => {}
+            Err(e) => eprintln!("{e}"),
+        }
     }
 
     /// Hàm duy nhất đổ lại giao diện sau mỗi thay đổi của lõi.
@@ -156,13 +282,13 @@ impl App {
         if changes.widgets {
             self.reconcile();
             let through = self.session.borrow().config().any_click_through();
-            if let Some(window) = &*self.sheet.borrow() {
-                win::set_click_through(window.window(), through);
+            if let Some(shell) = &*self.sheet.borrow() {
+                win::set_click_through(shell.window.window(), through);
             }
         }
         if changes.selection {
-            if let Some(window) = &*self.sheet.borrow() {
-                push_sheet(window, &self.session.borrow().sheet());
+            if let Some(shell) = &*self.sheet.borrow() {
+                push_sheet(&shell.window, &self.session.borrow().sheet());
             }
         }
         if changes.tray || changes.today {

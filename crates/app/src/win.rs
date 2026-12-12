@@ -1,10 +1,14 @@
 //! Mọi lời gọi Win32 `unsafe` của app nằm ở đây: ẩn thanh tác vụ, một bản chạy, tự khởi động.
 
+use lunar_core::snap::Rect;
 use slint::winit_030::{winit::platform::windows::WindowAttributesExtWindows, WinitWindowAccessor};
 use std::cell::RefCell;
 use windows_sys::Win32::Foundation::{
     CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, ERROR_SUCCESS, HANDLE, HWND, LPARAM, LRESULT,
-    WPARAM,
+    RECT, WPARAM,
+};
+use windows_sys::Win32::Graphics::Gdi::{
+    EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFO,
 };
 use windows_sys::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -41,6 +45,102 @@ pub fn set_click_through(window: &slint::Window, on: bool) {
             eprintln!("không đổi được Bấm xuyên: {e}");
         }
     });
+}
+
+/// Bắt đầu kéo cả cửa sổ bằng chuột (gọi lúc nhấn chuột trên thanh tiêu đề).
+pub fn drag(window: &slint::Window) {
+    window.with_winit_window(|w| {
+        if let Err(e) = w.drag_window() {
+            eprintln!("không kéo được cửa sổ: {e}");
+        }
+    });
+}
+
+/// Tỉ lệ màn hình (DPI) của màn hình cửa sổ đang đứng; 1.0 nếu chưa có cửa sổ hệ điều hành.
+pub fn dpi(window: &slint::Window) -> f64 {
+    window
+        .with_winit_window(|w| w.scale_factor())
+        .unwrap_or(1.0)
+}
+
+/// Khung ngoài của cửa sổ (kể cả viền trong suốt) theo pixel vật lý.
+pub fn outer_rect(window: &slint::Window) -> Option<Rect> {
+    window.with_winit_window(|w| {
+        let position = w.outer_position().ok()?;
+        let size = w.outer_size();
+        Some(Rect {
+            x: position.x,
+            y: position.y,
+            w: size.width as i32,
+            h: size.height as i32,
+        })
+    })?
+}
+
+/// Đặt vị trí cửa sổ theo pixel vật lý.
+pub fn move_to(window: &slint::Window, x: i32, y: i32) {
+    window.set_position(slint::PhysicalPosition::new(x, y));
+}
+
+unsafe extern "system" fn collect_monitor(
+    monitor: HMONITOR,
+    _dc: HDC,
+    _rect: *mut RECT,
+    data: LPARAM,
+) -> i32 {
+    // SAFETY: `data` là con trỏ tới Vec<Rect> do `work_areas` truyền vào và còn sống suốt lúc liệt kê.
+    let areas = unsafe { &mut *(data as *mut Vec<Rect>) };
+    // SAFETY: MONITORINFO khởi tạo đúng cbSize; monitor do hệ thống đưa vào.
+    unsafe {
+        let mut info: MONITORINFO = std::mem::zeroed();
+        info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+        if GetMonitorInfoW(monitor, &mut info) != 0 {
+            let r = info.rcWork;
+            areas.push(Rect {
+                x: r.left,
+                y: r.top,
+                w: r.right - r.left,
+                h: r.bottom - r.top,
+            });
+        }
+    }
+    1
+}
+
+/// Vùng làm việc của màn hình chứa tâm của `rect` (hoặc màn hình chính nếu không rơi vào đâu).
+pub fn work_area_at(rect: &Rect) -> Rect {
+    let areas = work_areas();
+    let (cx, cy) = (rect.x + rect.w / 2, rect.y + rect.h / 2);
+    areas
+        .iter()
+        .find(|a| cx >= a.x && cx < a.x + a.w && cy >= a.y && cy < a.y + a.h)
+        .or(areas.first())
+        .copied()
+        .unwrap_or(Rect {
+            x: 0,
+            y: 0,
+            w: 1920,
+            h: 1080,
+        })
+}
+
+/// Vùng làm việc (không gồm thanh tác vụ) của mọi màn hình, theo pixel vật lý; màn hình chính đứng đầu.
+pub fn work_areas() -> Vec<Rect> {
+    let mut areas: Vec<Rect> = Vec::new();
+    // SAFETY: gọi đồng bộ; con trỏ tới `areas` chỉ dùng trong lúc liệt kê.
+    unsafe {
+        EnumDisplayMonitors(
+            std::ptr::null_mut(),
+            std::ptr::null(),
+            Some(collect_monitor),
+            &mut areas as *mut Vec<Rect> as LPARAM,
+        );
+    }
+    // Màn hình chính có gốc tại (0, 0): đưa lên đầu để chỗ dự phòng rơi vào đó.
+    if let Some(at) = areas.iter().position(|a| a.x == 0 && a.y == 0) {
+        areas.swap(0, at);
+    }
+    areas
 }
 
 fn wide(text: &str) -> Vec<u16> {
