@@ -1,0 +1,190 @@
+import { Theme } from "theme.slint";
+import { Lucide, Label, Serif, IconButton, Rule, Card, HeaderBar } from "parts.slint";
+
+export struct Observance { short: string, full: string, off: bool }
+
+export struct Sheet {
+    title: string,
+    weekday: string,
+    day: string,
+    red: bool,
+    more: int,
+    more-names: string,
+    lunar: string,
+    can-chi: string,
+    quote: string,
+    can-back: bool,
+    can-forward: bool,
+    label: string,
+}
+
+// Lề 8px trong suốt quanh thẻ giấy; cỡ cửa sổ theo nội dung.
+export component TearoffWindow inherits Window {
+    title: "Tờ lịch";
+    no-frame: true;
+    background: transparent;
+    always-on-top: false;
+    in property <Sheet> sheet;
+    in property <[Observance]> observances;
+    in property <length> screen-limit: 900px;
+    // Ngày lễ đang mở rộng (tên đầy đủ), -1 là không có.
+    in-out property <int> open-observance: -1;
+    callback step-day(int);
+
+    width: 356px;
+    // 8px lề trên dưới, 1px viền trên dưới, 40px thanh tiêu đề.
+    height: min(body.preferred-height + 58px, root.screen-limit);
+
+    Card {
+        VerticalLayout {
+            HeaderBar {
+                Serif { text: root.sheet.title; height: 40px; horizontal-stretch: 1; }
+            }
+            Flickable {
+                content-height: body.preferred-height;
+                body := VerticalLayout {
+                Rectangle {
+                    height: 12px;
+                    background: Theme.colors.band;
+                    HorizontalLayout {
+                        alignment: space-around;
+                        for i in 8: VerticalLayout {
+                            alignment: center;
+                            Rectangle { width: 4px; height: 4px; border-radius: 2px; background: Theme.colors.paper; }
+                        }
+                    }
+                }
+                VerticalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    padding-bottom: 12px;
+                    Serif {
+                        text: root.sheet.weekday;
+                        height: 28px * Theme.scale;
+                        horizontal-alignment: center;
+                        color: root.sheet.red ? Theme.colors.red : Theme.colors.accent;
+                    }
+                    HorizontalLayout {
+                        height: 100px * Theme.scale;
+                        VerticalLayout {
+                            alignment: center;
+                            IconButton {
+                                width: 32px;
+                                height: 32px;
+                                icon-size: 20px;
+                                commands: Lucide.left;
+                                label: "Ngày trước";
+                                enabled: root.sheet.can-back;
+                                clicked => { root.step-day(-1); }
+                            }
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: root.sheet.day;
+                            font-family: Theme.serif;
+                            font-size: Theme.display;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            color: root.sheet.red ? Theme.colors.red : Theme.colors.accent;
+                            accessible-role: text;
+                            accessible-label: root.sheet.label;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            IconButton {
+                                width: 32px;
+                                height: 32px;
+                                icon-size: 20px;
+                                commands: Lucide.right;
+                                label: "Ngày sau";
+                                enabled: root.sheet.can-forward;
+                                clicked => { root.step-day(1); }
+                            }
+                        }
+                    }
+                    for item[index] in root.observances: VerticalLayout {
+                        HorizontalLayout {
+                            alignment: center;
+                            Rectangle {
+                                height: 24px * Theme.scale;
+                                width: name.preferred-width + 16px;
+                                border-radius: Theme.radius-sm;
+                                background: touch.has-hover ? Theme.colors.surface : transparent;
+                                accessible-role: button;
+                                accessible-label: (item.off ? "Nghỉ lễ · " : "") + item.short;
+                                accessible-expanded: root.open-observance == index;
+                                accessible-action-default => { root.open-observance = root.open-observance == index ? -1 : index; }
+                                focus := FocusScope {
+                                    key-pressed(event) => {
+                                        if (event.text == " " || event.text == Key.Return) {
+                                            root.open-observance = root.open-observance == index ? -1 : index;
+                                            return accept;
+                                        }
+                                        reject
+                                    }
+                                }
+                                touch := TouchArea { clicked => { root.open-observance = root.open-observance == index ? -1 : index; } }
+                                name := Text {
+                                    text: (item.off ? "NGHỈ LỄ · " : "") + item.short;
+                                    font-family: Theme.sans;
+                                    font-size: Theme.body;
+                                    font-weight: 700;
+                                    color: item.off ? Theme.colors.red : Theme.colors.ink;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    accessible-role: none;
+                                }
+                                if focus.has-focus: Rectangle {
+                                    border-width: 2px;
+                                    border-color: Theme.colors.accent;
+                                    border-radius: Theme.radius-sm;
+                                }
+                            }
+                            if index == 1 && root.sheet.more > 0: Text {
+                                text: "+" + root.sheet.more;
+                                color: Theme.colors.muted;
+                                font-size: Theme.meta;
+                                vertical-alignment: center;
+                                accessible-label: root.sheet.more-names;
+                            }
+                        }
+                        if root.open-observance == index: Text {
+                            text: item.full;
+                            wrap: word-wrap;
+                            horizontal-alignment: center;
+                            color: Theme.colors.muted;
+                            font-size: Theme.meta;
+                        }
+                    }
+                    Rule {}
+                    VerticalLayout {
+                        padding-top: 8px;
+                        padding-bottom: 8px;
+                        Serif { text: root.sheet.lunar; horizontal-alignment: center; }
+                        Label {
+                            text: root.sheet.can-chi;
+                            horizontal-alignment: center;
+                            color: Theme.colors.muted;
+                            font-size: Theme.meta;
+                            height: Theme.meta-line;
+                        }
+                    }
+                    Rule {}
+                    VerticalLayout {
+                        padding: 8px;
+                        Text {
+                            text: "“" + root.sheet.quote + "”";
+                            horizontal-alignment: center;
+                            wrap: word-wrap;
+                            font-family: Theme.serif;
+                            font-italic: true;
+                            color: Theme.colors.muted;
+                        }
+                    }
+                }
+                }
+            }
+        }
+    }
+}

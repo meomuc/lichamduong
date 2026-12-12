@@ -1,0 +1,20 @@
+[package]
+name = "lunar-native"
+version = "1.3.0"
+edition = "2021"
+description = "Widget Lịch Âm Dương, giao diện native (Slint, bộ vẽ phần mềm)"
+authors = ["Anh Tiên Sinh"]
+license-file = "../../LICENSE"
+publish = false
+
+[[bin]]
+name = "lunar-native"
+path = "src/main.rs"
+
+[dependencies]
+lunar-core = { path = "../core" }
+slint = { version = "=1.19.1", default-features = false, features = ["std", "backend-winit", "renderer-software", "accessibility", "compat-1-2", "unstable-winit-030"] }
+chrono = { version = "0.4", features = ["serde"] }
+
+[build-dependencies]
+slint-build = "=1.19.1"

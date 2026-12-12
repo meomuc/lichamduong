@@ -15,7 +15,7 @@ Tauri v2 (Rust) + React + TypeScript + Tailwind v4. Chỉ nhắm Windows.
 
 ## Cấu trúc
 
-Cargo workspace ở gốc repo: `crates/core` (`lunar-core`: âm lịch, ngày lễ; không phụ thuộc Tauri, Slint, Win32) và `src-tauri` (app Tauri). `target/` nằm ở gốc. Đang chuyển sang giao diện native: xem `.scratch/specs/native-ui-spec.md`, ticket ở `.scratch/native-ui/issues/`.
+Cargo workspace ở gốc repo: `crates/app` (`lunar-native`, giao diện Slint; dữ liệu riêng ở `%APPDATA%\vn.lunarwidget.native` hoặc `LUNAR_NATIVE_DATA`), `crates/core` (`lunar-core`: âm lịch, ngày lễ; không phụ thuộc Tauri, Slint, Win32) và `src-tauri` (app Tauri). `target/` nằm ở gốc. Đang chuyển sang giao diện native: xem `.scratch/specs/native-ui-spec.md`, ticket ở `.scratch/native-ui/issues/`.
 
 ## Quy ước
 

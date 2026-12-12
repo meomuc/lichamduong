@@ -10,6 +10,8 @@ pub mod observances;
 pub mod pointer;
 pub mod reminders;
 pub mod schedule;
+pub mod session;
+pub mod sheet;
 pub mod snap;
 pub mod state;
 pub mod storage;
