@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { Theme, Fixed } from "theme.slint";
 
 // Đường vẽ Lucide.
 export global Lucide {
@@ -157,7 +157,7 @@ export component Card inherits Rectangle {
         border-color: Theme.colors.ring;
         drop-shadow-blur: 6px * Theme.zoom;
         drop-shadow-offset-y: 2px * Theme.zoom;
-        drop-shadow-color: #0f172a52;
+        drop-shadow-color: Fixed.shadow;
         VerticalLayout {
             padding: 1px * Theme.zoom;
             @children

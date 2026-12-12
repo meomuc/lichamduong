@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { Theme, Fixed } from "theme.slint";
 import { Lucide, Label, Serif, Icon } from "parts.slint";
 
 export struct AlarmRow {
@@ -201,7 +201,7 @@ export component AlarmWindow inherits Window {
     title: "Nhắc nhở đến giờ";
     no-frame: true;
     always-on-top: true;
-    background: #080c18b8;
+    background: Fixed.scrim;
     in property <[AlarmRow]> rows;
     in property <int> more;
     in property <string> heading: "Đến giờ nhắc";
@@ -214,7 +214,7 @@ export component AlarmWindow inherits Window {
 
     if !root.primary: Text {
         text: "Chi tiết nhắc nhở ở màn hình chính.";
-        color: #e8ecf5;
+        color: Fixed.scrim-text;
         font-family: Theme.sans;
         font-size: Theme.title;
         horizontal-alignment: center;

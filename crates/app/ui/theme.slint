@@ -24,6 +24,13 @@ export struct Marks {
     reminder: string, // khung 24×24
 }
 
+// Màu cố định không đổi theo theme: lớp phủ của Cửa sổ báo và bóng của khung widget.
+export global Fixed {
+    out property <color> scrim: #080c18b8;
+    out property <color> scrim-text: #e8ecf5;
+    out property <color> shadow: #0f172a52;
+}
+
 export global Theme {
     in property <Palette> colors;
     in property <Marks> marks;
