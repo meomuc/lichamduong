@@ -1,6 +1,7 @@
 //! Lịch tổng quan: lưới Tuần, Tháng, Năm và dữ liệu từng ô ngày. Thuần dữ liệu, không biết gì về cửa sổ.
 
-use crate::good_days::{tier_of, GoodDays, MonthKey, Status, Tier};
+use crate::good_days::{tier_of, GoodDays, MonthKey, Tier};
+use crate::loader::Status;
 use crate::lunar::day_info;
 use crate::reminders::Reminder;
 use crate::sheet::{is_sunday, weekday_name};

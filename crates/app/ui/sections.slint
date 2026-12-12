@@ -1,0 +1,355 @@
+import { Theme } from "theme.slint";
+import { Lucide, Label, Serif, IconButton, TextButton, Rule, Icon, Focusable, GoodMark, BadMark } from "parts.slint";
+
+export struct Line { label: string, value: string }
+export struct Score { name: string, score: string, good: bool }
+export struct GoodItem { iso: string, day: string, rating: string, sub: string, tier: int, selected: bool, stars: string, label: string }
+export struct Chip { iso: string, text: string, selected: bool }
+
+// Dữ liệu ba mục dưới Tờ lịch. `detail-state`: 0 đang tải, 1 có dữ liệu, 2 chưa có (mất mạng).
+// `best-state`: 0 xong, 1 đang tải, 2 lỗi. `age-state`: 0 chưa nhập ngày sinh, 1 đang tải, 2 lỗi, 3 xong.
+export struct Extras {
+    fengshui-open: bool,
+    best-open: bool,
+    age-open: bool,
+    refreshing: bool,
+    detail-state: int,
+    detail-error: string,
+    offline-text: string,
+    kind: string,
+    hoang-dao: bool,
+    verdict: string,
+    should-do: string,
+    avoid: string,
+    rows: [Line],
+    scores: [Score],
+    good-stars: [Line],
+    bad-stars: [Line],
+    has-best: bool,
+    best-title: string,
+    best-state: int,
+    best-error: string,
+    best-rows: [GoodItem],
+    age-state: int,
+    age-error: string,
+    birth: string,
+    can-chi: string,
+    clash: [Chip],
+    age-days: [GoodItem],
+    clash-months: string,
+    clash-years: string,
+}
+
+// Dòng tiêu đề của mục gập được. Dấu mũi tên là ký hiệu "Dấu mục" của theme Đơn giản.
+component FoldHeader inherits Rectangle {
+    in property <string> title;
+    in property <bool> open;
+    callback toggled;
+    height: 28px * Theme.scale * Theme.zoom;
+    border-radius: Theme.radius-sm;
+    background: touch.has-hover ? Theme.colors.surface : transparent;
+    accessible-role: button;
+    accessible-label: root.title;
+    accessible-expanded: root.open;
+    accessible-action-default => { root.toggled(); }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.toggled();
+                return accept;
+            }
+            reject
+        }
+    }
+    touch := TouchArea { clicked => { root.toggled(); } }
+    HorizontalLayout {
+        spacing: 6px * Theme.zoom;
+        VerticalLayout {
+            alignment: center;
+            Icon { commands: root.open ? Lucide.down : Lucide.right; size: 14px * Theme.zoom; tint: Theme.colors.ink; }
+        }
+        Serif { text: root.title; font-size: Theme.title; height: 28px * Theme.scale * Theme.zoom; horizontal-stretch: 1; accessible-role: none; }
+    }
+    if focus.has-focus: Rectangle {
+        border-width: 2px * Theme.zoom;
+        border-color: Theme.colors.accent;
+        border-radius: Theme.radius-sm;
+    }
+}
+
+component Note inherits Text {
+    wrap: word-wrap;
+    font-size: Theme.meta;
+    color: Theme.colors.muted;
+}
+
+component Skeleton inherits VerticalLayout {
+    in property <string> label;
+    spacing: 8px * Theme.zoom;
+    accessible-role: text;
+    accessible-label: root.label;
+    Rectangle { height: 24px * Theme.zoom; border-radius: Theme.radius-sm; background: Theme.colors.surface; }
+    Rectangle { height: 48px * Theme.zoom; border-radius: Theme.radius-sm; background: Theme.colors.surface; }
+    Rectangle { height: 96px * Theme.zoom; border-radius: Theme.radius-sm; background: Theme.colors.surface; }
+}
+
+// Lỗi kèm nút thử lại.
+component ErrorNote inherits HorizontalLayout {
+    in property <string> message;
+    callback retry;
+    spacing: 8px * Theme.zoom;
+    padding: 8px * Theme.zoom;
+    Text {
+        horizontal-stretch: 1;
+        text: root.message;
+        wrap: word-wrap;
+        font-size: Theme.meta;
+        color: Theme.colors.red;
+        vertical-alignment: center;
+        accessible-role: text;
+    }
+    VerticalLayout {
+        alignment: center;
+        TextButton { text: "Thử lại"; framed: true; clicked => { root.retry(); } }
+    }
+}
+
+component GoodList inherits VerticalLayout {
+    in property <[GoodItem]> items;
+    callback picked(string);
+    for item in root.items: Focusable {
+        height: 44px * Theme.scale * Theme.zoom;
+        label: item.label;
+        checkable: true;
+        checked: item.selected;
+        activated => { root.picked(item.iso); }
+        Rectangle {
+            border-radius: Theme.radius-md;
+            border-width: 1px * Theme.zoom;
+            border-color: item.selected ? Theme.colors.accent : transparent;
+            background: item.selected ? transparent : parent.has-hover ? Theme.colors.surface : transparent;
+            HorizontalLayout {
+                padding-left: 8px * Theme.zoom;
+                padding-right: 8px * Theme.zoom;
+                spacing: 8px * Theme.zoom;
+                Text {
+                    width: 28px * Theme.scale * Theme.zoom;
+                    text: item.day;
+                    font-family: Theme.serif;
+                    font-size: Theme.day;
+                    font-weight: 700;
+                    color: Theme.colors.ink;
+                    vertical-alignment: center;
+                    horizontal-alignment: right;
+                    accessible-role: none;
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    Text {
+                        text: item.rating;
+                        font-size: Theme.body;
+                        font-weight: 600;
+                        color: item.tier == 1 ? Theme.colors.gold : Theme.colors.ink;
+                        overflow: elide;
+                        accessible-role: none;
+                    }
+                    Text {
+                        text: item.sub;
+                        font-size: Theme.meta;
+                        color: Theme.colors.muted;
+                        overflow: elide;
+                        accessible-role: none;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    GoodMark { tier: item.tier; size: 14px * Theme.zoom; }
+                }
+            }
+        }
+    }
+}
+
+component Facts inherits VerticalLayout {
+    in property <[Line]> items;
+    in property <color> accent: Theme.colors.ink;
+    for line in root.items: VerticalLayout {
+        Rule {}
+        HorizontalLayout {
+            padding-top: 2px * Theme.zoom;
+            padding-bottom: 2px * Theme.zoom;
+            spacing: 8px * Theme.zoom;
+            Text {
+                width: 80px * Theme.scale * Theme.zoom;
+                text: line.label;
+                font-size: Theme.meta;
+                color: Theme.colors.muted;
+                wrap: word-wrap;
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: line.value;
+                font-size: Theme.meta;
+                color: line.label == "Giờ tốt" ? Theme.colors.gold : root.accent;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
+export component DetailSection inherits VerticalLayout {
+    in property <Extras> data;
+    callback toggled;
+    callback refresh;
+    callback retry;
+    property <bool> scores-open;
+    property <bool> stars-open;
+    HorizontalLayout {
+        FoldHeader { title: "Phong thủy"; open: root.data.fengshui-open; toggled => { root.toggled(); } }
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                commands: Lucide.refresh;
+                icon-size: 14px * Theme.zoom;
+                label: "Tải lại dữ liệu từ xemngay.com";
+                enabled: !root.data.refreshing;
+                clicked => { root.refresh(); }
+            }
+        }
+    }
+    if root.data.fengshui-open && root.data.detail-state == 0: Skeleton { label: "Đang tải dữ liệu phong thủy"; }
+    if root.data.fengshui-open && root.data.detail-state == 2: VerticalLayout {
+        ErrorNote { message: root.data.detail-error; retry => { root.retry(); } }
+        Rectangle {
+            background: Theme.colors.surface;
+            border-radius: Theme.radius-md;
+            Text {
+                x: 8px * Theme.zoom;
+                width: parent.width - 16px * Theme.zoom;
+                text: root.data.offline-text;
+                wrap: word-wrap;
+                font-size: Theme.body;
+                color: Theme.colors.ink;
+            }
+            height: 56px * Theme.scale * Theme.zoom;
+        }
+    }
+    if root.data.fengshui-open && root.data.detail-state == 1: VerticalLayout {
+        spacing: 8px * Theme.zoom;
+        if root.data.detail-error != "": ErrorNote { message: root.data.detail-error; retry => { root.retry(); } }
+        VerticalLayout {
+            Label { text: root.data.kind; font-weight: 700; color: root.data.hoang-dao ? Theme.colors.gold : Theme.colors.ink; }
+            Note { text: root.data.verdict; }
+        }
+        VerticalLayout {
+            HorizontalLayout {
+                spacing: 6px * Theme.zoom;
+                VerticalLayout { alignment: center; GoodMark { tier: 1; size: 12px * Theme.zoom; tint: Theme.colors.green; fill: Theme.colors.green; } }
+                Serif { text: "Nên làm"; font-size: Theme.body; color: Theme.colors.green; }
+            }
+            Text { text: root.data.should-do; wrap: word-wrap; font-size: Theme.meta; color: Theme.colors.ink; }
+        }
+        VerticalLayout {
+            HorizontalLayout {
+                spacing: 6px * Theme.zoom;
+                VerticalLayout { alignment: center; BadMark { size: 12px * Theme.zoom; } }
+                Serif { text: "Nên tránh"; font-size: Theme.body; color: Theme.colors.red; }
+            }
+            Text { text: root.data.avoid; wrap: word-wrap; font-size: Theme.meta; color: Theme.colors.ink; }
+        }
+        Facts { items: root.data.rows; }
+        VerticalLayout {
+            FoldHeader { title: "Điểm từng việc (thang 5)"; open: root.scores-open; toggled => { root.scores-open = !root.scores-open; } }
+            if root.scores-open: VerticalLayout {
+                for s in root.data.scores: VerticalLayout {
+                    Rule {}
+                    HorizontalLayout {
+                        Text { horizontal-stretch: 1; text: s.name; font-size: Theme.meta; color: Theme.colors.ink; }
+                        Text { text: s.score; font-size: Theme.meta; font-weight: 700; color: s.good ? Theme.colors.green : Theme.colors.red; }
+                    }
+                }
+            }
+        }
+        VerticalLayout {
+            FoldHeader { title: "Sao tốt / sao xấu"; open: root.stars-open; toggled => { root.stars-open = !root.stars-open; } }
+            if root.stars-open: VerticalLayout {
+                Text { text: "Sao tốt"; font-size: Theme.meta; font-weight: 700; color: Theme.colors.green; }
+                Facts { items: root.data.good-stars; }
+                Text { text: "Sao xấu"; font-size: Theme.meta; font-weight: 700; color: Theme.colors.red; }
+                Facts { items: root.data.bad-stars; }
+            }
+        }
+        Note { text: "Nguồn: xemngay.com"; horizontal-alignment: center; }
+    }
+}
+
+export component BestSection inherits VerticalLayout {
+    in property <Extras> data;
+    callback toggled;
+    callback retry;
+    callback picked(string);
+    if root.data.has-best: VerticalLayout {
+        Rule {}
+        FoldHeader { title: root.data.best-title; open: root.data.best-open; toggled => { root.toggled(); } }
+        if root.data.best-open && root.data.best-state == 2: ErrorNote { message: root.data.best-error; retry => { root.retry(); } }
+        if root.data.best-open && root.data.best-state == 1 && root.data.best-rows.length == 0: Skeleton { label: "Đang tải ngày tốt"; }
+        if root.data.best-open: GoodList { items: root.data.best-rows; picked(iso) => { root.picked(iso); } }
+    }
+}
+
+export component AgeSection inherits VerticalLayout {
+    in property <Extras> data;
+    callback toggled;
+    callback retry;
+    callback picked(string);
+    callback open-settings;
+    Rule {}
+    FoldHeader { title: "Xem ngày theo tuổi"; open: root.data.age-open; toggled => { root.toggled(); } }
+    if root.data.age-open && root.data.age-state == 0: VerticalLayout {
+        spacing: 8px * Theme.zoom;
+        Note { text: "Nhập ngày sinh để xem ngày tốt, xấu hợp với tuổi bạn."; }
+        HorizontalLayout {
+            TextButton { text: "Mở Cài đặt"; framed: true; clicked => { root.open-settings(); } }
+            Rectangle { horizontal-stretch: 1; }
+        }
+    }
+    if root.data.age-open && root.data.age-state == 1: Skeleton { label: "Đang tra ngày theo tuổi"; }
+    if root.data.age-open && root.data.age-state == 2: ErrorNote { message: root.data.age-error; retry => { root.retry(); } }
+    if root.data.age-open && root.data.age-state == 3: VerticalLayout {
+        spacing: 8px * Theme.zoom;
+        VerticalLayout {
+            Label { text: root.data.birth; }
+            Note { text: root.data.can-chi; }
+        }
+        VerticalLayout {
+            Label { text: "Ngày xung tuổi, nên tránh"; font-weight: 700; }
+            if root.data.clash.length == 0: Note { text: "Tháng này không có ngày xung."; }
+            for chip in root.data.clash: Focusable {
+                height: 28px * Theme.scale * Theme.zoom;
+                label: "Ngày xung " + chip.text;
+                checkable: true;
+                checked: chip.selected;
+                activated => { root.picked(chip.iso); }
+                Rectangle {
+                    border-radius: Theme.radius-md;
+                    border-width: chip.selected ? 2px * Theme.zoom : 1px * Theme.zoom;
+                    border-color: chip.selected ? Theme.colors.accent : Theme.colors.red;
+                    background: parent.has-hover ? Theme.colors.surface : transparent;
+                    HorizontalLayout {
+                        padding-left: 8px * Theme.zoom;
+                        spacing: 6px * Theme.zoom;
+                        VerticalLayout { alignment: center; BadMark { size: 10px * Theme.zoom; } }
+                        Text { text: chip.text; font-size: Theme.meta; font-weight: 600; color: Theme.colors.red; vertical-alignment: center; accessible-role: none; }
+                    }
+                }
+            }
+        }
+        VerticalLayout {
+            Label { text: "Ngày tốt hợp tuổi"; font-weight: 700; }
+            GoodList { items: root.data.age-days; picked(iso) => { root.picked(iso); } }
+        }
+        Note { text: "Tháng âm xung tuổi: " + root.data.clash-months; }
+        Note { text: "Năm không hợp tuổi: " + root.data.clash-years; }
+    }
+}

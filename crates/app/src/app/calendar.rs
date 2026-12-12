@@ -4,44 +4,10 @@ use super::{push_theme, App, Shell};
 use crate::{CalendarHead, CalendarWindow, Day, Theme, YearDay, YearMonth};
 use chrono::NaiveDate;
 use lunar_core::calendar::{CalendarView, DayCell, Mode};
-use lunar_core::good_days::{Request, Status, Tier};
-use lunar_core::xemngay::{self, month::load_month, month::GoodDay};
+use lunar_core::good_days::Tier;
+use lunar_core::loader::Status;
 use slint::{ComponentHandle, ModelRc, VecModel};
-use std::{cell::Cell, path::Path, rc::Rc, sync::mpsc, time::Duration};
-
-/// Một tháng đã tải xong (hoặc lỗi), từ luồng nền về luồng giao diện.
-type Fetched = (Request, Result<Vec<GoodDay>, String>);
-
-/// Hộp thư nhận kết quả tải Ngày tốt. Hẹn giờ chỉ chạy khi còn lần tải đang đi.
-pub struct GoodLoader {
-    tx: mpsc::Sender<Fetched>,
-    rx: mpsc::Receiver<Fetched>,
-    in_flight: Cell<usize>,
-    timer: slint::Timer,
-}
-
-impl Default for GoodLoader {
-    fn default() -> Self {
-        let (tx, rx) = mpsc::channel();
-        Self {
-            tx,
-            rx,
-            in_flight: Cell::new(0),
-            timer: slint::Timer::default(),
-        }
-    }
-}
-
-fn fetch(cache: &Path, request: &Request) -> Result<Vec<GoodDay>, String> {
-    let first = NaiveDate::from_ymd_opt(request.year, request.month, 1)
-        .ok_or_else(|| "Tháng không hợp lệ".to_string())?;
-    std::fs::create_dir_all(cache).map_err(|e| format!("Không tạo được thư mục cache: {e}"))?;
-    let client = xemngay::http_client();
-    load_month(cache, request.year, request.month, request.force, || {
-        xemngay::fetch_month_page(&client, first)
-    })
-    .map(|month| month.days)
-}
+use std::rc::Rc;
 
 fn mode_of(index: i32) -> Mode {
     match index {
@@ -217,8 +183,8 @@ impl App {
             let app = Rc::downgrade(self);
             move || {
                 if let Some(app) = app.upgrade() {
-                    let requests = app.session.borrow_mut().retry_good();
-                    app.start_fetching(requests);
+                    let jobs = app.session.borrow_mut().retry_good();
+                    app.start_jobs(jobs);
                     app.refresh_calendar();
                 }
             }
@@ -248,48 +214,6 @@ impl App {
         let view = self.session.borrow_mut().calendar();
         if let Some(shell) = &*self.calendar.borrow() {
             push_view(&shell.window, &view);
-        }
-        let requests = self.session.borrow_mut().good_requests();
-        self.start_fetching(requests);
-    }
-
-    /// Mỗi tháng một luồng; kết quả về qua hộp thư rồi `pump_good` đưa vào lõi.
-    fn start_fetching(self: &Rc<Self>, requests: Vec<Request>) {
-        if requests.is_empty() {
-            return;
-        }
-        let cache = self.session.borrow().cache_dir();
-        for request in requests {
-            let (tx, cache) = (self.good.tx.clone(), cache.clone());
-            self.good.in_flight.set(self.good.in_flight.get() + 1);
-            std::thread::spawn(move || {
-                let result = fetch(&cache, &request);
-                // Giao diện đã thoát thì không còn ai nhận.
-                let _ = tx.send((request, result));
-            });
-        }
-        let app = Rc::downgrade(self);
-        self.good.timer.start(
-            slint::TimerMode::Repeated,
-            Duration::from_millis(200),
-            move || {
-                if let Some(app) = app.upgrade() {
-                    app.pump_good();
-                }
-            },
-        );
-    }
-
-    fn pump_good(self: &Rc<Self>) {
-        while let Ok((request, result)) = self.good.rx.try_recv() {
-            self.good
-                .in_flight
-                .set(self.good.in_flight.get().saturating_sub(1));
-            let changes = self.session.borrow_mut().deliver_good(&request, result);
-            self.apply(changes);
-        }
-        if self.good.in_flight.get() == 0 {
-            self.good.timer.stop();
         }
     }
 }

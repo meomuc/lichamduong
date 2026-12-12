@@ -62,6 +62,8 @@ macro_rules! wire_frame {
 }
 
 mod calendar;
+mod extras;
+mod jobs;
 
 /// Cửa sổ đứng yên bao lâu thì coi như kéo xong.
 const SETTLE: Duration = Duration::from_millis(300);
@@ -84,7 +86,7 @@ pub struct App {
     session: RefCell<Session>,
     sheet: RefCell<Option<Shell<TearoffWindow>>>,
     calendar: RefCell<Option<Shell<CalendarWindow>>>,
-    good: calendar::GoodLoader,
+    fetcher: jobs::Fetcher,
     tray: AppTray,
 }
 
@@ -169,7 +171,7 @@ impl App {
             session: RefCell::new(session),
             sheet: RefCell::new(None),
             calendar: RefCell::new(None),
-            good: calendar::GoodLoader::default(),
+            fetcher: jobs::Fetcher::default(),
             tray: AppTray::new()?,
         });
         app.tray.on_chosen({
@@ -182,6 +184,7 @@ impl App {
         });
         app.reconcile();
         app.refresh_tray();
+        app.sync_jobs();
         Ok(app)
     }
 
@@ -214,6 +217,8 @@ impl App {
         theme.set_zoom(self.session.borrow().zoom("tearoff") as f32);
         push_sheet(&window, &self.session.borrow().sheet());
         wire_frame!(self, window, "tearoff");
+        self.wire_extras(&window);
+        window.set_extras(extras::extras_of(&self.session.borrow()));
         window.on_step_day({
             let weak = Rc::downgrade(self);
             move |by| {
@@ -376,9 +381,13 @@ impl App {
             }
             self.push_calendar_state();
         }
+        if changes.selection || changes.sheet {
+            self.refresh_extras();
+        }
         if changes.selection || changes.calendar {
             self.refresh_calendar();
         }
+        self.sync_jobs();
         if changes.selection {
             if let Some(shell) = &*self.sheet.borrow() {
                 push_sheet(&shell.window, &self.session.borrow().sheet());

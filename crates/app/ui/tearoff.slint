@@ -1,5 +1,6 @@
 import { Theme } from "theme.slint";
 import { Lucide, Label, Serif, IconButton, Rule, Card, HeaderBar } from "parts.slint";
+import { Extras, DetailSection, BestSection, AgeSection } from "sections.slint";
 
 export struct Observance { short: string, full: string, off: bool }
 
@@ -26,6 +27,7 @@ export component TearoffWindow inherits Window {
     always-on-top: false;
     in property <Sheet> sheet;
     in property <[Observance]> observances;
+    in property <Extras> extras;
     in property <length> screen-limit: 900px;
     // Ngày lễ đang mở rộng (tên đầy đủ), -1 là không có.
     in-out property <int> open-observance: -1;
@@ -33,6 +35,12 @@ export component TearoffWindow inherits Window {
     callback drag;
     callback pin;
     callback hide-widget;
+    // Gập hoặc mở một mục: 0 Phong thủy, 1 Ngày tốt nhất, 2 Xem ngày theo tuổi.
+    callback toggle-section(int);
+    callback refresh;
+    // Thử lại: 0 Chi tiết ngày, 1 Ngày tốt nhất, 2 Xem ngày theo tuổi.
+    callback retry(int);
+    callback pick(string);
     // Mã mục menu chuột phải (cùng dạng mã với menu khay).
     callback chosen(string);
     in property <bool> pinned;
@@ -206,6 +214,28 @@ export component TearoffWindow inherits Window {
                             font-family: Theme.serif;
                             font-italic: true;
                             color: Theme.colors.muted;
+                        }
+                    }
+                    VerticalLayout {
+                        padding-top: 4px * Theme.zoom;
+                        DetailSection {
+                            data: root.extras;
+                            toggled => { root.toggle-section(0); }
+                            refresh => { root.refresh(); }
+                            retry => { root.retry(0); }
+                        }
+                        BestSection {
+                            data: root.extras;
+                            toggled => { root.toggle-section(1); }
+                            retry => { root.retry(1); }
+                            picked(iso) => { root.pick(iso); }
+                        }
+                        AgeSection {
+                            data: root.extras;
+                            toggled => { root.toggle-section(2); }
+                            retry => { root.retry(2); }
+                            picked(iso) => { root.pick(iso); }
+                            open-settings => { root.chosen("ctx:tearoff:settings"); }
                         }
                     }
                 }

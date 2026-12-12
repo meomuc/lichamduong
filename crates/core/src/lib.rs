@@ -3,9 +3,12 @@
 pub mod alarm_queue;
 pub mod calendar;
 pub mod config;
+pub mod data;
+pub mod detail_view;
 pub mod fengshui;
 pub mod good_days;
 pub mod layout;
+pub mod loader;
 pub mod lunar;
 pub mod menu_action;
 pub mod observances;
@@ -19,4 +22,5 @@ pub mod state;
 pub mod storage;
 pub mod summary;
 pub mod tray_menu;
+pub mod ui_state;
 pub mod xemngay;

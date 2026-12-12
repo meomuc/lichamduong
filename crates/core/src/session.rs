@@ -5,8 +5,13 @@
 
 use crate::calendar::{self, CalendarView, Context, Mode, View};
 use crate::config::{Config, ConfigStore, Layer, Look, Theme, SKINS, WIDGET_KEYS};
-use crate::good_days::{GoodDays, Request};
+use crate::data::{AgeKey, Done, Job};
+use crate::detail_view::{
+    age_view, detail_view, good_row, offline_text, AgeView, DetailView, GoodRow,
+};
+use crate::good_days::{GoodDays, MonthKey};
 use crate::layout::{window_flags, WindowFlags, GUTTER};
+use crate::loader::{Loader, Status};
 use crate::pointer::{pointer, Pointer};
 use crate::reminders::{agenda, ReminderStore};
 use crate::sheet::{sheet_of, SheetView};
@@ -14,7 +19,9 @@ use crate::snap::{keep_on_screen, snap, Rect};
 use crate::state::AppState;
 use crate::summary::summarize;
 use crate::tray_menu::{tray_menu, TrayMenu, TrayState};
-use chrono::{NaiveDate, NaiveDateTime};
+use crate::ui_state::{Section, UiState, UiStore};
+use crate::xemngay::{age::AgeMonth, DayDetail};
+use chrono::{Datelike, NaiveDate, NaiveDateTime};
 use serde_json::{json, Map, Value};
 use std::path::PathBuf;
 
@@ -43,11 +50,19 @@ pub struct Changes {
     pub flags: bool,
     /// Chế độ xem hay Ngày tốt của Lịch tổng quan đổi (ngày chọn đổi thì đã có `selection`).
     pub calendar: bool,
+    /// Chi tiết ngày, Ngày tốt nhất, Xem ngày theo tuổi hoặc trạng thái gập mở của Tờ lịch đổi.
+    pub sheet: bool,
 }
 
 impl Changes {
     pub fn any(self) -> bool {
-        self.selection || self.today || self.widgets || self.tray || self.flags || self.calendar
+        self.selection
+            || self.today
+            || self.widgets
+            || self.tray
+            || self.flags
+            || self.calendar
+            || self.sheet
     }
 }
 
@@ -58,6 +73,9 @@ pub struct Session {
     state: AppState,
     view: View,
     good: GoodDays,
+    ui: UiStore,
+    details: Loader<NaiveDate, DayDetail>,
+    ages: Loader<AgeKey, AgeMonth>,
 }
 
 impl Session {
@@ -65,12 +83,16 @@ impl Session {
         let config = ConfigStore::load(env.data_dir.join("settings.json"), Config::default);
         let reminders = ReminderStore::load(env.data_dir.join("reminders.json"));
         let state = AppState::new(env.now.date());
+        let ui = UiStore::load(env.data_dir.join("ui-state.json"));
         Self {
             env,
             config,
             reminders,
             view: View::new(state.selected_date),
             good: GoodDays::default(),
+            ui,
+            details: Loader::default(),
+            ages: Loader::default(),
             state,
         }
     }
@@ -401,32 +423,183 @@ impl Session {
         }
     }
 
-    fn months_in_view(&mut self) -> Vec<crate::good_days::MonthKey> {
+    /// Những tháng cần Ngày tốt: các tháng Lịch tổng quan đang hiện, và tháng của ngày đang chọn
+    /// khi Tờ lịch gập mục Phong thủy (lúc đó nó hiện Ngày tốt nhất).
+    fn good_months(&mut self) -> Vec<MonthKey> {
         self.view.follow(self.state.revision, self.selected());
-        calendar::months_needed(self.view.mode, self.view.anchor, self.selected())
+        let mut months = Vec::new();
+        if self.is_visible("calendar") {
+            months.extend(calendar::months_needed(
+                self.view.mode,
+                self.view.anchor,
+                self.selected(),
+            ));
+        }
+        if self.is_visible("tearoff") && !self.ui.state().fengshui_open {
+            months.push((self.selected().year(), self.selected().month()));
+        }
+        months.sort_unstable();
+        months.dedup();
+        months
     }
 
-    /// Ngày tốt còn thiếu của chế độ xem hiện tại; app tải rồi gọi `deliver_good`.
-    pub fn good_requests(&mut self) -> Vec<Request> {
-        let months = self.months_in_view();
-        self.good.request(&months, false)
+    /// Khóa Xem ngày theo tuổi: ngày sinh đã nhập và tháng của ngày đang chọn.
+    fn age_key(&self) -> Option<AgeKey> {
+        let birth = crate::config::birth_date(self.config().general.birth_date.as_deref()?)?;
+        let selected = self.selected();
+        Some((birth, (selected.year(), selected.month())))
     }
 
-    /// Nút thử lại Ngày tốt.
-    pub fn retry_good(&mut self) -> Vec<Request> {
-        let months = self.months_in_view();
-        self.good.retry(&months)
+    /// Mọi việc tải còn thiếu cho những gì đang hiện. App chạy rồi gọi `deliver`.
+    pub fn jobs(&mut self) -> Vec<Job> {
+        let months = self.good_months();
+        let mut jobs: Vec<Job> = self
+            .good
+            .request(&months, false)
+            .into_iter()
+            .map(Job::Good)
+            .collect();
+        if self.is_visible("tearoff") {
+            let ui = self.ui.state();
+            if ui.fengshui_open {
+                let day = self.selected();
+                jobs.extend(
+                    self.details
+                        .request(&[day], false)
+                        .into_iter()
+                        .map(Job::Detail),
+                );
+            }
+            if ui.age_open {
+                if let Some(key) = self.age_key() {
+                    jobs.extend(self.ages.request(&[key], false).into_iter().map(Job::Age));
+                }
+            }
+        }
+        jobs
     }
 
-    /// Kết quả tải một tháng. Kết quả mang phiếu cũ bị bỏ.
-    pub fn deliver_good(
-        &mut self,
-        request: &Request,
-        result: Result<Vec<crate::xemngay::month::GoodDay>, String>,
-    ) -> Changes {
+    /// Nút thử lại Ngày tốt của Lịch tổng quan.
+    pub fn retry_good(&mut self) -> Vec<Job> {
+        let months = self.good_months();
+        self.good
+            .retry(&months)
+            .into_iter()
+            .map(Job::Good)
+            .collect()
+    }
+
+    /// Nút thử lại ở mục Ngày tốt nhất.
+    pub fn retry_best(&mut self) -> Vec<Job> {
+        let selected = self.selected();
+        let key = (selected.year(), selected.month());
+        self.good.retry(&[key]).into_iter().map(Job::Good).collect()
+    }
+
+    /// Nút thử lại ở mục Xem ngày theo tuổi.
+    pub fn retry_age(&mut self) -> Vec<Job> {
+        let Some(key) = self.age_key() else {
+            return Vec::new();
+        };
+        self.ages.retry(&[key]).into_iter().map(Job::Age).collect()
+    }
+
+    /// Nút làm mới: tải lại phần đang hiển thị (Chi tiết ngày, hoặc Ngày tốt nhất khi Phong thủy gập).
+    pub fn refresh(&mut self) -> Vec<Job> {
+        let selected = self.selected();
+        if self.ui.state().fengshui_open {
+            self.details
+                .request(&[selected], true)
+                .into_iter()
+                .map(Job::Detail)
+                .collect()
+        } else {
+            let key = (selected.year(), selected.month());
+            self.good
+                .request(&[key], true)
+                .into_iter()
+                .map(Job::Good)
+                .collect()
+        }
+    }
+
+    /// Kết quả một việc tải. Kết quả mang phiếu cũ bị bỏ, giao diện không phải vẽ lại.
+    pub fn deliver(&mut self, done: Done) -> Changes {
+        let accepted = match done {
+            Done::Good(request, result) => self.good.deliver(&request, result),
+            Done::Detail(request, result) => self.details.deliver(&request, result.map(|d| *d)),
+            Done::Age(request, result) => self.ages.deliver(&request, result),
+        };
         Changes {
-            calendar: self.good.deliver(request, result),
+            calendar: accepted,
+            sheet: accepted,
             ..Changes::default()
+        }
+    }
+
+    /// Gập hay mở một mục của Tờ lịch và nhớ vào `ui-state.json`.
+    pub fn set_open(&mut self, section: Section, open: bool) -> Result<Changes, String> {
+        let changed = self.ui.set(section, open)?;
+        Ok(Changes {
+            sheet: changed,
+            ..Changes::default()
+        })
+    }
+
+    pub fn ui_state(&self) -> UiState {
+        self.ui.state()
+    }
+
+    /// Các mục dưới Tờ lịch, dựng từ dữ liệu đã có.
+    pub fn extras(&self) -> Extras {
+        let selected = self.selected();
+        let today = self.today();
+        let open = self.ui.state();
+        let detail = match (self.details.get(&selected), self.details.error(&selected)) {
+            (Some(detail), error) => DetailPart::Ready {
+                view: Box::new(detail_view(detail)),
+                error: error.map(str::to_string),
+            },
+            (None, Some(error)) => DetailPart::Offline {
+                text: offline_text(&crate::lunar::day_info(selected)),
+                error: error.to_string(),
+            },
+            (None, None) => DetailPart::Loading,
+        };
+        let month_key = (selected.year(), selected.month());
+        let best = (!open.fengshui_open).then(|| BestPart {
+            title: format!(
+                "Ngày tốt nhất tháng {}/{}",
+                selected.month(),
+                selected.year()
+            ),
+            status: self.good.status(&[month_key]),
+            rows: self
+                .good
+                .month(month_key)
+                .iter()
+                .map(|d| good_row(d, selected, today))
+                .collect(),
+        });
+        let age = match self.age_key() {
+            None => AgePart::Unset,
+            Some(key) => match (self.ages.get(&key), self.ages.error(&key)) {
+                (Some(age), _) => AgePart::Ready(Box::new(age_view(age, selected, today))),
+                (None, Some(error)) => AgePart::Error(error.to_string()),
+                (None, None) => AgePart::Loading,
+            },
+        };
+        let refreshing = if open.fengshui_open {
+            self.details.is_pending(&selected)
+        } else {
+            self.good.is_pending(&month_key)
+        };
+        Extras {
+            open,
+            detail,
+            refreshing,
+            best,
+            age,
         }
     }
 
@@ -438,6 +611,50 @@ impl Session {
     pub fn sheet(&self) -> SheetView {
         sheet_of(self.selected(), &self.config().general.observances)
     }
+}
+
+/// Mục Phong thủy (Chi tiết ngày).
+#[derive(Debug, Clone, PartialEq)]
+pub enum DetailPart {
+    Loading,
+    /// Có dữ liệu; `error` là lỗi của lần làm mới gần nhất (vẫn hiện dữ liệu cũ).
+    Ready {
+        view: Box<DetailView>,
+        error: Option<String>,
+    },
+    /// Chưa có dữ liệu và tải lỗi: hiện phần tính được trên máy cùng lỗi.
+    Offline {
+        text: String,
+        error: String,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BestPart {
+    pub title: String,
+    pub status: Status,
+    pub rows: Vec<GoodRow>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum AgePart {
+    /// Chưa nhập ngày sinh.
+    Unset,
+    Loading,
+    Error(String),
+    Ready(Box<AgeView>),
+}
+
+/// Ba mục dưới Tờ lịch.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Extras {
+    pub open: UiState,
+    pub detail: DetailPart,
+    /// Nút làm mới đang quay.
+    pub refreshing: bool,
+    /// Chỉ có khi Phong thủy gập.
+    pub best: Option<BestPart>,
+    pub age: AgePart,
 }
 
 #[cfg(test)]
@@ -821,26 +1038,160 @@ mod tests {
         assert!(!session.shift_view(-1).any());
     }
 
+    use crate::data::Done;
+    use crate::detail_view::good_row;
+    use crate::xemngay::month::GoodDay;
+
+    fn good_day(date: &str, rating: &str) -> GoodDay {
+        GoodDay {
+            date: date.parse().unwrap(),
+            lunar: "5/11".into(),
+            rating: rating.into(),
+            can_chi: String::new(),
+            duty: "Kiến".into(),
+            kind: "Hoàng Đạo".into(),
+            good_stars: String::new(),
+            bad_stars: String::new(),
+        }
+    }
+
+    fn good_jobs(jobs: &[Job]) -> Vec<crate::loader::Request<MonthKey>> {
+        jobs.iter()
+            .filter_map(|j| match j {
+                Job::Good(r) => Some(r.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
     #[test]
     fn good_days_are_requested_once_and_a_late_answer_is_ignored() {
         let dir = tempfile::tempdir().unwrap();
         let mut session = open(&dir);
-        let first = session.good_requests();
+        let first = good_jobs(&session.jobs());
         assert_eq!(first.len(), 1);
-        assert!(session.good_requests().is_empty());
+        assert!(good_jobs(&session.jobs()).is_empty());
         // Lỗi rồi thử lại: lần tải mới thay lần cũ.
         assert!(
             session
-                .deliver_good(&first[0], Err("mất mạng".into()))
+                .deliver(Done::Good(first[0].clone(), Err("mất mạng".into())))
                 .calendar
         );
-        let retry = session.retry_good();
+        let retry = good_jobs(&session.retry_good());
         assert_eq!(retry.len(), 1);
         // Kết quả của lần cũ đến muộn: bỏ, giao diện không phải vẽ lại.
-        assert!(!session.deliver_good(&first[0], Ok(Vec::new())).any());
-        assert!(session.deliver_good(&retry[0], Ok(Vec::new())).calendar);
-        // Chế độ Năm không đánh dấu nên không tải gì.
+        assert!(!session
+            .deliver(Done::Good(first[0].clone(), Ok(Vec::new())))
+            .any());
+        assert!(
+            session
+                .deliver(Done::Good(retry[0].clone(), Ok(Vec::new())))
+                .calendar
+        );
+        // Chế độ Năm không đánh dấu nên không tải gì cho Lịch tổng quan.
         session.set_mode(Mode::Year);
-        assert!(session.good_requests().is_empty());
+        assert!(good_jobs(&session.jobs()).is_empty());
+    }
+
+    #[test]
+    fn folding_the_fengshui_section_is_remembered_and_swaps_in_the_best_days() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        assert!(session.extras().best.is_none());
+        assert!(session.set_open(Section::Fengshui, false).unwrap().sheet);
+        assert!(!session.set_open(Section::Fengshui, false).unwrap().any());
+        let best = session
+            .extras()
+            .best
+            .expect("Phong thủy gập thì hiện Ngày tốt nhất");
+        assert_eq!(best.title, "Ngày tốt nhất tháng 12/2026");
+        // Khởi động lại: vẫn gập.
+        let again = open(&dir);
+        assert!(!again.ui_state().fengshui_open);
+    }
+
+    #[test]
+    fn a_best_day_row_selects_that_day_when_chosen() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        session.set_open(Section::Fengshui, false).unwrap();
+        let request = good_jobs(&session.jobs()).remove(0);
+        session.deliver(Done::Good(
+            request,
+            Ok(vec![good_day("2026-12-20", "Hoàn hảo")]),
+        ));
+        let row = session.extras().best.unwrap().rows.remove(0);
+        assert_eq!(row.iso, "2026-12-20");
+        assert!(session.select(row.iso.parse().unwrap()).selection);
+        assert_eq!(
+            session.selected(),
+            NaiveDate::from_ymd_opt(2026, 12, 20).unwrap()
+        );
+        assert!(session.extras().best.unwrap().rows[0].selected);
+        let _ = good_row;
+    }
+
+    #[test]
+    fn without_a_network_the_detail_falls_back_to_what_the_machine_can_compute() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        assert!(matches!(session.extras().detail, DetailPart::Loading));
+        let request = session
+            .jobs()
+            .into_iter()
+            .find_map(|j| match j {
+                Job::Detail(r) => Some(r),
+                _ => None,
+            })
+            .unwrap();
+        session.deliver(Done::Detail(
+            request,
+            Err("Không tải được xemngay.com".into()),
+        ));
+        match session.extras().detail {
+            DetailPart::Offline { text, error } => {
+                assert!(text.contains("Tiết khí:") && text.contains("Giờ hoàng đạo:"));
+                assert_eq!(error, "Không tải được xemngay.com");
+            }
+            other => panic!("cần Offline, nhận {other:?}"),
+        }
+        // Lịch âm vẫn đúng.
+        assert_eq!(session.sheet().lunar_line, "Ngày 4 tháng 11 âm lịch");
+        // Nút làm mới xin tải lại có ép bỏ cache.
+        let refresh = session.refresh();
+        assert!(matches!(&refresh[0], Job::Detail(r) if r.force));
+    }
+
+    #[test]
+    fn age_days_need_a_birth_date_and_follow_the_selected_month() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        assert_eq!(session.extras().age, AgePart::Unset);
+        assert!(session.jobs().iter().all(|j| !matches!(j, Job::Age(_))));
+        session
+            .config
+            .update(json!({ "general": { "birthDate": "1985-06-15" } }))
+            .unwrap();
+        assert_eq!(session.extras().age, AgePart::Loading);
+        let ages: Vec<_> = session
+            .jobs()
+            .into_iter()
+            .filter_map(|j| match j {
+                Job::Age(r) => Some(r),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(ages.len(), 1);
+        let (birth, month) = ages[0].key;
+        assert_eq!(birth, NaiveDate::from_ymd_opt(1985, 6, 15).unwrap());
+        assert_eq!(month, (2026, 12));
+        session.deliver(Done::Age(ages[0].clone(), Err("hết thời gian".into())));
+        assert_eq!(session.extras().age, AgePart::Error("hết thời gian".into()));
+        // Sang tháng khác thì tra tháng đó.
+        session.select(NaiveDate::from_ymd_opt(2027, 2, 1).unwrap());
+        assert!(session
+            .jobs()
+            .iter()
+            .any(|j| matches!(j, Job::Age(r) if r.key.1 == (2027, 2))));
     }
 }

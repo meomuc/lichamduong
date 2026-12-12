@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { Lucide, Label, Serif, IconButton, TextButton, Rule, Card, HeaderBar, Icon } from "parts.slint";
+import { Lucide, Label, Serif, IconButton, TextButton, Rule, Card, HeaderBar, Icon, Focusable, GoodMark, BadMark, ReminderMark } from "parts.slint";
 
 // Một ô ngày (Tháng) hoặc một hàng ngày (Tuần). `tier`: 0 không có, 1 rất đẹp, 2 tốt.
 export struct Day {
@@ -41,27 +41,6 @@ export struct CalendarHead {
     summary-red: bool,
 }
 
-component GoodMark inherits Icon {
-    in property <int> tier;
-    commands: Theme.marks.good;
-    tint: Theme.colors.gold;
-    size: 10px * Theme.zoom;
-    fill: tier == 1 ? Theme.colors.gold : transparent;
-}
-
-component BadMark inherits Icon {
-    commands: Theme.marks.bad;
-    tint: Theme.colors.red;
-    size: 10px * Theme.zoom;
-}
-
-component ReminderMark inherits Icon {
-    commands: Theme.marks.reminder;
-    tint: Theme.colors.gold;
-    size: 10px * Theme.zoom;
-    fill: Theme.colors.gold;
-}
-
 // Vòng quanh ô: ngày đang chọn (liền) và hôm nay (đứt), theo bộ ký hiệu của theme.
 component Ring inherits Path {
     in property <string> shape;
@@ -74,36 +53,6 @@ component Ring inherits Path {
     stroke-width: root.thickness * Theme.zoom;
     fill: transparent;
     stroke-line-cap: round;
-}
-
-component Focusable inherits Rectangle {
-    in property <string> label;
-    in property <bool> checked;
-    in property <bool> checkable;
-    callback activated;
-    out property <bool> has-focus: focus.has-focus;
-    out property <bool> has-hover: touch.has-hover;
-    accessible-role: button;
-    accessible-label: root.label;
-    accessible-checkable: root.checkable;
-    accessible-checked: root.checked;
-    accessible-action-default => { root.activated(); }
-    focus := FocusScope {
-        key-pressed(event) => {
-            if (event.text == " " || event.text == Key.Return) {
-                root.activated();
-                return accept;
-            }
-            reject
-        }
-    }
-    touch := TouchArea { clicked => { root.activated(); } }
-    @children
-    if focus.has-focus: Rectangle {
-        border-width: 2px * Theme.zoom;
-        border-color: Theme.colors.accent;
-        border-radius: Theme.radius-md;
-    }
 }
 
 component MonthCell inherits Focusable {
