@@ -1,6 +1,6 @@
 # 21: Xóa Tauri và React, đổi tên file chạy
 
-**Status:** done (12/12/2026)
+**Status:** done (commit ba9517f)
 **Blocked by:** 20 (Nghiệm thu bản native)
 **Blocks:** Không
 **Đặc tả:** [native-ui-spec.md](../../specs/native-ui-spec.md), user story 8

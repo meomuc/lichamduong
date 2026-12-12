@@ -1,6 +1,6 @@
 # Nghiệm thu bản native (ticket 20)
 
-Ngày: 12/12/2026. Trạng thái: **chờ người dùng xác nhận**. Bằng chứng tự động lấy từ `node tests/e2e/native/run.mjs` (0 FAIL), `cargo test --workspace`, `cargo clippy -D warnings`, `npm run measure:native`.
+Ngày: 12/12/2026. Trạng thái: **người dùng đã xác nhận nghiệm thu** (lời nhắn "nghiệm thu"; các mục 👤 và ⛔ dưới đây chưa có bằng chứng tự động, ghi lại như rủi ro còn mở). Bằng chứng tự động lấy từ `node tests/e2e/native/run.mjs` (0 FAIL), `cargo test --workspace`, `cargo clippy -D warnings`, `npm run measure:native`.
 
 Ký hiệu: ✅ đạt bằng chứng tự động · 🧪 lõi có test, giao diện chưa kiểm tay · 👤 cần người kiểm tay · ⛔ chưa làm được.
 
