@@ -80,6 +80,11 @@ export default async function reminder(_ui, app) {
   check("tab Truyền thống: báo đang chọn và được nhớ", ui.checked("Truyền thống") && JSON.parse(readFileSync(join(app.data, "ui-state.json"), "utf8")).reminderTab === "traditional");
   const holiday = ui.names().find((n) => /· âm \d+\/\d+, /.test(n));
   check("tab Truyền thống: có danh sách ngày lễ", Boolean(holiday), holiday ?? "");
+  // Không có khoảng trống phía trên danh sách (phần của tab Cá nhân phải thu về cao 0).
+  const tabRect = ui.bounds("Truyền thống");
+  const rowRect = holiday ? ui.bounds(holiday) : null;
+  const gap = tabRect && rowRect ? rowRect.y - (tabRect.y + tabRect.h) : Infinity;
+  check("tab Truyền thống: danh sách sát hàng tab, không có khoảng trống", gap < tabRect?.h * 4, `cách ${gap}px, nút tab cao ${tabRect?.h}px`);
   if (holiday) {
     ui.invoke(holiday);
     await sleep(800);

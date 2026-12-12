@@ -99,6 +99,11 @@ if ($o -ne [IntPtr]::Zero) { [Flags]::GetClassName($o, $sb, 256) | Out-Null }
       ) === "yes",
     names: () => JSON.parse(run(pid, `@($all | ForEach-Object { $_.Current.Name } | Where-Object { $_ }) | ConvertTo-Json -Compress`, widget) || "[]"),
     has: (name, prefix = false) => run(pid, `if (Find ${quote(name)} $${prefix}) { 'yes' } else { 'no' }`, widget) === "yes",
+    /** Hình chữ nhật {x, y, w, h} (điểm ảnh màn hình) của phần tử tìm theo nhãn, hoặc null. */
+    bounds: (name, prefix = false) => {
+      const text = run(pid, `$e = Find ${quote(name)} ${prefix}; if ($e) { $b = $e.Current.BoundingRectangle; @{ x = [int]$b.X; y = [int]$b.Y; w = [int]$b.Width; h = [int]$b.Height } | ConvertTo-Json -Compress }`, widget);
+      return text ? JSON.parse(text) : null;
+    },
     /** Nhãn đầy đủ của phần tử tìm theo phần đầu của nhãn, hoặc null. */
     label: (start) => run(pid, `$e = Find ${quote(start)} $true; if ($e) { $e.Current.Name }`, widget) || null,
     /** Đặt chữ cho ô nhập (ValuePattern), như khi người dùng gõ hay dán cả chuỗi. */

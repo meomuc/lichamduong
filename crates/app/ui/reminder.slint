@@ -250,6 +250,8 @@ export component ReminderWindow inherits Window {
                     spacing: 6px * Theme.zoom;
                     VerticalLayout {
                     // Luôn dựng sẵn (các ô nhập cần id); tab khác thì thu về cao 0 và ẩn.
+                    // Phải đặt cả min-height: cỡ tối thiểu của các con lớn hơn max-height sẽ thắng và để lại khoảng trống.
+                    min-height: root.data.tab == "personal" ? self.preferred-height : 0px;
                     max-height: root.data.tab == "personal" ? 100000px : 0px;
                     visible: root.data.tab == "personal";
                     spacing: 6px * Theme.zoom;
