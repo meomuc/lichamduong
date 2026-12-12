@@ -91,6 +91,8 @@ export component TextButton inherits Rectangle {
     in property <bool> framed;
     // Nút chọn một trong nhiều (tab): báo trạng thái chọn cho trình đọc màn hình.
     in property <bool> tab;
+    // Nhãn đọc to khi chữ hiện ngắn hơn ý nghĩa (ví dụ "Ngày" thay cho "Hằng ngày").
+    in property <string> spoken;
     in property <length> size: Theme.body;
     in property <string> family: Theme.sans;
     callback clicked;
@@ -102,7 +104,7 @@ export component TextButton inherits Rectangle {
     border-color: focus.has-focus ? Theme.colors.accent : Theme.colors.edge;
     background: active ? Theme.colors.accent : touch.has-hover ? (framed ? Theme.colors.surface : Theme.colors.line) : transparent;
     accessible-role: button;
-    accessible-label: root.text;
+    accessible-label: root.spoken != "" ? root.spoken : root.text;
     accessible-checkable: root.tab;
     accessible-checked: root.active;
     accessible-action-default => { root.clicked(); }

@@ -54,4 +54,38 @@ export default async function reminder(_ui, app) {
   ui.invoke("Xóa");
   await sleep(1000);
   check("xóa: đã xóa khỏi file", file().length === 0 && ui.has("Hôm nay không có nhắc nhở."));
+
+  // Kiểu lặp theo âm lịch và nhiều mức báo trước.
+  ui.setText("Tiêu đề sự kiện", "Cúng rằm");
+  await sleep(300);
+  ui.invoke("Lặp hằng tháng");
+  await sleep(500);
+  check("chọn tháng thì hiện lựa chọn dương, âm", ui.has("Theo âm lịch") && ui.has("Theo dương lịch"));
+  ui.invoke("Theo âm lịch");
+  ui.invoke("Báo trước 1 ngày");
+  ui.invoke("Báo trước 30 phút");
+  await sleep(500);
+  check("mức báo trước báo trạng thái chọn", ui.checked("Báo trước 1 ngày") && ui.checked("Báo trước Đúng giờ") && !ui.checked("Báo trước 1 giờ"));
+  ui.invoke("Thêm");
+  await sleep(1000);
+  const lunar = file()[0];
+  check("lặp âm lịch hằng tháng, báo trước 3 mức", lunar?.repeat === "lunarMonthly" && JSON.stringify(lunar.warnings) === "[0,30,1440]", JSON.stringify([lunar?.repeat, lunar?.warnings]));
+  check("danh sách ghi rõ chu kỳ và báo trước", ui.names().some((n) => n.startsWith("Báo trước: ") && n.includes("1 ngày")));
+
+  // Tab ngày lễ: bấm một ngày thì chọn ngày đó.
+  const tabs = ["Cá nhân", "Truyền thống", "Kỷ niệm"];
+  check("có ba tab", tabs.every((t) => ui.has(t)) && ui.checked("Cá nhân"));
+  ui.invoke("Truyền thống");
+  await sleep(1000);
+  check("tab Truyền thống: báo đang chọn và được nhớ", ui.checked("Truyền thống") && JSON.parse(readFileSync(join(app.data, "ui-state.json"), "utf8")).reminderTab === "traditional");
+  const holiday = ui.names().find((n) => /· âm \d+\/\d+, /.test(n));
+  check("tab Truyền thống: có danh sách ngày lễ", Boolean(holiday), holiday ?? "");
+  if (holiday) {
+    ui.invoke(holiday);
+    await sleep(800);
+    check("bấm ngày lễ thì chọn ngày đó", ui.checked(holiday));
+  }
+  ui.invoke("Cá nhân");
+  await sleep(500);
+  check("về tab Cá nhân", ui.has("Tiêu đề sự kiện") && ui.checked("Cá nhân"));
 }

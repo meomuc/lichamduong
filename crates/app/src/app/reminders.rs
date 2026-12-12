@@ -1,10 +1,12 @@
 //! Cửa sổ Nhắc nhở: danh sách Hôm nay, Sắp tới và biểu mẫu thêm, sửa, xóa, hoàn thành.
 
 use super::{push_theme, App, Shell};
-use crate::{ReminderItem, ReminderWindow, RemindersData, Theme};
+use crate::{Holiday, ReminderItem, ReminderWindow, RemindersData, Tab, Theme, WarnChoice};
 use chrono::NaiveDate;
-use lunar_core::reminder_form::normalize_time;
-use lunar_core::session::{ReminderRow, RemindersView};
+use lunar_core::observances::Group;
+use lunar_core::reminder_form::{normalize_time, CalendarKind, CYCLES};
+use lunar_core::session::{ObservanceRow, ReminderRow, RemindersView};
+use lunar_core::ui_state::ReminderTab;
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::rc::Rc;
 
@@ -24,11 +26,65 @@ fn item(row: &ReminderRow) -> ReminderItem {
     }
 }
 
-fn data(view: &RemindersView) -> RemindersData {
+fn tab_id(tab: ReminderTab) -> &'static str {
+    match tab {
+        ReminderTab::Personal => "personal",
+        ReminderTab::Traditional => "traditional",
+        ReminderTab::Modern => "modern",
+    }
+}
+
+fn tab_of(id: &str) -> ReminderTab {
+    match id {
+        "traditional" => ReminderTab::Traditional,
+        "modern" => ReminderTab::Modern,
+        _ => ReminderTab::Personal,
+    }
+}
+
+fn data(view: &RemindersView, holidays: &[ObservanceRow]) -> RemindersData {
     let list = |rows: &[ReminderRow]| {
         ModelRc::new(VecModel::from(rows.iter().map(item).collect::<Vec<_>>()))
     };
     RemindersData {
+        tabs: ModelRc::new(VecModel::from(
+            view.tabs
+                .iter()
+                .map(|(tab, label)| Tab {
+                    id: tab_id(*tab).into(),
+                    label: label.as_str().into(),
+                })
+                .collect::<Vec<_>>(),
+        )),
+        tab: tab_id(view.active_tab).into(),
+        cycle: view.cycle as i32,
+        lunar: view.lunar,
+        calendar_choice: view.calendar_choice,
+        warns: ModelRc::new(VecModel::from(
+            view.warning_choices
+                .iter()
+                .map(|(value, label, checked)| WarnChoice {
+                    value: *value as i32,
+                    label: label.as_str().into(),
+                    checked: *checked,
+                })
+                .collect::<Vec<_>>(),
+        )),
+        holidays: ModelRc::new(VecModel::from(
+            holidays
+                .iter()
+                .map(|h| Holiday {
+                    iso: h.iso.as_str().into(),
+                    short_date: h.short_date.as_str().into(),
+                    short: h.short.as_str().into(),
+                    tip: h.tip.as_str().into(),
+                    day_off: h.day_off,
+                    sub: h.sub.as_str().into(),
+                    when: h.when.as_str().into(),
+                    selected: h.selected,
+                })
+                .collect::<Vec<_>>(),
+        )),
         info: view.info.as_str().into(),
         editing: view.editing,
         form_error: view.form_error.as_str().into(),
@@ -113,9 +169,67 @@ impl App {
                 app.apply(changes);
             }
         });
+        window.on_select_tab({
+            let app = Rc::downgrade(self);
+            move |id| {
+                let Some(app) = app.upgrade() else { return };
+                let result = app.session.borrow_mut().set_reminder_tab(tab_of(&id));
+                app.finish(result);
+            }
+        });
+        window.on_set_cycle({
+            let app = Rc::downgrade(self);
+            move |index| {
+                let Some(app) = app.upgrade() else { return };
+                let cycle = CYCLES.get(index as usize).map_or(CYCLES[0].0, |c| c.0);
+                // Giữ lựa chọn dương hay âm đang có.
+                let lunar = app.session.borrow().reminders_view().lunar;
+                let calendar = if lunar {
+                    CalendarKind::Lunar
+                } else {
+                    CalendarKind::Solar
+                };
+                let changes = app.session.borrow_mut().set_form_repeat(cycle, calendar);
+                app.apply(changes);
+            }
+        });
+        window.on_set_calendar({
+            let app = Rc::downgrade(self);
+            move |lunar| {
+                let Some(app) = app.upgrade() else { return };
+                let view = app.session.borrow().reminders_view();
+                let cycle = CYCLES.get(view.cycle).map_or(CYCLES[0].0, |c| c.0);
+                let calendar = if lunar {
+                    CalendarKind::Lunar
+                } else {
+                    CalendarKind::Solar
+                };
+                let changes = app.session.borrow_mut().set_form_repeat(cycle, calendar);
+                app.apply(changes);
+            }
+        });
+        window.on_toggle_warning({
+            let app = Rc::downgrade(self);
+            move |value| {
+                if let Some(app) = app.upgrade() {
+                    let changes = app.session.borrow_mut().toggle_form_warning(value as u32);
+                    app.apply(changes);
+                }
+            }
+        });
+        window.on_pick_date({
+            let app = Rc::downgrade(self);
+            move |iso| {
+                let (Some(app), Ok(date)) = (app.upgrade(), iso.parse::<NaiveDate>()) else {
+                    return;
+                };
+                let changes = app.session.borrow_mut().select(date);
+                app.apply(changes);
+            }
+        });
         window.on_normalize_time(|text| normalize_time(&text).map_or(text, |normal| normal.into()));
         let view = self.session.borrow().reminders_view();
-        window.set_data(data(&view));
+        window.set_data(data(&view, &self.holidays(view.active_tab)));
         self.push_form_text(&window, &view);
         self.push_reminder_window_state(&window);
         window.show()?;
@@ -148,9 +262,23 @@ impl App {
             return;
         };
         let view = self.session.borrow().reminders_view();
-        shell.window.set_data(data(&view));
+        shell
+            .window
+            .set_data(data(&view, &self.holidays(view.active_tab)));
         if view.epoch != self.reminder_epoch.get() {
             self.push_form_text(&shell.window, &view);
+        }
+    }
+
+    /// Ngày lễ của tab đang mở (tab Cá nhân không có).
+    fn holidays(&self, tab: ReminderTab) -> Vec<ObservanceRow> {
+        match tab {
+            ReminderTab::Personal => Vec::new(),
+            ReminderTab::Traditional => self
+                .session
+                .borrow_mut()
+                .observance_rows(Group::Traditional),
+            ReminderTab::Modern => self.session.borrow_mut().observance_rows(Group::Modern),
         }
     }
 

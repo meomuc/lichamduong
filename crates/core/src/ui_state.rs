@@ -12,9 +12,20 @@ pub enum Section {
     Age,
 }
 
+/// Tab của widget Nhắc nhở.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ReminderTab {
+    #[default]
+    Personal,
+    Traditional,
+    Modern,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct UiState {
+    pub reminder_tab: ReminderTab,
     pub fengshui_open: bool,
     pub best_days_open: bool,
     pub age_open: bool,
@@ -23,6 +34,7 @@ pub struct UiState {
 impl Default for UiState {
     fn default() -> Self {
         Self {
+            reminder_tab: ReminderTab::Personal,
             fengshui_open: true,
             best_days_open: true,
             age_open: true,
@@ -57,6 +69,22 @@ impl UiStore {
 
     pub fn state(&self) -> UiState {
         self.state
+    }
+
+    /// Chọn tab của widget Nhắc nhở và ghi lại. Trả về `true` nếu có đổi.
+    pub fn set_tab(&mut self, tab: ReminderTab) -> Result<bool, String> {
+        if self.state.reminder_tab == tab {
+            return Ok(false);
+        }
+        let next = UiState {
+            reminder_tab: tab,
+            ..self.state
+        };
+        let bytes = serde_json::to_vec(&next).map_err(|e| e.to_string())?;
+        write_atomic(&self.path, &bytes)
+            .map_err(|e| format!("Không ghi được ui-state.json: {e}"))?;
+        self.state = next;
+        Ok(true)
     }
 
     /// Gập hay mở một mục và ghi lại. Trả về `true` nếu có đổi.
@@ -100,6 +128,20 @@ mod tests {
         let reopened = UiStore::load(path);
         assert!(!reopened.state().fengshui_open);
         assert!(reopened.state().best_days_open && reopened.state().age_open);
+    }
+
+    #[test]
+    fn the_reminder_tab_is_remembered() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("ui-state.json");
+        let mut store = UiStore::load(path.clone());
+        assert_eq!(store.state().reminder_tab, ReminderTab::Personal);
+        assert!(store.set_tab(ReminderTab::Modern).unwrap());
+        assert!(!store.set_tab(ReminderTab::Modern).unwrap());
+        assert_eq!(
+            UiStore::load(path).state().reminder_tab,
+            ReminderTab::Modern
+        );
     }
 
     #[test]

@@ -395,7 +395,7 @@ impl App {
             self.push_calendar_state();
             self.push_reminder_state();
         }
-        if changes.reminders {
+        if changes.reminders || changes.selection {
             self.refresh_reminders();
         }
         if changes.selection || changes.sheet {

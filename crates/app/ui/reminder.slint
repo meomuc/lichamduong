@@ -15,7 +15,18 @@ export struct ReminderItem {
     done: bool,
 }
 
+export struct Tab { id: string, label: string }
+export struct WarnChoice { value: int, label: string, checked: bool }
+export struct Holiday { iso: string, short-date: string, short: string, tip: string, day-off: bool, sub: string, when: string, selected: bool }
+
 export struct RemindersData {
+    tabs: [Tab],
+    tab: string,
+    cycle: int,
+    lunar: bool,
+    calendar-choice: bool,
+    warns: [WarnChoice],
+    holidays: [Holiday],
     info: string,
     editing: bool,
     form-error: string,
@@ -165,6 +176,11 @@ export component ReminderWindow inherits Window {
     callback delete(string);
     callback set-done(string, string, bool);
     callback normalize-time(string) -> string;
+    callback select-tab(string);
+    callback set-cycle(int);
+    callback set-calendar(bool);
+    callback toggle-warning(int);
+    callback pick-date(string);
     callback drag;
     callback pin;
     callback hide-widget;
@@ -173,13 +189,16 @@ export component ReminderWindow inherits Window {
 
     property <string> confirming;
     property <bool> all-upcoming;
+    property <bool> all-holidays;
+    property <int> holiday-limit: 6;
     property <bool> over-input: title-field.hovered || time-field.hovered || note-field.hovered;
     // Ghi chú chỉ mở ra khi đã bắt đầu nhập, để danh sách có thêm chỗ.
     property <bool> show-note: root.data.editing || root.title-text != "" || root.note-text != "";
     property <int> shown-limit: 5;
 
     width: 356px * Theme.zoom;
-    height: min(body.preferred-height + 58px * Theme.zoom, root.screen-limit);
+    // 8px lề trên dưới, 1px viền, 40px thanh tiêu đề, và hàng tab khi có nhiều hơn một tab.
+    height: min(body.preferred-height + 58px * Theme.zoom + (root.data.tabs.length > 1 ? 32px * Theme.scale * Theme.zoom : 0px), root.screen-limit);
 
     Card {
         VerticalLayout {
@@ -205,10 +224,34 @@ export component ReminderWindow inherits Window {
                     }
                 }
             }
+            if root.data.tabs.length > 1: Rectangle {
+                height: 32px * Theme.scale * Theme.zoom;
+                HorizontalLayout {
+                    padding-left: 8px * Theme.zoom;
+                    padding-right: 8px * Theme.zoom;
+                    spacing: 4px * Theme.zoom;
+                    for t in root.data.tabs: VerticalLayout {
+                        alignment: center;
+                        TextButton {
+                            text: t.label;
+                            family: Theme.serif;
+                            tab: true;
+                            active: root.data.tab == t.id;
+                            clicked => { root.select-tab(t.id); }
+                        }
+                    }
+                }
+                Rule { y: parent.height - 1px * Theme.zoom; }
+            }
             Flickable {
                 content-height: body.preferred-height;
                 body := VerticalLayout {
                     padding: 12px * Theme.zoom;
+                    spacing: 6px * Theme.zoom;
+                    VerticalLayout {
+                    // Luôn dựng sẵn (các ô nhập cần id); tab khác thì thu về cao 0 và ẩn.
+                    max-height: root.data.tab == "personal" ? 100000px : 0px;
+                    visible: root.data.tab == "personal";
                     spacing: 6px * Theme.zoom;
                     Text {
                         text: root.data.info;
@@ -259,6 +302,52 @@ export component ReminderWindow inherits Window {
                             accepted => { root.submit(root.title-text, root.time-text, root.note-text); }
                         }
                         Rectangle { horizontal-stretch: 1; }
+                    }
+                    HorizontalLayout {
+                        spacing: 4px * Theme.zoom;
+                        Text { text: "Lặp:"; font-size: Theme.meta; color: Theme.colors.muted; vertical-alignment: center; accessible-role: none; }
+                        for name[i] in ["Không lặp", "Ngày", "Tuần", "Tháng", "Năm"]: TextButton {
+                            text: name;
+                            spoken: i == 0 ? "Không lặp" : "Lặp hằng " + name.to-lowercase();
+                            framed: true;
+                            tab: true;
+                            active: root.data.cycle == i;
+                            clicked => { root.set-cycle(i); }
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+                    if root.data.calendar-choice: HorizontalLayout {
+                        spacing: 4px * Theme.zoom;
+                        Text { text: "Theo lịch:"; font-size: Theme.meta; color: Theme.colors.muted; vertical-alignment: center; accessible-role: none; }
+                        TextButton { text: "Dương"; spoken: "Theo dương lịch"; framed: true; tab: true; active: !root.data.lunar; clicked => { root.set-calendar(false); } }
+                        TextButton { text: "Âm"; spoken: "Theo âm lịch"; framed: true; tab: true; active: root.data.lunar; clicked => { root.set-calendar(true); } }
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+                    if root.show-note: GridLayout {
+                        spacing: 4px * Theme.zoom;
+                        for w[i] in root.data.warns: Focusable {
+                            row: Math.floor(i / 3);
+                            col: Math.mod(i, 3);
+                            height: 24px * Theme.scale * Theme.zoom;
+                            label: "Báo trước " + w.label;
+                            checkable: true;
+                            checked: w.checked;
+                            activated => { root.toggle-warning(w.value); }
+                            Rectangle {
+                                border-radius: self.height / 2;
+                                border-width: 1px * Theme.zoom;
+                                border-color: w.checked ? Theme.colors.accent : Theme.colors.edge;
+                                background: w.checked ? Theme.colors.accent : parent.has-hover ? Theme.colors.line : transparent;
+                                Text {
+                                    text: w.label;
+                                    font-size: Theme.meta;
+                                    color: w.checked ? Theme.colors.on-accent : Theme.colors.muted;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    accessible-role: none;
+                                }
+                            }
+                        }
                     }
                     note-field := Field {
                         visible: root.show-note;
@@ -323,6 +412,65 @@ export component ReminderWindow inherits Window {
                             clicked => { root.all-upcoming = !root.all-upcoming; }
                         }
                         Rectangle { horizontal-stretch: 1; }
+                    }
+                    }
+                    if root.data.tab != "personal": VerticalLayout {
+                        if root.data.holidays.length == 0: Text {
+                            text: "Chưa có ngày nào.";
+                            color: Theme.colors.muted;
+                            font-size: Theme.body;
+                        }
+                        for h[i] in root.data.holidays: VerticalLayout {
+                            if root.all-holidays || i < root.holiday-limit: VerticalLayout {
+                                Rule {}
+                                Focusable {
+                                    height: 52px * Theme.scale * Theme.zoom;
+                                    label: h.short + ", " + (h.day-off ? "nghỉ lễ, " : "") + h.sub + ", " + h.when;
+                                    checkable: true;
+                                    checked: h.selected;
+                                    accessible-description: h.tip;
+                                    activated => { root.pick-date(h.iso); }
+                                    Rectangle {
+                                        border-radius: Theme.radius-md;
+                                        border-width: 1px * Theme.zoom;
+                                        border-color: h.selected ? Theme.colors.accent : transparent;
+                                        background: parent.has-hover && !h.selected ? Theme.colors.surface : transparent;
+                                        HorizontalLayout {
+                                            padding: 6px * Theme.zoom;
+                                            spacing: 8px * Theme.zoom;
+                                            Text {
+                                                width: 44px * Theme.scale * Theme.zoom;
+                                                text: h.short-date;
+                                                font-family: Theme.serif;
+                                                font-weight: 700;
+                                                color: h.day-off ? Theme.colors.red : Theme.colors.accent;
+                                                accessible-role: none;
+                                            }
+                                            VerticalLayout {
+                                                horizontal-stretch: 1;
+                                                HorizontalLayout {
+                                                    spacing: 6px * Theme.zoom;
+                                                    Text { text: h.short; font-size: Theme.body; color: Theme.colors.ink; overflow: elide; horizontal-stretch: 1; accessible-role: none; }
+                                                    if h.day-off: Text { text: "Nghỉ lễ"; font-size: Theme.meta; font-weight: 700; color: Theme.colors.red; accessible-role: none; }
+                                                }
+                                                HorizontalLayout {
+                                                    Text { text: h.sub; font-size: Theme.meta; color: Theme.colors.muted; horizontal-stretch: 1; accessible-role: none; }
+                                                    Text { text: h.when; font-size: Theme.meta; color: Theme.colors.muted; accessible-role: none; }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if root.data.holidays.length > root.holiday-limit: HorizontalLayout {
+                            TextButton {
+                                text: root.all-holidays ? "Thu gọn" : "Xem thêm " + (root.data.holidays.length - root.holiday-limit) + " ngày";
+                                framed: true;
+                                clicked => { root.all-holidays = !root.all-holidays; }
+                            }
+                            Rectangle { horizontal-stretch: 1; }
+                        }
                     }
                 }
             }

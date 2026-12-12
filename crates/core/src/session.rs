@@ -12,10 +12,12 @@ use crate::detail_view::{
 use crate::good_days::{GoodDays, MonthKey};
 use crate::layout::{window_flags, WindowFlags, GUTTER};
 use crate::loader::{Loader, Status};
+use crate::observances::{upcoming as upcoming_observances, Group, Upcoming};
 use crate::pointer::{pointer, Pointer};
 use crate::reminder_form::{
-    after_date_change, draft_for, due_label, repeat_label, repeat_parts, to_input, validate,
-    warning_summary, Cycle, Draft, CYCLES,
+    after_date_change, draft_for, due_label, has_calendar_choice, repeat_label, repeat_of,
+    repeat_parts, to_input, toggle_warning, validate, warning_choices, warning_summary,
+    warnings_for, CalendarKind, Cycle, Draft, CYCLES,
 };
 use crate::reminders::{agenda, Occurrence, ReminderStore};
 use crate::sheet::{sheet_of, SheetView};
@@ -23,7 +25,7 @@ use crate::snap::{keep_on_screen, snap, Rect};
 use crate::state::AppState;
 use crate::summary::summarize;
 use crate::tray_menu::{tray_menu, TrayMenu, TrayState};
-use crate::ui_state::{Section, UiState, UiStore};
+use crate::ui_state::{ReminderTab, Section, UiState, UiStore};
 use crate::xemngay::{age::AgeMonth, DayDetail};
 use chrono::{Datelike, NaiveDate, NaiveDateTime};
 use serde_json::{json, Map, Value};
@@ -87,6 +89,8 @@ pub struct Session {
     form_error: String,
     /// Tăng mỗi khi Rust thay chữ trong biểu mẫu (bắt đầu sửa, hủy, lưu xong): app đẩy lại chữ vào ô nhập.
     form_epoch: u64,
+    /// Ngày lễ sắp tới, tính một lần cho mỗi ngày.
+    observance_cache: Option<(NaiveDate, Vec<Upcoming>)>,
 }
 
 impl Session {
@@ -107,6 +111,7 @@ impl Session {
             form: Draft::default(),
             form_error: String::new(),
             form_epoch: 0,
+            observance_cache: None,
             state,
         }
     }
@@ -750,6 +755,90 @@ impl Session {
         }
     }
 
+    /// Đổi kiểu lặp ở biểu mẫu; mức báo trước không hợp với kiểu mới bị bỏ.
+    pub fn set_form_repeat(&mut self, cycle: Cycle, calendar: CalendarKind) -> Changes {
+        self.form.repeat = repeat_of(cycle, calendar);
+        self.form.warnings = warnings_for(self.form.repeat, &self.form.warnings);
+        Changes {
+            reminders: true,
+            ..Changes::default()
+        }
+    }
+
+    /// Bật hoặc tắt một mức báo trước ở biểu mẫu.
+    pub fn toggle_form_warning(&mut self, value: u32) -> Changes {
+        let next = toggle_warning(&self.form.warnings, value);
+        self.form.warnings = warnings_for(self.form.repeat, &next);
+        Changes {
+            reminders: true,
+            ..Changes::default()
+        }
+    }
+
+    /// Các tab hiện được: Cá nhân luôn có, hai nhóm ngày lễ theo công tắc "danh sách" ở Cài đặt.
+    pub fn reminder_tabs(&self) -> Vec<(ReminderTab, &'static str)> {
+        let shown = &self.config().general.observances;
+        let mut tabs = vec![(ReminderTab::Personal, "Cá nhân")];
+        if shown.traditional.list {
+            tabs.push((ReminderTab::Traditional, "Truyền thống"));
+        }
+        if shown.modern.list {
+            tabs.push((ReminderTab::Modern, "Kỷ niệm"));
+        }
+        tabs
+    }
+
+    /// Tab đang mở; tab đã nhớ mà vừa bị tắt trong Cài đặt thì về Cá nhân.
+    pub fn active_tab(&self) -> ReminderTab {
+        let wanted = self.ui.state().reminder_tab;
+        if self.reminder_tabs().iter().any(|(tab, _)| *tab == wanted) {
+            wanted
+        } else {
+            ReminderTab::Personal
+        }
+    }
+
+    pub fn set_reminder_tab(&mut self, tab: ReminderTab) -> Result<Changes, String> {
+        let changed = self.ui.set_tab(tab)?;
+        Ok(Changes {
+            reminders: changed,
+            ..Changes::default()
+        })
+    }
+
+    /// Ngày lễ sắp tới của nhóm, theo thứ tự thời gian. Tính lại khi sang ngày mới.
+    pub fn observance_rows(&mut self, group: Group) -> Vec<ObservanceRow> {
+        let today = self.today();
+        if self.observance_cache.as_ref().map(|(day, _)| *day) != Some(today) {
+            self.observance_cache = Some((today, upcoming_observances(today)));
+        }
+        let selected = self.selected();
+        self.observance_cache
+            .iter()
+            .flat_map(|(_, list)| list.iter())
+            .filter(|u| u.observance.group == group)
+            .map(|u| ObservanceRow {
+                iso: u.date.format("%Y-%m-%d").to_string(),
+                short_date: u.date.format("%d/%m").to_string(),
+                short: u.observance.short.to_string(),
+                tip: format!("{}. {}", u.observance.name, u.observance.description),
+                day_off: u.observance.day_off,
+                sub: format!(
+                    "{} · âm {}/{}",
+                    crate::sheet::weekday_name(u.date),
+                    u.lunar.day,
+                    u.lunar.month
+                ),
+                when: if u.date == today {
+                    "Hôm nay".to_string()
+                } else {
+                    due_label(today, u.date)
+                },
+                selected: u.date == selected,
+            })
+            .collect()
+    }
+
     /// Widget Nhắc nhở: danh sách Hôm nay và Sắp tới, cùng trạng thái biểu mẫu.
     pub fn reminders_view(&self) -> RemindersView {
         let today = self.today();
@@ -817,6 +906,28 @@ impl Session {
             editing: self.form.editing.is_some(),
             form_error: self.form_error.clone(),
             store_error: self.reminders.health().err(),
+            tabs: self
+                .reminder_tabs()
+                .into_iter()
+                .map(|(tab, label)| (tab, label.to_string()))
+                .collect(),
+            active_tab: self.active_tab(),
+            cycle: CYCLES
+                .iter()
+                .position(|(c, _, _)| *c == repeat_parts(self.form.repeat).0)
+                .unwrap_or(0),
+            lunar: repeat_parts(self.form.repeat).1 == CalendarKind::Lunar,
+            calendar_choice: has_calendar_choice(repeat_parts(self.form.repeat).0),
+            warning_choices: warning_choices(&self.form.warnings, self.form.repeat)
+                .into_iter()
+                .map(|(value, label)| {
+                    (
+                        value,
+                        label.to_string(),
+                        self.form.warnings.contains(&value),
+                    )
+                })
+                .collect(),
             epoch: self.form_epoch,
             title: self.form.title.clone(),
             time: self.form.time.clone(),
@@ -867,6 +978,31 @@ pub struct RemindersView {
     pub title: String,
     pub time: String,
     pub note: String,
+    pub tabs: Vec<(ReminderTab, String)>,
+    pub active_tab: ReminderTab,
+    /// Chỉ số trong `CYCLES`: Không lặp, Ngày, Tuần, Tháng, Năm.
+    pub cycle: usize,
+    pub lunar: bool,
+    /// Tháng và năm mới chọn được dương hay âm.
+    pub calendar_choice: bool,
+    /// (phút, nhãn, đang chọn)
+    pub warning_choices: Vec<(u32, String, bool)>,
+}
+
+/// Một ngày lễ ở tab Truyền thống hoặc Kỷ niệm.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ObservanceRow {
+    pub iso: String,
+    /// "20/11"
+    pub short_date: String,
+    pub short: String,
+    /// Tên đầy đủ và mô tả.
+    pub tip: String,
+    pub day_off: bool,
+    /// "Thứ Sáu · âm 12/10"
+    pub sub: String,
+    pub when: String,
+    pub selected: bool,
 }
 
 /// Mục Phong thủy (Chi tiết ngày).
@@ -1560,5 +1696,157 @@ mod tests {
         let changes = session.new_reminder().unwrap();
         assert!(changes.widgets && changes.reminders);
         assert!(session.is_visible("reminder"));
+    }
+
+    fn add_with(session: &mut Session, repeat: crate::reminders::Repeat, title: &str) {
+        let (cycle, calendar) = repeat_parts(repeat);
+        session.set_form_repeat(cycle, calendar);
+        session.submit_form(title, "08:00", "");
+    }
+
+    #[test]
+    fn each_repeat_kind_finds_its_next_occurrence() {
+        use crate::lunar::solar_to_lunar;
+        use crate::reminders::Repeat::*;
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        let today = session.today();
+        for repeat in [
+            Daily,
+            Weekly,
+            SolarMonthly,
+            SolarYearly,
+            LunarMonthly,
+            LunarYearly,
+        ] {
+            add_with(&mut session, repeat, &format!("{repeat:?}"));
+        }
+        add_with(&mut session, None, "Một lần");
+        let view = session.reminders_view();
+        // Cả bảy đều rơi vào hôm nay (ngày gốc là hôm nay).
+        assert_eq!(view.today.len(), 7);
+        let next = |name: &str| -> NaiveDate {
+            view.upcoming
+                .iter()
+                .find(|r| r.title == name)
+                .unwrap()
+                .occurs
+                .parse()
+                .unwrap()
+        };
+        assert!(view.upcoming.iter().all(|r| r.title != "Một lần"));
+        assert_eq!(
+            next("Daily"),
+            NaiveDate::from_ymd_opt(2026, 12, 13).unwrap()
+        );
+        assert_eq!(
+            next("Weekly"),
+            NaiveDate::from_ymd_opt(2026, 12, 19).unwrap()
+        );
+        assert_eq!(
+            next("SolarMonthly"),
+            NaiveDate::from_ymd_opt(2027, 1, 12).unwrap()
+        );
+        assert_eq!(
+            next("SolarYearly"),
+            NaiveDate::from_ymd_opt(2027, 12, 12).unwrap()
+        );
+        let origin = solar_to_lunar(today);
+        let monthly = solar_to_lunar(next("LunarMonthly"));
+        assert_eq!(
+            (monthly.day, monthly.month),
+            (origin.day, origin.month % 12 + 1)
+        );
+        let yearly = solar_to_lunar(next("LunarYearly"));
+        assert_eq!(
+            (yearly.day, yearly.month, yearly.year),
+            (origin.day, origin.month, origin.year + 1)
+        );
+    }
+
+    #[test]
+    fn the_repeat_and_warnings_chosen_in_the_form_are_saved_and_shown() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        assert!(!session.reminders_view().calendar_choice);
+        session.set_form_repeat(Cycle::Yearly, CalendarKind::Lunar);
+        let view = session.reminders_view();
+        assert!(view.calendar_choice && view.lunar && view.cycle == 4);
+        session.toggle_form_warning(1440);
+        session.toggle_form_warning(30);
+        assert!(
+            session
+                .reminders_view()
+                .warning_choices
+                .iter()
+                .filter(|c| c.2)
+                .count()
+                == 3
+        );
+        session.submit_form("Giỗ", "08:00", "");
+        let file = stored(&dir);
+        assert_eq!(file[0]["repeat"], "lunarYearly");
+        assert_eq!(file[0]["warnings"], serde_json::json!([0, 30, 1440]));
+        let row = session.reminders_view().today.remove(0);
+        assert_eq!(row.warnings, "đúng giờ, 30 phút, 1 ngày");
+        assert!(row.lunar && row.repeat == "năm");
+        // Biểu mẫu về mặc định sau khi lưu.
+        assert_eq!(session.reminders_view().cycle, 0);
+    }
+
+    #[test]
+    fn a_daily_reminder_cannot_keep_warnings_measured_in_days() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        session.toggle_form_warning(1440);
+        session.set_form_repeat(Cycle::Daily, CalendarKind::Solar);
+        let view = session.reminders_view();
+        assert!(view.warning_choices.iter().all(|c| c.0 < 1440));
+        assert!(view
+            .warning_choices
+            .iter()
+            .filter(|c| c.2)
+            .all(|c| c.0 < 1440));
+    }
+
+    #[test]
+    fn the_tabs_follow_the_settings_and_the_choice_is_remembered() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        assert_eq!(session.reminder_tabs().len(), 3);
+        assert!(
+            session
+                .set_reminder_tab(ReminderTab::Modern)
+                .unwrap()
+                .reminders
+        );
+        assert_eq!(session.active_tab(), ReminderTab::Modern);
+        assert_eq!(open(&dir).active_tab(), ReminderTab::Modern);
+        // Tắt danh sách Kỷ niệm trong Cài đặt: tab đã nhớ rơi về Cá nhân, tab đó biến mất.
+        session
+            .config
+            .update(json!({ "general": { "observances": { "modern": { "list": false } } } }))
+            .unwrap();
+        assert_eq!(session.reminder_tabs().len(), 2);
+        assert_eq!(session.active_tab(), ReminderTab::Personal);
+    }
+
+    #[test]
+    fn the_holiday_tabs_list_upcoming_days_and_picking_one_selects_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        let rows = session.observance_rows(Group::Traditional);
+        assert!(!rows.is_empty());
+        // Theo thứ tự thời gian, mỗi ngày lễ một lần.
+        assert!(rows.windows(2).all(|w| w[0].iso <= w[1].iso));
+        let names: std::collections::HashSet<_> = rows.iter().map(|r| &r.short).collect();
+        assert_eq!(names.len(), rows.len());
+        let modern = session.observance_rows(Group::Modern);
+        assert!(modern
+            .iter()
+            .all(|m| rows.iter().all(|r| r.short != m.short)));
+        let pick = rows[0].iso.parse().unwrap();
+        assert!(session.select(pick).selection);
+        assert!(session.observance_rows(Group::Traditional)[0].selected);
     }
 }
