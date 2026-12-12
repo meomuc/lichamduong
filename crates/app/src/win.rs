@@ -27,11 +27,11 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_MENU}
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, FindWindowW, GetClassNameW, GetCursorPos, GetForegroundWindow,
     GetWindowLongPtrW, GetWindowLongW, GetWindowRect, GetWindowThreadProcessId, IsIconic,
-    IsWindowVisible, RegisterClassW, SendMessageW, SetLayeredWindowAttributes, SetWindowLongPtrW,
-    SetWindowLongW, SetWindowPos, SystemParametersInfoW, GWLP_HWNDPARENT, GWL_EXSTYLE, HWND_BOTTOM,
-    HWND_MESSAGE, HWND_NOTOPMOST, HWND_TOPMOST, LWA_ALPHA, MB_ICONEXCLAMATION,
-    SPI_GETCLIENTAREAANIMATION, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, WM_COPYDATA, WNDCLASSW,
-    WS_EX_LAYERED, WS_EX_TRANSPARENT,
+    IsWindowVisible, RegisterClassW, SendMessageTimeoutW, SetLayeredWindowAttributes,
+    SetWindowLongPtrW, SetWindowLongW, SetWindowPos, SystemParametersInfoW, GWLP_HWNDPARENT,
+    GWL_EXSTYLE, HWND_BOTTOM, HWND_MESSAGE, HWND_NOTOPMOST, HWND_TOPMOST, LWA_ALPHA,
+    MB_ICONEXCLAMATION, SMTO_ABORTIFHUNG, SPI_GETCLIENTAREAANIMATION, SWP_NOACTIVATE, SWP_NOMOVE,
+    SWP_NOSIZE, WM_COPYDATA, WNDCLASSW, WS_EX_LAYERED, WS_EX_TRANSPARENT,
 };
 
 /// Cửa sổ Cài đặt có chỗ trên thanh tác vụ; mọi cửa sổ widget và cửa sổ báo thì không.
@@ -282,6 +282,30 @@ fn action_id(bytes: &[u8]) -> Option<String> {
     valid.then(|| String::from_utf8_lossy(bytes).into_owned())
 }
 
+/// Chờ bản đang chạy trả lời tối đa chừng này; quá thì bỏ, không kẹt bản thứ hai.
+const SEND_TIMEOUT_MS: u32 = 2000;
+
+/// Gửi `WM_COPYDATA` có thời hạn (và bỏ ngay nếu bên nhận đã treo). `true` khi bên nhận đã xử lý.
+///
+/// # Safety
+/// `target` phải là cửa sổ (có thể đã đóng), `data` trỏ tới `COPYDATASTRUCT` hợp lệ suốt lời gọi.
+unsafe fn send_copydata(target: HWND, data: &COPYDATASTRUCT, timeout_ms: u32) -> bool {
+    let mut result = 0usize;
+    // SAFETY: theo hợp đồng của hàm; `result` là biến cục bộ nhận kết quả.
+    let sent = unsafe {
+        SendMessageTimeoutW(
+            target,
+            WM_COPYDATA,
+            0,
+            data as *const COPYDATASTRUCT as LPARAM,
+            SMTO_ABORTIFHUNG,
+            timeout_ms,
+            &mut result,
+        )
+    };
+    sent != 0
+}
+
 /// Giữ mutex cho tới khi thoát.
 pub struct Instance(HANDLE);
 
@@ -329,12 +353,7 @@ pub fn claim_single_instance(data_dir: &std::path::Path, action: Option<&str>) -
                 cbData: text.len() as u32,
                 lpData: text.as_ptr() as *mut std::ffi::c_void,
             };
-            SendMessageW(
-                target,
-                WM_COPYDATA,
-                0,
-                &data as *const COPYDATASTRUCT as LPARAM,
-            );
+            let _ = send_copydata(target, &data, SEND_TIMEOUT_MS);
         }
     }
     Claim::Second
@@ -721,6 +740,33 @@ mod tests {
         assert!(!autostart_enabled(PROBE));
         // Thử bằng tên riêng, giá trị thật của app không bị đụng tới.
         assert_eq!(autostart_enabled(AUTOSTART_VALUE), installed_before);
+    }
+
+    #[test]
+    fn sending_to_a_window_that_never_answers_gives_up_instead_of_blocking() {
+        let dir = std::env::temp_dir().join("lunar-send-timeout-test");
+        let thread_dir = dir.clone();
+        // Cửa sổ nhận nằm ở luồng khác và luồng đó ngủ, không bơm tin nhắn: giống bản đang treo.
+        let hung = std::thread::spawn(move || {
+            listen(&thread_dir, || {}, |_| {});
+            std::thread::sleep(std::time::Duration::from_millis(2500));
+        });
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        let class = wide(&instance_name(CLASS_PREFIX, &dir));
+        // SAFETY: tên lớp kết thúc bằng 0 và sống suốt lời gọi.
+        let target = unsafe { FindWindowW(class.as_ptr(), std::ptr::null()) };
+        assert!(!target.is_null(), "không thấy cửa sổ nhận");
+        let data = COPYDATASTRUCT {
+            dwData: COPY_SHOW,
+            cbData: 0,
+            lpData: std::ptr::null_mut(),
+        };
+        let started = std::time::Instant::now();
+        // SAFETY: `target` vừa tìm thấy; `data` sống suốt lời gọi.
+        let answered = unsafe { send_copydata(target, &data, 300) };
+        assert!(!answered);
+        assert!(started.elapsed() < std::time::Duration::from_millis(1500));
+        hung.join().unwrap();
     }
 
     #[test]
