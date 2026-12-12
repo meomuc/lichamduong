@@ -1,0 +1,121 @@
+import { Theme } from "theme.slint";
+
+// Kim: đa giác tính góc ngay trong Slint (Slint không xoay được phần tử). Khung chỉ rộng bằng cây kim
+// nên mỗi nhịp chỉ phải vẽ lại một dải nhỏ.
+component Hand inherits Path {
+    in property <float> turn;
+    in property <float> tip;
+    in property <float> tail;
+    in property <float> half;
+    in property <length> unit;
+    property <float> sin: Math.sin(root.turn * 1deg);
+    property <float> cos: Math.cos(root.turn * 1deg);
+    property <float> x1: 160 + root.tip * root.sin;
+    property <float> y1: 160 - root.tip * root.cos;
+    property <float> x2: 160 - root.tail * root.sin;
+    property <float> y2: 160 + root.tail * root.cos;
+    property <float> left: min(root.x1, root.x2) - 4;
+    property <float> top: min(root.y1, root.y2) - 4;
+    property <float> wide: abs(root.x1 - root.x2) + 8;
+    property <float> high: abs(root.y1 - root.y2) + 8;
+    x: root.left * root.unit;
+    y: root.top * root.unit;
+    width: root.wide * root.unit;
+    height: root.high * root.unit;
+    viewbox-x: root.left;
+    viewbox-y: root.top;
+    viewbox-width: root.wide;
+    viewbox-height: root.high;
+    MoveTo { x: root.x1; y: root.y1; }
+    LineTo { x: 160 + root.half * root.cos; y: 160 + root.half * root.sin; }
+    LineTo { x: root.x2 + root.half * root.cos; y: root.y2 + root.half * root.sin; }
+    LineTo { x: root.x2 - root.half * root.cos; y: root.y2 - root.half * root.sin; }
+    LineTo { x: 160 - root.half * root.cos; y: 160 - root.half * root.sin; }
+    Close {}
+}
+
+export component ClockWindow inherits Window {
+    title: "Đồng hồ";
+    no-frame: true;
+    background: transparent;
+    always-on-top: false;
+    // Ảnh mặt do Rust dựng đúng cỡ điểm ảnh thật; chữ số giờ và kim do Slint vẽ.
+    in property <image> picture;
+    in property <string> time;
+    in property <float> hour;
+    in property <float> minute;
+    in property <float> second;
+    in property <bool> second-hand: true;
+    in property <bool> pinned;
+    in property <bool> locked;
+    callback drag;
+    callback pin;
+    callback hide-widget;
+    callback toggle-second-hand;
+    callback chosen(string);
+
+    // Lề 8px trong suốt quanh mặt tròn 300px.
+    width: 316px * Theme.zoom;
+    height: 316px * Theme.zoom;
+    property <length> unit: 300px * Theme.zoom / 320;
+
+    Rectangle {
+        x: 8px * Theme.zoom;
+        y: 8px * Theme.zoom;
+        width: 300px * Theme.zoom;
+        height: 300px * Theme.zoom;
+        accessible-role: text;
+        accessible-label: "Đồng hồ";
+
+        Image {
+            width: parent.width;
+            height: parent.height;
+            source: root.picture;
+        }
+        Text {
+            y: parent.height * 0.63;
+            width: parent.width;
+            text: root.time;
+            color: Theme.colors.ink;
+            font-family: Theme.sans;
+            font-size: 26px * Theme.zoom;
+            horizontal-alignment: center;
+        }
+        Hand { turn: root.hour; tip: 70; tail: 12; half: 3.5; unit: root.unit; fill: Theme.colors.ink; }
+        Hand { turn: root.minute; tip: 101; tail: 16; half: 2.4; unit: root.unit; fill: Theme.colors.ink; }
+        if root.second-hand: Hand { turn: root.second; tip: 106; tail: 30; half: 0.6; unit: root.unit; fill: Theme.colors.accent; }
+        Rectangle {
+            width: 10 * root.unit;
+            height: self.width;
+            border-radius: self.width / 2;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            background: Theme.colors.accent;
+        }
+        Rectangle {
+            width: 3.6 * root.unit;
+            height: self.width;
+            border-radius: self.width / 2;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            background: Theme.colors.paper;
+        }
+        // Kéo ở đâu trên mặt cũng di chuyển được cả cửa sổ (trừ khi đã khóa vị trí).
+        TouchArea {
+            mouse-cursor: root.locked ? MouseCursor.default : MouseCursor.move;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    root.drag();
+                }
+            }
+        }
+    }
+    ContextMenuArea {
+        Menu {
+            MenuItem { title: root.second-hand ? "Tắt kim giây" : "Bật kim giây"; activated => { root.toggle-second-hand(); } }
+            MenuItem { title: root.pinned ? "Bỏ ghim" : "Ghim trên cùng"; activated => { root.pin(); } }
+            MenuItem { title: root.locked ? "Mở khóa vị trí" : "Khóa vị trí"; activated => { root.chosen("ctx:clock:lock"); } }
+            MenuItem { title: "Ẩn widget"; activated => { root.hide-widget(); } }
+        }
+    }
+}

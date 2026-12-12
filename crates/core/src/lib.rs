@@ -2,6 +2,7 @@
 
 pub mod alarm_queue;
 pub mod calendar;
+pub mod clock;
 pub mod config;
 pub mod data;
 pub mod detail_view;

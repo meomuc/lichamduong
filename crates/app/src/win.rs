@@ -22,10 +22,11 @@ use windows_sys::Win32::System::Threading::CreateMutexW;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_MENU};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, FindWindowW, GetClassNameW, GetCursorPos, GetForegroundWindow,
-    GetWindowLongW, RegisterClassW, SendMessageW, SetLayeredWindowAttributes, SetWindowLongPtrW,
+    GetWindowLongPtrW, GetWindowLongW, GetWindowRect, GetWindowThreadProcessId, IsIconic,
+    IsWindowVisible, RegisterClassW, SendMessageW, SetLayeredWindowAttributes, SetWindowLongPtrW,
     SetWindowLongW, SetWindowPos, GWLP_HWNDPARENT, GWL_EXSTYLE, HWND_BOTTOM, HWND_MESSAGE,
     HWND_NOTOPMOST, HWND_TOPMOST, LWA_ALPHA, MB_ICONEXCLAMATION, SWP_NOACTIVATE, SWP_NOMOVE,
-    SWP_NOSIZE, WM_COPYDATA, WNDCLASSW, WS_EX_LAYERED,
+    SWP_NOSIZE, WM_COPYDATA, WNDCLASSW, WS_EX_LAYERED, WS_EX_TRANSPARENT,
 };
 
 /// Cửa sổ Cài đặt có chỗ trên thanh tác vụ; mọi cửa sổ widget và cửa sổ báo thì không.
@@ -564,6 +565,48 @@ pub fn alert_sound() {
 fn foreground_window() -> HWND {
     // SAFETY: không nhận tham số, trả về handle hoặc null.
     unsafe { GetForegroundWindow() }
+}
+
+/// Vùng của cửa sổ đang làm việc, nếu nó che được thứ nằm dưới. Bỏ qua desktop, cửa sổ của chính app
+/// và các lớp phủ trong suốt (layered hoặc bấm xuyên).
+pub fn foreground_cover() -> Option<Rect> {
+    let window = foreground_window();
+    let mut owner = 0;
+    let mut rect = RECT {
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+    };
+    // SAFETY: các lời gọi chỉ đọc; `owner` và `rect` sống suốt lời gọi, handle null hoặc đã đóng làm lời gọi trả 0.
+    let found = unsafe {
+        GetWindowThreadProcessId(window, &mut owner);
+        IsWindowVisible(window) != 0
+            && IsIconic(window) == 0
+            && GetWindowLongPtrW(window, GWL_EXSTYLE) as u32 & (WS_EX_LAYERED | WS_EX_TRANSPARENT)
+                == 0
+            && GetWindowRect(window, &mut rect) != 0
+    };
+    if !found || owner == std::process::id() {
+        return None;
+    }
+    let class = class_of(window);
+    if class == "Progman" || class == "WorkerW" {
+        return None;
+    }
+    Some(Rect {
+        x: rect.left,
+        y: rect.top,
+        w: rect.right - rect.left,
+        h: rect.bottom - rect.top,
+    })
+}
+
+fn class_of(window: HWND) -> String {
+    let mut name = [0u16; 64];
+    // SAFETY: bộ đệm đủ dài theo tham số truyền kèm; handle không hợp lệ trả 0.
+    let length = unsafe { GetClassNameW(window, name.as_mut_ptr(), name.len() as i32) };
+    String::from_utf16_lossy(&name[..length.max(0) as usize])
 }
 
 /// Cửa sổ báo không được che Task Manager: đó là lối thoát khi có sự cố.

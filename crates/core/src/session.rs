@@ -5,6 +5,7 @@
 
 use crate::alarm_queue::{AlarmItem, Queue};
 use crate::calendar::{self, CalendarView, Context, Mode, View};
+use crate::clock::Face;
 use crate::config::{Config, ConfigStore, Layer, Look, Theme, SKINS, WIDGET_KEYS};
 use crate::data::{AgeKey, Done, Job};
 use crate::detail_view::{
@@ -64,6 +65,8 @@ pub struct Changes {
     pub reminders: bool,
     /// Hàng đợi Cửa sổ báo đổi: app mở, cập nhật hay đóng các cửa sổ báo.
     pub alarm: bool,
+    /// Kim giây bật tắt hoặc mặt đồng hồ đổi: Đồng hồ phải dựng lại.
+    pub clock: bool,
 }
 
 impl Changes {
@@ -77,6 +80,7 @@ impl Changes {
             || self.sheet
             || self.reminders
             || self.alarm
+            || self.clock
     }
 }
 
@@ -98,6 +102,15 @@ pub struct Session {
     observance_cache: Option<(NaiveDate, Vec<Upcoming>)>,
     /// Các lịch đang báo và đang hoãn của Cửa sổ báo.
     alarms: Queue,
+}
+
+/// Đồng hồ cần vẽ gì.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ClockView {
+    pub face: Face,
+    pub second_hand: bool,
+    /// Số ngày kể từ đầu tháng âm, để vẽ pha trăng.
+    pub moon_age: f64,
 }
 
 /// Kết quả một lần soát giờ hẹn.
@@ -130,6 +143,34 @@ impl Session {
             alarms: Queue::default(),
             state,
         }
+    }
+
+    /// Giờ hiện tại của phiên (giờ lõi nhận lần cuối).
+    pub fn now(&self) -> NaiveDateTime {
+        self.env.now
+    }
+
+    /// Đồng hồ vẽ gì lúc `now`. Mặt đã lưu mà bản này chưa vẽ được thì hiện Tối giản, không ghi đè.
+    pub fn clock(&self, now: NaiveDateTime) -> ClockView {
+        let clock = &self.config().clock;
+        ClockView {
+            face: Face::resolve(&clock.face),
+            second_hand: clock.second_hand,
+            moon_age: crate::fengshui::clock_info(now).moon.age,
+        }
+    }
+
+    /// Bật hoặc tắt kim giây.
+    pub fn set_second_hand(&mut self, on: bool) -> Result<Changes, String> {
+        if self.config().clock.second_hand == on {
+            return Ok(Changes::default());
+        }
+        self.config
+            .update(json!({ "clock": { "secondHand": on } }))?;
+        Ok(Changes {
+            clock: true,
+            ..Changes::default()
+        })
     }
 
     pub fn today(&self) -> NaiveDate {
@@ -2061,5 +2102,49 @@ mod tests {
         assert_eq!(session.alarm_items().len(), 2);
         assert!(session.dismiss_alarm(None).alarm);
         assert!(session.alarm_items().is_empty());
+    }
+
+    #[test]
+    fn the_second_hand_can_be_switched_and_is_saved() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        assert!(session.clock(session.now()).second_hand);
+        let changes = session.set_second_hand(false).unwrap();
+        assert_eq!(
+            changes,
+            Changes {
+                clock: true,
+                ..Changes::default()
+            }
+        );
+        assert!(!session.clock(session.now()).second_hand);
+        assert!(!open(&dir).clock(at(2026, 12, 12, 9)).second_hand);
+        assert!(!session.set_second_hand(false).unwrap().any());
+    }
+
+    #[test]
+    fn a_face_the_app_cannot_draw_shows_minimal_and_keeps_the_saved_choice() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("settings.json"),
+            r#"{"clock":{"face":"luopan"}}"#,
+        )
+        .unwrap();
+        let mut session = open(&dir);
+        assert_eq!(
+            session.clock(session.now()).face,
+            crate::clock::Face::Minimal
+        );
+        session.set_second_hand(false).unwrap();
+        assert_eq!(session.config().clock.face, "luopan");
+    }
+
+    #[test]
+    fn the_clock_carries_the_moon_age_of_the_given_time() {
+        let dir = tempfile::tempdir().unwrap();
+        let session = open(&dir);
+        let first = session.clock(at(2026, 12, 12, 9)).moon_age;
+        let later = session.clock(at(2026, 12, 15, 9)).moon_age;
+        assert!((later - first - 3.0).abs() < 0.5, "{first} {later}");
     }
 }

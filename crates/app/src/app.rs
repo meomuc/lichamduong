@@ -64,6 +64,7 @@ macro_rules! wire_frame {
 
 mod alarm;
 mod calendar;
+mod clock;
 mod extras;
 mod jobs;
 mod reminders;
@@ -90,6 +91,7 @@ pub struct App {
     sheet: RefCell<Option<Shell<TearoffWindow>>>,
     calendar: RefCell<Option<Shell<CalendarWindow>>>,
     reminder: RefCell<Option<Shell<ReminderWindow>>>,
+    clock: RefCell<Option<clock::Clock>>,
     alarm: RefCell<Option<alarm::Alarm>>,
     /// Lần đổi chữ biểu mẫu mà ô nhập đã nhận.
     reminder_epoch: Cell<u64>,
@@ -179,6 +181,7 @@ impl App {
             sheet: RefCell::new(None),
             calendar: RefCell::new(None),
             reminder: RefCell::new(None),
+            clock: RefCell::new(None),
             alarm: RefCell::new(None),
             reminder_epoch: Cell::new(0),
             fetcher: jobs::Fetcher::default(),
@@ -202,6 +205,7 @@ impl App {
     pub fn reconcile(self: &Rc<Self>) {
         self.reconcile_calendar();
         self.reconcile_reminder();
+        self.reconcile_clock();
         let wanted = self.session.borrow().is_visible("tearoff");
         let open = self.sheet.borrow().is_some();
         match (wanted, open) {
@@ -255,6 +259,16 @@ impl App {
         if key != "reminder" {
             if let Some(shell) = &*self.reminder.borrow() {
                 rects.extend(win::outer_rect(shell.window.window()));
+            }
+        }
+        if key != "clock" {
+            if let Some(clock) = &*self.clock.borrow() {
+                rects.extend(win::outer_rect(clock.shell.window.window()));
+            }
+        }
+        if key != "clock" {
+            if let Some(clock) = &*self.clock.borrow() {
+                rects.extend(win::outer_rect(clock.shell.window.window()));
             }
         }
         if key != "calendar" {
@@ -397,6 +411,10 @@ impl App {
             }
             self.push_calendar_state();
             self.push_reminder_state();
+            self.push_clock_state();
+        }
+        if changes.clock {
+            self.refresh_clock();
         }
         if changes.reminders || changes.selection {
             self.refresh_reminders();

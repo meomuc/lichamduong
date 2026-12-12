@@ -14,7 +14,8 @@ const LIMIT_MB = value("--limit", 30);
 const SECONDS = value("--seconds", 20);
 
 const exe = args.includes("--no-build") ? join(ROOT, "target", "release", "lunar-native.exe") : build("release");
-const app = await launch(exe);
+// Bật đủ bốn widget (Đồng hồ chạy kim giây 60 nhịp mỗi giây là phần tốn nhất).
+const app = await launch(exe, { version: 1, widgets: { tearoff: { visible: true }, calendar: { visible: true }, reminder: { visible: true }, clock: { visible: true } } });
 try {
   await sleep(3000);
   const script = `

@@ -1,6 +1,7 @@
 //! Widget Lịch Âm Dương, giao diện native.
 
 mod app;
+mod face;
 mod notify;
 mod theme;
 mod win;
