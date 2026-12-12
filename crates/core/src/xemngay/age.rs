@@ -5,7 +5,6 @@ use super::parser::{by_id, required};
 use chrono::NaiveDate;
 use scraper::Html;
 use serde::{Deserialize, Serialize};
-use std::future::Future;
 use std::path::Path;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -107,7 +106,7 @@ struct Cached {
 }
 
 /// Trả dữ liệu từ cache của đúng người, đúng tháng; không có thì gọi `fetch`.
-pub async fn load_age<F, Fut>(
+pub fn load_age<F>(
     cache_dir: &Path,
     year: i32,
     month: u32,
@@ -116,8 +115,7 @@ pub async fn load_age<F, Fut>(
     fetch: F,
 ) -> Result<AgeMonth, String>
 where
-    F: FnOnce() -> Fut,
-    Fut: Future<Output = Result<String, String>>,
+    F: FnOnce() -> Result<String, String>,
 {
     // Tên file không chứa ngày sinh.
     let file = cache_dir.join(format!("age-{year}-{month:02}.json"));
@@ -132,7 +130,7 @@ where
     }
     let cached = Cached {
         birth,
-        result: parse(&fetch().await?, year, month, birth)?,
+        result: parse(&fetch()?, year, month, birth)?,
     };
     // Lỗi ghi cache không được làm mất dữ liệu vừa tải.
     if let Err(error) = serde_json::to_vec(&cached)
@@ -234,10 +232,10 @@ mod tests {
         page: &str,
         calls: &Cell<u32>,
     ) -> Result<AgeMonth, String> {
-        tauri::async_runtime::block_on(load_age(dir, 2026, 12, birth, false, || async {
+        load_age(dir, 2026, 12, birth, false, || {
             calls.set(calls.get() + 1);
             Ok(page.to_string())
-        }))
+        })
     }
 
     #[test]

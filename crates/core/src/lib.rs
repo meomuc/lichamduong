@@ -7,3 +7,4 @@ pub mod observances;
 pub mod reminders;
 pub mod state;
 pub mod storage;
+pub mod xemngay;

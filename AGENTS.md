@@ -25,4 +25,4 @@ Cargo workspace ở gốc repo: `crates/core` (`lunar-core`: âm lịch, ngày l
 - Cài đặt mới: thêm trường vào `crates/core/src/config.rs` (kèm giới hạn trong `sanitize`) và `src/shared/types.ts`; mọi thay đổi đi qua `behavior::change`.
 - Lời gọi `unsafe` Win32 chỉ đặt trong `src-tauri/src/win32.rs`. Không dùng `set_always_on_bottom` (xem ADR 0002).
 - Review theo `CODING_STANDARDS.md`.
-- `xemngay.com` đổi cấu trúc thì sửa `src-tauri/src/xemngay/parser.rs` và cập nhật fixture trong `src-tauri/tests/fixtures/`.
+- `xemngay.com` đổi cấu trúc thì sửa `crates/core/src/xemngay/parser.rs` và cập nhật fixture trong `crates/core/tests/fixtures/`.

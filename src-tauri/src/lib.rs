@@ -2,7 +2,7 @@ mod alarm;
 mod behavior;
 mod commands;
 
-pub use lunar_core::{config, fengshui, lunar, observances, reminders, state, storage};
+pub use lunar_core::{config, fengshui, lunar, observances, reminders, state, storage, xemngay};
 mod input;
 mod menu;
 mod settings;
@@ -11,7 +11,6 @@ mod tray;
 mod win32;
 mod windows;
 mod worker;
-pub mod xemngay;
 
 use behavior::{Applied, Creating, Fitted, Lifted, Pending, Tracker};
 use commands::DetailService;
@@ -62,7 +61,7 @@ pub fn run() {
             )));
             app.manage(DetailService {
                 cache_dir: data_dir.join("cache"),
-                client: xemngay::http_client()?,
+                client: xemngay::http_client(),
             });
             app.manage(Mutex::new(load_config(app.handle(), &data_dir)));
             app.manage(Applied::default());

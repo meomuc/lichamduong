@@ -5,7 +5,6 @@ use crate::lunar::solar_to_lunar;
 use chrono::{Datelike, NaiveDate};
 use scraper::{ElementRef, Html};
 use serde::{Deserialize, Serialize};
-use std::future::Future;
 use std::path::Path;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -111,7 +110,7 @@ pub(super) fn ranked_days(root: ElementRef, year: i32, month: u32) -> Result<Vec
 }
 
 /// Trả dữ liệu từ cache; chỉ gọi `fetch` khi chưa có cache hoặc `force`.
-pub async fn load_month<F, Fut>(
+pub fn load_month<F>(
     cache_dir: &Path,
     year: i32,
     month: u32,
@@ -119,8 +118,7 @@ pub async fn load_month<F, Fut>(
     fetch: F,
 ) -> Result<MonthDays, String>
 where
-    F: FnOnce() -> Fut,
-    Fut: Future<Output = Result<String, String>>,
+    F: FnOnce() -> Result<String, String>,
 {
     let file = cache_dir.join(format!("month-{year}-{month:02}.json"));
     if !force {
@@ -132,7 +130,7 @@ where
             return Ok(cached);
         }
     }
-    let result = parse(&fetch().await?, year, month)?;
+    let result = parse(&fetch()?, year, month)?;
     // Lỗi ghi cache không được làm mất dữ liệu vừa tải.
     if let Err(error) = serde_json::to_vec(&result)
         .map_err(std::io::Error::from)
@@ -189,10 +187,10 @@ mod tests {
     }
 
     fn load(dir: &Path, force: bool, page: &str, calls: &Cell<u32>) -> Result<MonthDays, String> {
-        tauri::async_runtime::block_on(load_month(dir, 2026, 12, force, || async {
+        load_month(dir, 2026, 12, force, || {
             calls.set(calls.get() + 1);
             Ok(page.to_string())
-        }))
+        })
     }
 
     #[test]

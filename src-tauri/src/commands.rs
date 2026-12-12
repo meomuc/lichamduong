@@ -21,7 +21,7 @@ pub type Reminders = Mutex<ReminderStore>;
 
 pub struct DetailService {
     pub cache_dir: PathBuf,
-    pub client: reqwest::Client,
+    pub client: xemngay::Client,
 }
 
 /// Dữ liệu chỉ được thay thế sau khi ghi thành công nên vẫn dùng được khi khóa bị "poisoned".
@@ -73,11 +73,22 @@ fn selection(revision: u64, date: NaiveDate) -> Selection {
     }
 }
 
+/// Việc tải chặn luồng, nên chạy ở luồng riêng của bộ chạy nền.
+async fn blocking<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .map_err(|e| format!("Việc tải bị gián đoạn: {e}"))?
+}
+
 async fn fetch_detail(app: &AppHandle, date: NaiveDate, force: bool) -> Result<DayDetail, String> {
-    let service = app.state::<DetailService>();
-    let client = service.client.clone();
-    xemngay::load_day(&service.cache_dir, date, force, |d| {
-        xemngay::fetch_page(client, d)
+    let (cache_dir, client) = {
+        let service = app.state::<DetailService>();
+        (service.cache_dir.clone(), service.client.clone())
+    };
+    blocking(move || {
+        xemngay::load_day(&cache_dir, date, force, |d| xemngay::fetch_page(&client, d))
     })
     .await
 }
@@ -146,8 +157,11 @@ pub async fn get_age_days(
         age::forget(&cache_dir);
         return Ok(None);
     };
-    let result = age::load_age(&cache_dir, year, month, birth, force, || {
-        xemngay::fetch_age_page(client, first, birth)
+    let cache = cache_dir.clone();
+    let result = blocking(move || {
+        age::load_age(&cache, year, month, birth, force, || {
+            xemngay::fetch_age_page(&client, first, birth)
+        })
     })
     .await;
     // Ngày sinh bị đổi hoặc xóa trong lúc đang tải: không để lại bản lưu của người cũ.
@@ -170,8 +184,10 @@ pub async fn get_good_days(
         let service = app.state::<DetailService>();
         (service.cache_dir.clone(), service.client.clone())
     };
-    load_month(&cache_dir, year, month, force, || {
-        xemngay::fetch_month_page(client, first)
+    blocking(move || {
+        load_month(&cache_dir, year, month, force, || {
+            xemngay::fetch_month_page(&client, first)
+        })
     })
     .await
 }
