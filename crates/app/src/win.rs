@@ -1,8 +1,367 @@
-//! Việc cần tới cửa sổ Windows (mọi lời gọi hệ thống nằm ở đây).
+//! Mọi lời gọi Win32 `unsafe` của app nằm ở đây: ẩn thanh tác vụ, một bản chạy, tự khởi động.
 
-use slint::winit_030::{winit::platform::windows::WindowExtWindows, WinitWindowAccessor};
+use slint::winit_030::{winit::platform::windows::WindowAttributesExtWindows, WinitWindowAccessor};
+use std::cell::RefCell;
+use windows_sys::Win32::Foundation::{
+    CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, ERROR_SUCCESS, HANDLE, HWND, LPARAM, LRESULT,
+    WPARAM,
+};
+use windows_sys::Win32::System::DataExchange::COPYDATASTRUCT;
+use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows_sys::Win32::System::Registry::{
+    RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegQueryValueExW, RegSetValueExW, HKEY,
+    HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_BINARY, REG_OPTION_NON_VOLATILE, REG_SZ,
+};
+use windows_sys::Win32::System::Threading::CreateMutexW;
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    CreateWindowExW, DefWindowProcW, FindWindowW, RegisterClassW, SendMessageW, HWND_MESSAGE,
+    WM_COPYDATA, WNDCLASSW,
+};
 
-/// Ẩn cửa sổ khỏi thanh tác vụ.
-pub fn hide_from_taskbar(window: &slint::Window) {
-    window.with_winit_window(|w| w.set_skip_taskbar(true));
+/// Cửa sổ Cài đặt có chỗ trên thanh tác vụ; mọi cửa sổ widget và cửa sổ báo thì không.
+const TASKBAR_TITLES: [&str; 1] = ["Cài đặt"];
+
+/// Chọn winit và bộ vẽ phần mềm, đặt cờ "không hiện trên thanh tác vụ" ngay lúc tạo cửa sổ
+/// (đặt sau khi hiện thì Windows 11 vẫn giữ nút trên thanh tác vụ).
+pub fn select_backend() -> Result<(), slint::PlatformError> {
+    slint::BackendSelector::new()
+        .backend_name("winit".into())
+        .renderer_name("software".into())
+        .with_winit_window_attributes_hook(|attributes| {
+            let in_taskbar = TASKBAR_TITLES.contains(&attributes.title.as_str());
+            attributes.with_skip_taskbar(!in_taskbar)
+        })
+        .select()
+}
+
+/// Bấm xuyên: chuột đi qua cửa sổ xuống nền bên dưới.
+pub fn set_click_through(window: &slint::Window, on: bool) {
+    window.with_winit_window(|w| {
+        if let Err(e) = w.set_cursor_hittest(!on) {
+            eprintln!("không đổi được Bấm xuyên: {e}");
+        }
+    });
+}
+
+fn wide(text: &str) -> Vec<u16> {
+    text.encode_utf16().chain([0]).collect()
+}
+
+// ---- Một bản chạy ----
+
+const MUTEX_NAME: &str = "Local\\vn.lunarwidget.native.single";
+const MESSAGE_CLASS: &str = "VnLunarWidgetNativeMessages";
+/// Mã gửi kèm `WM_COPYDATA`: "hiện lại các widget".
+const COPY_SHOW: usize = 0x4c41;
+/// Mã gửi kèm `WM_COPYDATA`: làm một việc theo mã mục menu (dùng cho `--do` và kiểm thử).
+const COPY_ACTION: usize = 0x4c42;
+
+/// Giữ mutex cho tới khi thoát.
+pub struct Instance(HANDLE);
+
+impl Drop for Instance {
+    fn drop(&mut self) {
+        if !self.0.is_null() {
+            // SAFETY: tay cầm do `CreateMutexW` trả về, chỉ đóng một lần ở đây.
+            unsafe { CloseHandle(self.0) };
+        }
+    }
+}
+
+pub enum Claim {
+    /// Bản chạy đầu tiên.
+    First(Instance),
+    /// Đã có bản khác: đã nhắn nó hiện lại widget, bản này nên thoát.
+    Second,
+}
+
+/// `action` là mã mục menu mà bản thứ hai nhờ bản đang chạy làm; không có thì chỉ nhờ hiện lại widget.
+pub fn claim_single_instance(action: Option<&str>) -> Claim {
+    let name = wide(MUTEX_NAME);
+    // SAFETY: tên kết thúc bằng 0; thuộc tính bảo mật rỗng là hợp lệ.
+    let (handle, error) = unsafe {
+        let handle = CreateMutexW(std::ptr::null(), 0, name.as_ptr());
+        (handle, GetLastError())
+    };
+    // Không tạo được mutex thì cứ chạy như bản đầu, đừng chặn người dùng.
+    if handle.is_null() || error != ERROR_ALREADY_EXISTS {
+        return Claim::First(Instance(handle));
+    }
+    // SAFETY: handle vừa tạo; chuỗi kết thúc bằng 0; dữ liệu gửi nằm trong biến cục bộ suốt lúc gửi.
+    unsafe {
+        CloseHandle(handle);
+        let class = wide(MESSAGE_CLASS);
+        let target = FindWindowW(class.as_ptr(), std::ptr::null());
+        if !target.is_null() {
+            let text = action.unwrap_or_default().as_bytes();
+            let data = COPYDATASTRUCT {
+                dwData: if action.is_some() {
+                    COPY_ACTION
+                } else {
+                    COPY_SHOW
+                },
+                cbData: text.len() as u32,
+                lpData: text.as_ptr() as *mut std::ffi::c_void,
+            };
+            SendMessageW(
+                target,
+                WM_COPYDATA,
+                0,
+                &data as *const COPYDATASTRUCT as LPARAM,
+            );
+        }
+    }
+    Claim::Second
+}
+
+type ActionHandler = Box<dyn Fn(&str)>;
+
+thread_local! {
+    static ON_SHOW: RefCell<Option<Box<dyn Fn()>>> = const { RefCell::new(None) };
+    static ON_ACTION: RefCell<Option<ActionHandler>> = const { RefCell::new(None) };
+}
+
+unsafe extern "system" fn message_proc(
+    hwnd: HWND,
+    message: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
+    if message == WM_COPYDATA && lparam != 0 {
+        // SAFETY: với WM_COPYDATA, lparam trỏ tới COPYDATASTRUCT hợp lệ trong lúc xử lý.
+        let data = unsafe { &*(lparam as *const COPYDATASTRUCT) };
+        if data.dwData == COPY_ACTION && !data.lpData.is_null() {
+            // SAFETY: lpData trỏ tới cbData byte hợp lệ trong lúc xử lý; chép ra trước khi hoãn.
+            let bytes = unsafe {
+                std::slice::from_raw_parts(data.lpData as *const u8, data.cbData as usize)
+            };
+            let id = String::from_utf8_lossy(bytes).into_owned();
+            let _ = slint::invoke_from_event_loop(move || {
+                ON_ACTION.with(|f| {
+                    if let Some(f) = &*f.borrow() {
+                        f(&id)
+                    }
+                })
+            });
+            return 1;
+        }
+        if data.dwData == COPY_SHOW {
+            // Hoãn tới vòng lặp giao diện để không chạm trạng thái giữa chừng một thao tác khác.
+            let _ = slint::invoke_from_event_loop(|| {
+                ON_SHOW.with(|f| {
+                    if let Some(f) = &*f.borrow() {
+                        f()
+                    }
+                })
+            });
+            return 1;
+        }
+    }
+    // SAFETY: chuyển nguyên tham số nhận được cho xử lý mặc định.
+    unsafe { DefWindowProcW(hwnd, message, wparam, lparam) }
+}
+
+/// Mở cửa sổ ẩn nhận lời nhắn từ bản chạy thứ hai: hiện lại widget, hoặc làm một việc theo mã mục menu. Gọi trên luồng giao diện.
+pub fn listen(on_show: impl Fn() + 'static, on_action: impl Fn(&str) + 'static) {
+    ON_SHOW.with(|f| *f.borrow_mut() = Some(Box::new(on_show)));
+    ON_ACTION.with(|f| *f.borrow_mut() = Some(Box::new(on_action)));
+    let class = wide(MESSAGE_CLASS);
+    // SAFETY: các chuỗi kết thúc bằng 0 và sống suốt lời gọi; lớp đăng ký một lần cho tiến trình.
+    unsafe {
+        let instance = GetModuleHandleW(std::ptr::null());
+        let class_def = WNDCLASSW {
+            style: 0,
+            lpfnWndProc: Some(message_proc),
+            cbClsExtra: 0,
+            cbWndExtra: 0,
+            hInstance: instance,
+            hIcon: std::ptr::null_mut(),
+            hCursor: std::ptr::null_mut(),
+            hbrBackground: std::ptr::null_mut(),
+            lpszMenuName: std::ptr::null(),
+            lpszClassName: class.as_ptr(),
+        };
+        RegisterClassW(&class_def);
+        let window = CreateWindowExW(
+            0,
+            class.as_ptr(),
+            class.as_ptr(),
+            0,
+            0,
+            0,
+            0,
+            0,
+            HWND_MESSAGE,
+            std::ptr::null_mut(),
+            instance,
+            std::ptr::null(),
+        );
+        if window.is_null() {
+            eprintln!(
+                "không mở được cửa sổ nhận lời nhắn (lỗi {})",
+                GetLastError()
+            );
+        }
+    }
+}
+
+// ---- Khởi động cùng Windows ----
+
+const RUN_KEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+const APPROVED_KEY: &str =
+    "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run";
+/// Giá trị Windows đọc là "đang bật".
+const APPROVED_ON: [u8; 12] = [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
+/// Tên giá trị riêng của bản native để không đè giá trị `LichAmDuong` của app đã cài.
+/// Ticket gỡ Tauri đổi về `LichAmDuong`.
+pub const AUTOSTART_VALUE: &str = "LichAmDuongNative";
+
+fn open_key(path: &str, access: u32) -> Option<HKEY> {
+    let path = wide(path);
+    let mut key: HKEY = std::ptr::null_mut();
+    // SAFETY: đường dẫn kết thúc bằng 0; `key` là biến cục bộ nhận kết quả.
+    let status = unsafe {
+        RegCreateKeyExW(
+            HKEY_CURRENT_USER,
+            path.as_ptr(),
+            0,
+            std::ptr::null(),
+            REG_OPTION_NON_VOLATILE,
+            access,
+            std::ptr::null(),
+            &mut key,
+            std::ptr::null_mut(),
+        )
+    };
+    (status == ERROR_SUCCESS).then_some(key)
+}
+
+fn query(key: HKEY, name: &str) -> Option<Vec<u8>> {
+    let name = wide(name);
+    let mut size = 0u32;
+    // SAFETY: lần đầu chỉ hỏi kích thước; lần hai ghi vào bộ đệm đúng cỡ.
+    unsafe {
+        let status = RegQueryValueExW(
+            key,
+            name.as_ptr(),
+            std::ptr::null(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            &mut size,
+        );
+        if status != ERROR_SUCCESS {
+            return None;
+        }
+        let mut data = vec![0u8; size as usize];
+        let status = RegQueryValueExW(
+            key,
+            name.as_ptr(),
+            std::ptr::null(),
+            std::ptr::null_mut(),
+            data.as_mut_ptr(),
+            &mut size,
+        );
+        (status == ERROR_SUCCESS).then(|| {
+            data.truncate(size as usize);
+            data
+        })
+    }
+}
+
+fn store(key: HKEY, name: &str, kind: u32, data: &[u8]) -> bool {
+    let name = wide(name);
+    // SAFETY: tên kết thúc bằng 0; `data` sống suốt lời gọi.
+    unsafe {
+        RegSetValueExW(
+            key,
+            name.as_ptr(),
+            0,
+            kind,
+            data.as_ptr(),
+            data.len() as u32,
+        ) == ERROR_SUCCESS
+    }
+}
+
+fn remove(key: HKEY, name: &str) {
+    let name = wide(name);
+    // SAFETY: tên kết thúc bằng 0; giá trị không có thì lỗi bị bỏ qua.
+    unsafe { RegDeleteValueW(key, name.as_ptr()) };
+}
+
+/// Windows chỉ coi là bật khi có giá trị `Run` và Task Manager chưa tắt nó (byte đầu chẵn).
+pub fn autostart_enabled(value: &str) -> bool {
+    let Some(run) = open_key(RUN_KEY, KEY_QUERY_VALUE) else {
+        return false;
+    };
+    let present = query(run, value).is_some();
+    // SAFETY: khóa vừa mở.
+    unsafe { RegCloseKey(run) };
+    if !present {
+        return false;
+    }
+    let Some(approved) = open_key(APPROVED_KEY, KEY_QUERY_VALUE) else {
+        return true;
+    };
+    let state = query(approved, value);
+    // SAFETY: khóa vừa mở.
+    unsafe { RegCloseKey(approved) };
+    state
+        .and_then(|bytes| bytes.first().copied())
+        .is_none_or(|first| first % 2 == 0)
+}
+
+/// Bật hay tắt khởi động cùng Windows cho file chạy hiện tại.
+pub fn set_autostart(value: &str, enabled: bool) -> Result<(), String> {
+    let exe =
+        std::env::current_exe().map_err(|e| format!("Không biết đường dẫn file chạy: {e}"))?;
+    let command = format!("\"{}\"", exe.display());
+    let run = open_key(RUN_KEY, KEY_SET_VALUE).ok_or("Không mở được khóa Run của Windows")?;
+    let approved = open_key(APPROVED_KEY, KEY_SET_VALUE);
+    let result = if enabled {
+        let bytes: Vec<u8> = wide(&command)
+            .iter()
+            .flat_map(|u| u.to_le_bytes())
+            .collect();
+        let ok = store(run, value, REG_SZ, &bytes);
+        if let Some(approved) = approved {
+            store(approved, value, REG_BINARY, &APPROVED_ON);
+        }
+        ok.then_some(())
+            .ok_or_else(|| "Không ghi được mục khởi động cùng Windows".to_string())
+    } else {
+        remove(run, value);
+        if let Some(approved) = approved {
+            remove(approved, value);
+        }
+        Ok(())
+    };
+    // SAFETY: các khóa vừa mở.
+    unsafe {
+        RegCloseKey(run);
+        if let Some(approved) = approved {
+            RegCloseKey(approved);
+        }
+    }
+    result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const PROBE: &str = "LichAmDuongNativeTest";
+
+    #[test]
+    fn autostart_can_be_switched_on_and_off_without_touching_the_installed_entry() {
+        let installed_before = autostart_enabled("LichAmDuong");
+        assert!(set_autostart(PROBE, true).is_ok());
+        assert!(autostart_enabled(PROBE));
+        assert!(set_autostart(PROBE, false).is_ok());
+        assert!(!autostart_enabled(PROBE));
+        assert_eq!(autostart_enabled("LichAmDuong"), installed_before);
+        // Bản thử dùng tên riêng, không phải giá trị của app đã cài.
+        assert_ne!(AUTOSTART_VALUE, "LichAmDuong");
+    }
 }

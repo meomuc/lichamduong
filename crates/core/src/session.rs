@@ -3,10 +3,14 @@
 //! Giờ hiện tại, thư mục dữ liệu và tỉ lệ màn hình do app truyền vào; lõi không đọc đồng hồ máy.
 //! Mỗi thao tác trả về `Changes` (đã đổi gì) để app chỉ đổ lại phần bị ảnh hưởng.
 
-use crate::config::{Config, ConfigStore, Look, Theme, SKINS};
+use crate::config::{Config, ConfigStore, Look, Theme, SKINS, WIDGET_KEYS};
+use crate::reminders::{agenda, ReminderStore};
 use crate::sheet::{sheet_of, SheetView};
 use crate::state::AppState;
+use crate::summary::summarize;
+use crate::tray_menu::{tray_menu, TrayMenu, TrayState};
 use chrono::{NaiveDate, NaiveDateTime};
+use serde_json::{json, Map, Value};
 use std::path::PathBuf;
 
 /// Những gì app cung cấp cho lõi.
@@ -26,25 +30,36 @@ pub struct Changes {
     pub selection: bool,
     /// Qua nửa đêm: "hôm nay" đổi.
     pub today: bool,
+    /// Widget nào hiện hay ẩn đổi: app đối chiếu lại các cửa sổ.
+    pub widgets: bool,
+    /// Menu và chú thích khay phải dựng lại.
+    pub tray: bool,
 }
 
 impl Changes {
     pub fn any(self) -> bool {
-        self.selection || self.today
+        self.selection || self.today || self.widgets || self.tray
     }
 }
 
 pub struct Session {
     env: Env,
     config: ConfigStore,
+    reminders: ReminderStore,
     state: AppState,
 }
 
 impl Session {
     pub fn open(env: Env) -> Self {
         let config = ConfigStore::load(env.data_dir.join("settings.json"), Config::default);
+        let reminders = ReminderStore::load(env.data_dir.join("reminders.json"));
         let state = AppState::new(env.now.date());
-        Self { env, config, state }
+        Self {
+            env,
+            config,
+            reminders,
+            state,
+        }
     }
 
     pub fn today(&self) -> NaiveDate {
@@ -104,7 +119,7 @@ impl Session {
         self.state.select(date);
         Changes {
             selection: true,
-            today: false,
+            ..Changes::default()
         }
     }
 
@@ -128,13 +143,68 @@ impl Session {
         }
         let followed = self.selected() == previous;
         let mut changes = Changes {
-            selection: false,
             today: true,
+            tray: true,
+            ..Changes::default()
         };
         if followed {
             changes.selection = self.select(now.date()).selection;
         }
         changes
+    }
+
+    /// Widget có đang bật không.
+    pub fn is_visible(&self, key: &str) -> bool {
+        self.config().widget(key).is_some_and(|w| w.visible)
+    }
+
+    /// Bật hay tắt một widget và ghi vào `settings.json`.
+    pub fn set_visible(&mut self, key: &str, visible: bool) -> Result<Changes, String> {
+        if !WIDGET_KEYS.contains(&key) {
+            return Err(format!("Widget không có: {key}"));
+        }
+        self.patch_widgets(&[key], json!({ "visible": visible }))
+    }
+
+    /// Hiện hoặc ẩn cả bốn widget.
+    pub fn set_all_visible(&mut self, visible: bool) -> Result<Changes, String> {
+        self.patch_widgets(&WIDGET_KEYS, json!({ "visible": visible }))
+    }
+
+    /// Bấm xuyên: đang bật ở widget nào thì tắt hết, chưa bật thì bật cho cả bốn.
+    pub fn toggle_click_through(&mut self) -> Result<Changes, String> {
+        let on = !self.config().any_click_through();
+        self.patch_widgets(&WIDGET_KEYS, json!({ "clickThrough": on }))
+    }
+
+    fn patch_widgets(&mut self, keys: &[&str], change: Value) -> Result<Changes, String> {
+        let widgets: Map<String, Value> = keys
+            .iter()
+            .map(|key| (key.to_string(), change.clone()))
+            .collect();
+        let before = self.config().clone();
+        self.config.update(json!({ "widgets": widgets }))?;
+        let after = self.config();
+        Ok(Changes {
+            widgets: before.widgets != after.widgets,
+            tray: before.widgets != after.widgets,
+            ..Changes::default()
+        })
+    }
+
+    /// Menu và chú thích khay. `autostart` là trạng thái thật của Windows, do app hỏi.
+    pub fn tray(&self, autostart: bool) -> TrayMenu {
+        let config = self.config();
+        let summary = summarize(
+            &agenda(self.reminders.items(), self.today()),
+            self.env.now.time(),
+        );
+        tray_menu(&TrayState {
+            summary: &summary,
+            visible: WIDGET_KEYS.map(|key| config.widget(key).is_some_and(|w| w.visible)),
+            click_through: config.any_click_through(),
+            autostart,
+        })
     }
 
     pub fn sheet(&self) -> SheetView {
@@ -181,7 +251,7 @@ mod tests {
             changes,
             Changes {
                 selection: true,
-                today: false
+                ..Changes::default()
             }
         );
         assert_eq!(session.sheet().day, "13");
@@ -220,7 +290,9 @@ mod tests {
             changes,
             Changes {
                 selection: true,
-                today: true
+                today: true,
+                tray: true,
+                ..Changes::default()
             }
         );
         assert_eq!(session.sheet().day, "13");
@@ -235,8 +307,9 @@ mod tests {
         assert_eq!(
             changes,
             Changes {
-                selection: false,
-                today: true
+                today: true,
+                tray: true,
+                ..Changes::default()
             }
         );
         assert_eq!(session.sheet().day, "17");
@@ -263,5 +336,58 @@ mod tests {
         assert!(dir.path().join("settings.json").exists());
         assert_eq!(session.look().theme, Theme::Light);
         assert!(session.config_error().is_none());
+    }
+
+    #[test]
+    fn switching_a_widget_off_and_on_is_saved_and_reported() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        assert!(session.is_visible("tearoff"));
+        let changes = session.set_visible("tearoff", false).unwrap();
+        assert!(changes.widgets && changes.tray);
+        assert!(!session.is_visible("tearoff"));
+        // Ghi xuống đĩa: mở lại vẫn tắt.
+        assert!(!open(&dir).is_visible("tearoff"));
+        assert!(session.set_visible("tearoff", true).unwrap().widgets);
+        // Đặt lại đúng giá trị thì không có gì đổi.
+        assert!(!session.set_visible("tearoff", true).unwrap().any());
+        assert!(session.set_visible("khác", true).is_err());
+    }
+
+    #[test]
+    fn show_all_and_hide_all_cover_every_widget() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        session.set_all_visible(false).unwrap();
+        assert!(WIDGET_KEYS.iter().all(|key| !session.is_visible(key)));
+        assert!(session.tray(false).widgets.iter().all(|w| !w.checked));
+        session.set_all_visible(true).unwrap();
+        assert!(WIDGET_KEYS.iter().all(|key| session.is_visible(key)));
+    }
+
+    #[test]
+    fn click_through_flips_for_all_widgets_and_shows_in_the_menu() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        assert!(!session.tray(false).click_through.checked);
+        session.toggle_click_through().unwrap();
+        assert!(session.tray(false).click_through.checked);
+        session.toggle_click_through().unwrap();
+        assert!(!session.config().any_click_through());
+    }
+
+    #[test]
+    fn the_tray_follows_the_reminders_and_the_autostart_state() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("reminders.json"),
+            r#"[{"id":"a-0","title":"Họp","date":"2026-12-12","time":"15:00","repeat":"none","note":"","doneDates":[],"warnings":[0],"notified":[],"updatedAt":"2026-12-01T08:00:00"}]"#,
+        )
+        .unwrap();
+        let session = open(&dir);
+        let menu = session.tray(true);
+        assert_eq!(menu.next.title, "Nhắc kế tiếp: 15:00 Họp");
+        assert_eq!(menu.today_title, "Nhắc hôm nay (1)");
+        assert!(menu.autostart.checked);
     }
 }

@@ -1,0 +1,45 @@
+export struct TrayItem { id: string, title: string, checked: bool, enabled: bool }
+
+// Menu khay do lõi dựng sẵn; ở đây chỉ chép sang mục menu của Slint.
+export component AppTray inherits SystemTrayIcon {
+    icon: @image-url("tray.png");
+    in property <string> tip;
+    tooltip: root.tip;
+    in property <TrayItem> next;
+    in property <string> today-title;
+    in property <bool> today-enabled;
+    in property <[TrayItem]> today;
+    in property <TrayItem> new-reminder;
+    in property <[TrayItem]> widgets;
+    in property <TrayItem> show-all;
+    in property <TrayItem> hide-all;
+    in property <TrayItem> click-through;
+    in property <TrayItem> autostart;
+    in property <TrayItem> settings;
+    in property <TrayItem> about;
+    in property <TrayItem> donate;
+    in property <TrayItem> quit;
+    callback chosen(string);
+
+    Menu {
+        MenuItem { title: root.next.title; enabled: root.next.enabled; activated => { root.chosen(root.next.id); } }
+        Menu {
+            title: root.today-title;
+            enabled: root.today-enabled;
+            for item in root.today: MenuItem { title: item.title; activated => { root.chosen(item.id); } }
+        }
+        MenuItem { title: root.new-reminder.title; activated => { root.chosen(root.new-reminder.id); } }
+        MenuSeparator {}
+        for item in root.widgets: MenuItem { title: item.title; checked: item.checked; activated => { root.chosen(item.id); } }
+        MenuItem { title: root.show-all.title; activated => { root.chosen(root.show-all.id); } }
+        MenuItem { title: root.hide-all.title; enabled: root.hide-all.enabled; activated => { root.chosen(root.hide-all.id); } }
+        MenuSeparator {}
+        MenuItem { title: root.click-through.title; checked: root.click-through.checked; activated => { root.chosen(root.click-through.id); } }
+        MenuItem { title: root.autostart.title; checked: root.autostart.checked; activated => { root.chosen(root.autostart.id); } }
+        MenuItem { title: root.settings.title; activated => { root.chosen(root.settings.id); } }
+        MenuSeparator {}
+        MenuItem { title: root.about.title; activated => { root.chosen(root.about.id); } }
+        MenuItem { title: root.donate.title; activated => { root.chosen(root.donate.id); } }
+        MenuItem { title: root.quit.title; activated => { root.chosen(root.quit.id); } }
+    }
+}

@@ -4,9 +4,10 @@ import { execFileSync } from "node:child_process";
 const HEAD = `
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
 $ErrorActionPreference = 'Stop'
-$handle = (Get-Process -Id $env:UIA_PID).MainWindowHandle
-if ($handle -eq 0) { throw 'chưa có cửa sổ' }
-$root = [System.Windows.Automation.AutomationElement]::FromHandle($handle)
+$top = [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
+$root = $null
+foreach ($w in $top) { if ($w.Current.ProcessId -eq [int]$env:UIA_PID -and $w.Current.Name) { $root = $w; break } }
+if (-not $root) { throw 'chưa có cửa sổ' }
 $all = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
 function Find($name, $prefix) {
   foreach ($e in $all) { $n = $e.Current.Name; if ($n -ceq $name -or ($prefix -and $n.StartsWith($name))) { return $e } }
@@ -23,11 +24,27 @@ function run(pid, body) {
   return out.trim();
 }
 
+function run0(pid, script) {
+  return execFileSync("powershell", ["-NoProfile", "-Command", script], { encoding: "utf8", env: { ...process.env, UIA_PID: String(pid) } }).trim();
+}
+
 const quote = (text) => `'${String(text).replace(/'/g, "''")}'`;
 
 /** Cửa sổ của tiến trình `pid`. `prefix` cho phép tìm theo phần đầu của nhãn. */
 export function attach(pid) {
   return {
+    /** Tiến trình còn cửa sổ chính không. */
+    windowOpen: (title = "Tờ lịch") =>
+      run0(
+        pid,
+        `Add-Type -AssemblyName UIAutomationClient; $n = 0; foreach ($w in [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)) { if ($w.Current.ProcessId -eq [int]$env:UIA_PID -and $w.Current.Name -eq '${title}') { $n++ } }; if ($n -gt 0) { 'yes' } else { 'no' }`,
+      ) === "yes",
+    /** Có nút của tiến trình này trên thanh tác vụ không (tìm theo tên file chạy). */
+    hasInTaskbar: () =>
+      run0(
+        pid,
+        "Add-Type -AssemblyName UIAutomationClient; $a = [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition); if (@($a | Where-Object { $_.Current.Name -like '*lunar-native*' }).Count -gt 0) { 'yes' } else { 'no' }",
+      ) === "yes",
     names: () => JSON.parse(run(pid, `@($all | ForEach-Object { $_.Current.Name } | Where-Object { $_ }) | ConvertTo-Json -Compress`) || "[]"),
     has: (name, prefix = false) => run(pid, `if (Find ${quote(name)} $${prefix}) { 'yes' } else { 'no' }`) === "yes",
     /** Nhãn đầy đủ của phần tử tìm theo phần đầu của nhãn, hoặc null. */

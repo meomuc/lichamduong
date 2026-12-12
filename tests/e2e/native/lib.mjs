@@ -20,5 +20,5 @@ export async function launch(exe) {
   const data = mkdtempSync(join(tmpdir(), "lunar-native-"));
   const child = spawn(exe, [], { env: { ...process.env, LUNAR_NATIVE_DATA: data }, stdio: "ignore" });
   await sleep(2500);
-  return { pid: child.pid, data, kill: () => child.kill() };
+  return { pid: child.pid, data, exe, kill: () => child.kill() };
 }
