@@ -237,10 +237,15 @@ pub fn apply_flags(window: &slint::Window, flags: &WindowFlags, applied: &mut Ap
     unsafe {
         let style = GetWindowLongW(hwnd, GWL_EXSTYLE);
         SetWindowLongW(hwnd, GWL_EXSTYLE, style | WS_EX_LAYERED as i32);
-        SetLayeredWindowAttributes(hwnd, 0, (flags.opacity * 255 / 100) as u8, LWA_ALPHA);
+        SetLayeredWindowAttributes(hwnd, 0, alpha_byte(flags.opacity), LWA_ALPHA);
     }
     applied.flags = Some(*flags);
     applied.desktop = desktop;
+}
+
+/// Độ đậm phần trăm thành byte alpha; quá 100 thì coi là 100 để không bao giờ tràn `u8`.
+fn alpha_byte(percent: u32) -> u8 {
+    (percent.min(100) * 255 / 100) as u8
 }
 
 fn wide(text: &str) -> Vec<u16> {
@@ -716,6 +721,16 @@ mod tests {
         assert!(!autostart_enabled(PROBE));
         // Thử bằng tên riêng, giá trị thật của app không bị đụng tới.
         assert_eq!(autostart_enabled(AUTOSTART_VALUE), installed_before);
+    }
+
+    #[test]
+    fn opacity_maps_to_a_byte_and_never_overflows() {
+        assert_eq!(alpha_byte(0), 0);
+        assert_eq!(alpha_byte(10), 25);
+        assert_eq!(alpha_byte(50), 127);
+        assert_eq!(alpha_byte(100), 255);
+        assert_eq!(alpha_byte(101), 255);
+        assert_eq!(alpha_byte(u32::MAX), 255);
     }
 
     #[test]
