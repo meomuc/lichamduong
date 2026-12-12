@@ -1,0 +1,273 @@
+//! Cửa sổ Cài đặt: lõi dựng các dòng, đây chỉ chuyển sang giao diện và nhận lại thay đổi.
+//! Đóng cửa sổ thì giải phóng hẳn.
+
+use super::{push_theme, App};
+use crate::{theme, win, Choice, SettingRow, SettingsWindow, Theme};
+use lunar_core::settings_view::{Effect, Group, Kind, Tab, WIDGETS};
+use slint::{ComponentHandle, Model, ModelRc, VecModel};
+use std::cell::RefCell;
+use std::rc::Rc;
+
+pub struct Settings {
+    pub window: SettingsWindow,
+    tab: RefCell<Tab>,
+    widget: RefCell<String>,
+    rows: Rc<VecModel<SettingRow>>,
+}
+
+fn kind_name(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Toggle => "toggle",
+        Kind::Choice => "choice",
+        Kind::Slider => "slider",
+        Kind::Color => "color",
+        Kind::Action => "action",
+        Kind::Note => "note",
+    }
+}
+
+fn choices(list: &[(&str, &str)]) -> ModelRc<Choice> {
+    ModelRc::new(VecModel::from(
+        list.iter()
+            .map(|(id, label)| Choice {
+                id: (*id).into(),
+                label: (*label).into(),
+                tint: slint::Color::default(),
+            })
+            .collect::<Vec<_>>(),
+    ))
+}
+
+/// Phẳng hóa các nhóm: mỗi nhóm mở bằng một dòng tiêu đề, để cập nhật tại chỗ khi kéo thanh trượt.
+fn flatten(groups: &[Group]) -> Vec<SettingRow> {
+    let mut rows = Vec::new();
+    for group in groups {
+        rows.push(SettingRow {
+            id: format!("heading:{}", group.title).into(),
+            kind: "heading".into(),
+            label: group.title.as_str().into(),
+            ..SettingRow::default()
+        });
+        for row in &group.rows {
+            let options: Vec<Choice> = row
+                .options
+                .iter()
+                .map(|(id, label)| Choice {
+                    id: id.as_str().into(),
+                    label: label.as_str().into(),
+                    tint: theme::parse_hex(id).map_or(slint::Color::default(), |[r, g, b]| {
+                        slint::Color::from_rgb_u8(r, g, b)
+                    }),
+                })
+                .collect();
+            rows.push(SettingRow {
+                id: row.id.as_str().into(),
+                kind: kind_name(row.kind).into(),
+                label: row.label.as_str().into(),
+                hint: row.hint.as_str().into(),
+                on: row.on,
+                value: row.value,
+                min: row.min,
+                max: row.max,
+                step: row.step,
+                unit: row.unit.into(),
+                selected: row.selected.as_str().into(),
+                options: ModelRc::new(VecModel::from(options)),
+                error: row.error.as_str().into(),
+            });
+        }
+    }
+    rows
+}
+
+impl App {
+    /// Mở Cài đặt (hoặc đưa lên trước nếu đang mở). `focus` là widget của menu chuột phải.
+    pub(super) fn open_settings(self: &Rc<Self>, focus: Option<&str>) {
+        let existing = self.settings.borrow().is_some();
+        if !existing {
+            match self.build_settings() {
+                Ok(settings) => *self.settings.borrow_mut() = Some(settings),
+                Err(e) => {
+                    eprintln!("không mở được Cài đặt: {e}");
+                    return;
+                }
+            }
+        }
+        if let Some(settings) = &*self.settings.borrow() {
+            if let Some(key) = focus.filter(|k| WIDGETS.iter().any(|(w, _)| w == k)) {
+                *settings.tab.borrow_mut() = Tab::Widget;
+                *settings.widget.borrow_mut() = key.to_string();
+            }
+            if let Err(e) = settings.window.show() {
+                eprintln!("không hiện được Cài đặt: {e}");
+            }
+        }
+        self.refresh_settings();
+    }
+
+    fn build_settings(self: &Rc<Self>) -> Result<Settings, slint::PlatformError> {
+        let window = SettingsWindow::new()?;
+        push_theme(&window.global::<Theme>(), &self.session.borrow(), "");
+        window.set_tabs(choices(&[("general", "Chung"), ("widget", "Từng widget")]));
+        window.set_widgets(choices(&WIDGETS));
+        let rows = Rc::new(VecModel::default());
+        window.set_rows(ModelRc::from(rows.clone()));
+        window.on_select_tab({
+            let app = Rc::downgrade(self);
+            move |id| {
+                let Some(app) = app.upgrade() else { return };
+                if let Some(s) = &*app.settings.borrow() {
+                    *s.tab.borrow_mut() = if id == "widget" {
+                        Tab::Widget
+                    } else {
+                        Tab::General
+                    };
+                }
+                app.refresh_settings();
+            }
+        });
+        window.on_select_widget({
+            let app = Rc::downgrade(self);
+            move |id| {
+                let Some(app) = app.upgrade() else { return };
+                if let Some(s) = &*app.settings.borrow() {
+                    *s.widget.borrow_mut() = id.to_string();
+                }
+                app.refresh_settings();
+            }
+        });
+        window.on_changed({
+            let app = Rc::downgrade(self);
+            move |id, value| {
+                if let Some(app) = app.upgrade() {
+                    app.settings_changed(&id, &value);
+                }
+            }
+        });
+        window.window().on_close_requested({
+            let app = Rc::downgrade(self);
+            move || {
+                // Giải phóng sau khi hàm gọi lại này xong, không hủy cửa sổ ngay trong chính nó.
+                slint::Timer::single_shot(std::time::Duration::ZERO, {
+                    let app = app.clone();
+                    move || {
+                        if let Some(app) = app.upgrade() {
+                            app.settings.borrow_mut().take();
+                        }
+                    }
+                });
+                slint::CloseRequestResponse::HideWindow
+            }
+        });
+        Ok(Settings {
+            window,
+            tab: RefCell::new(Tab::General),
+            widget: RefCell::new("calendar".into()),
+            rows,
+        })
+    }
+
+    /// Dựng lại các dòng từ lõi; cùng bố cục thì cập nhật tại chỗ để thanh trượt đang kéo không bị hủy.
+    pub(super) fn refresh_settings(&self) {
+        let guard = self.settings.borrow();
+        let Some(settings) = guard.as_ref() else {
+            return;
+        };
+        let (tab, widget) = (*settings.tab.borrow(), settings.widget.borrow().clone());
+        let autostart = win::autostart_enabled(win::AUTOSTART_VALUE);
+        let groups = self.session.borrow().settings_page(tab, &widget, autostart);
+        let next = flatten(&groups);
+        let same_layout = settings.rows.row_count() == next.len()
+            && next.iter().enumerate().all(|(i, row)| {
+                settings
+                    .rows
+                    .row_data(i)
+                    .is_some_and(|old| old.id == row.id)
+            });
+        if same_layout {
+            for (i, row) in next.into_iter().enumerate() {
+                settings.rows.set_row_data(i, row);
+            }
+        } else {
+            settings.rows.set_vec(next);
+        }
+        settings.window.set_tab(
+            if tab == Tab::Widget {
+                "widget"
+            } else {
+                "general"
+            }
+            .into(),
+        );
+        settings.window.set_widget(widget.as_str().into());
+    }
+
+    fn settings_widget(&self) -> String {
+        self.settings
+            .borrow()
+            .as_ref()
+            .map_or_else(String::new, |s| s.widget.borrow().clone())
+    }
+
+    fn show_settings_message(&self, message: &str) {
+        if let Some(s) = &*self.settings.borrow() {
+            s.window.set_message(message.into());
+        }
+    }
+
+    fn settings_changed(self: &Rc<Self>, id: &str, value: &str) {
+        let widget = self.settings_widget();
+        let result = self
+            .session
+            .borrow_mut()
+            .settings_change(&widget, id, value);
+        match result {
+            Ok((changes, effect)) => {
+                self.show_settings_message("");
+                self.apply(changes);
+                self.run_effect(&widget, effect);
+            }
+            Err(e) => {
+                self.show_settings_message(&e);
+                self.refresh_settings();
+            }
+        }
+    }
+
+    fn run_effect(self: &Rc<Self>, widget: &str, effect: Effect) {
+        match effect {
+            Effect::None | Effect::Reload => {}
+            Effect::Autostart(on) => {
+                if let Err(e) = win::set_autostart(win::AUTOSTART_VALUE, on) {
+                    self.show_settings_message(&format!(
+                        "Không đổi được khởi động cùng Windows: {e}"
+                    ));
+                }
+                self.refresh_tray();
+                self.refresh_settings();
+            }
+            Effect::OpenFile => {
+                let path = self.session.borrow().config_path();
+                if let Err(e) = std::process::Command::new("explorer").arg(&path).spawn() {
+                    self.show_settings_message(&format!("Không mở được file cấu hình: {e}"));
+                }
+            }
+            Effect::PickColor(id) => {
+                let current = self.session.borrow().config().widget(widget).and_then(|w| {
+                    if id == "w.textColor" {
+                        w.text_color.clone()
+                    } else {
+                        w.background.clone()
+                    }
+                });
+                let initial = current
+                    .as_deref()
+                    .and_then(theme::parse_hex)
+                    .unwrap_or([128, 128, 128]);
+                if let Some([r, g, b]) = win::choose_color(initial) {
+                    self.settings_changed(&id, &format!("#{r:02x}{g:02x}{b:02x}"));
+                }
+            }
+        }
+    }
+}

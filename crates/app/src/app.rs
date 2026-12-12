@@ -68,6 +68,7 @@ mod clock;
 mod extras;
 mod jobs;
 mod reminders;
+mod settings;
 
 /// Cửa sổ đứng yên bao lâu thì coi như kéo xong.
 const SETTLE: Duration = Duration::from_millis(300);
@@ -93,6 +94,7 @@ pub struct App {
     reminder: RefCell<Option<Shell<ReminderWindow>>>,
     clock: RefCell<Option<clock::Clock>>,
     alarm: RefCell<Option<alarm::Alarm>>,
+    settings: RefCell<Option<settings::Settings>>,
     /// Lần đổi chữ biểu mẫu mà ô nhập đã nhận.
     reminder_epoch: Cell<u64>,
     fetcher: jobs::Fetcher,
@@ -118,9 +120,20 @@ fn tray_items(items: &[CoreItem]) -> ModelRc<TrayItem> {
     ))
 }
 
-fn push_theme(theme: &Theme<'_>, session: &Session) {
+/// Đẩy bảng màu, Kích thước và Cỡ chữ của widget `key` (rỗng là cửa sổ không có màu riêng) vào `Theme`.
+fn push_theme(theme: &Theme<'_>, session: &Session, key: &str) {
     let look = session.look();
-    let c = theme::colors(look.theme, &look.accent);
+    let custom = session.config().widget(key);
+    let c = theme::colors_for(
+        look.theme,
+        &look.accent,
+        custom.and_then(|w| w.background.as_deref()),
+        custom.and_then(|w| w.text_color.as_deref()),
+    );
+    if custom.is_some() {
+        theme.set_scale(session.font_scale(key) as f32);
+        theme.set_zoom(session.zoom(key) as f32);
+    }
     let marks = theme::simple_marks();
     theme.set_marks(Marks {
         selected: marks.selected.as_str().into(),
@@ -183,6 +196,7 @@ impl App {
             reminder: RefCell::new(None),
             clock: RefCell::new(None),
             alarm: RefCell::new(None),
+            settings: RefCell::new(None),
             reminder_epoch: Cell::new(0),
             fetcher: jobs::Fetcher::default(),
             tray: AppTray::new()?,
@@ -226,10 +240,7 @@ impl App {
 
     fn open_sheet(self: &Rc<Self>) -> Result<Shell<TearoffWindow>, slint::PlatformError> {
         let window = TearoffWindow::new()?;
-        push_theme(&window.global::<Theme>(), &self.session.borrow());
-        let theme = window.global::<Theme>();
-        theme.set_scale(self.session.borrow().font_scale("tearoff") as f32);
-        theme.set_zoom(self.session.borrow().zoom("tearoff") as f32);
+        push_theme(&window.global::<Theme>(), &self.session.borrow(), "tearoff");
         push_sheet(&window, &self.session.borrow().sheet());
         wire_frame!(self, window, "tearoff");
         self.wire_extras(&window);
@@ -413,7 +424,10 @@ impl App {
             self.push_reminder_state();
             self.push_clock_state();
         }
-        if changes.clock {
+        if changes.look {
+            self.restyle();
+        }
+        if changes.clock || changes.look {
             self.refresh_clock();
         }
         if changes.reminders || changes.selection {
@@ -436,6 +450,27 @@ impl App {
         }
         if changes.tray || changes.today {
             self.refresh_tray();
+        }
+        self.refresh_settings();
+    }
+
+    /// Đẩy lại theme, Kích thước và Cỡ chữ vào mọi cửa sổ đang mở (sau khi đổi màu hay mức phóng).
+    fn restyle(&self) {
+        let session = self.session.borrow();
+        if let Some(shell) = &*self.sheet.borrow() {
+            push_theme(&shell.window.global::<Theme>(), &session, "tearoff");
+        }
+        if let Some(shell) = &*self.calendar.borrow() {
+            push_theme(&shell.window.global::<Theme>(), &session, "calendar");
+        }
+        if let Some(shell) = &*self.reminder.borrow() {
+            push_theme(&shell.window.global::<Theme>(), &session, "reminder");
+        }
+        if let Some(clock) = &*self.clock.borrow() {
+            push_theme(&clock.shell.window.global::<Theme>(), &session, "clock");
+        }
+        if let Some(settings) = &*self.settings.borrow() {
+            push_theme(&settings.window.global::<Theme>(), &session, "");
         }
     }
 
@@ -510,7 +545,11 @@ impl App {
                 return;
             }
             Action::OpenAgenda => self.session.borrow_mut().set_visible("reminder", true),
-            Action::Settings(_) | Action::Skin(_) => return,
+            Action::Settings(focus) => {
+                self.open_settings(focus);
+                return;
+            }
+            Action::Skin(_) => return,
         };
         match result {
             Ok(changes) => self.apply(changes),

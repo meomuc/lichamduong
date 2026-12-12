@@ -5,7 +5,7 @@ import { failures } from "../lib.mjs";
 import { build, launch, ROOT } from "./lib.mjs";
 import { attach } from "./uia.mjs";
 
-const SCENARIOS = ["./sheet.e2e.mjs", "./calendar.e2e.mjs", "./layout.e2e.mjs", "./fengshui.e2e.mjs", "./reminder.e2e.mjs", "./alarm.e2e.mjs", "./clock.e2e.mjs", "./flags.e2e.mjs", "./tray.e2e.mjs"];
+const SCENARIOS = ["./sheet.e2e.mjs", "./calendar.e2e.mjs", "./layout.e2e.mjs", "./fengshui.e2e.mjs", "./reminder.e2e.mjs", "./alarm.e2e.mjs", "./clock.e2e.mjs", "./settings.e2e.mjs", "./flags.e2e.mjs", "./tray.e2e.mjs"];
 
 // --only=layout chỉ chạy các kịch bản có tên chứa chuỗi này.
 const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7);

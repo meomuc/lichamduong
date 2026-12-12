@@ -129,7 +129,7 @@ impl App {
         items: &[AlarmItem],
     ) -> Result<AlarmWindow, slint::PlatformError> {
         let window = AlarmWindow::new()?;
-        push_theme(&window.global::<Theme>(), &self.session.borrow());
+        push_theme(&window.global::<Theme>(), &self.session.borrow(), "");
         window.set_primary(primary);
         fill(&window, items);
         // Alt+F4 và nút đóng của hệ thống không tắt được nhắc nhở: chỉ nút "Tắt" mới ghi "đã báo".

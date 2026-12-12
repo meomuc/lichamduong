@@ -19,6 +19,9 @@ use windows_sys::Win32::System::Registry::{
     HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_BINARY, REG_OPTION_NON_VOLATILE, REG_SZ,
 };
 use windows_sys::Win32::System::Threading::CreateMutexW;
+use windows_sys::Win32::UI::Controls::Dialogs::{
+    ChooseColorW, CC_FULLOPEN, CC_RGBINIT, CHOOSECOLORW,
+};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_MENU};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, FindWindowW, GetClassNameW, GetCursorPos, GetForegroundWindow,
@@ -570,6 +573,24 @@ pub fn animations_enabled() -> bool {
         )
     };
     ok == 0 || on != 0
+}
+
+/// Hộp chọn màu của Windows; `None` khi người dùng hủy.
+pub fn choose_color(initial: [u8; 3]) -> Option<[u8; 3]> {
+    let mut custom = [0u32; 16];
+    // SAFETY: CHOOSECOLORW toàn số và con trỏ; để 0 hết rồi điền các trường dùng tới.
+    let mut dialog: CHOOSECOLORW = unsafe { std::mem::zeroed() };
+    dialog.lStructSize = std::mem::size_of::<CHOOSECOLORW>() as u32;
+    dialog.rgbResult =
+        u32::from(initial[0]) | u32::from(initial[1]) << 8 | u32::from(initial[2]) << 16;
+    dialog.lpCustColors = custom.as_mut_ptr();
+    dialog.Flags = CC_RGBINIT | CC_FULLOPEN;
+    // SAFETY: `dialog` và `custom` sống suốt lời gọi (hộp thoại chạy đồng bộ); lpCustColors trỏ 16 DWORD.
+    if unsafe { ChooseColorW(&mut dialog) } == 0 {
+        return None;
+    }
+    let c = dialog.rgbResult;
+    Some([c as u8, (c >> 8) as u8, (c >> 16) as u8])
 }
 
 /// Âm báo của Windows khi có nhắc nhở.

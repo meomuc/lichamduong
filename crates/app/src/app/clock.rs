@@ -72,7 +72,7 @@ impl App {
 
     fn open_clock(self: &Rc<Self>) -> Result<Clock, slint::PlatformError> {
         let window = ClockWindow::new()?;
-        push_theme(&window.global::<Theme>(), &self.session.borrow());
+        push_theme(&window.global::<Theme>(), &self.session.borrow(), "clock");
         let theme = window.global::<Theme>();
         theme.set_scale(self.session.borrow().font_scale("clock") as f32);
         theme.set_zoom(self.session.borrow().zoom("clock") as f32);
@@ -83,6 +83,7 @@ impl App {
                 .map(|(id, label)| Choice {
                     id: (*id).into(),
                     label: (*label).into(),
+                    tint: slint::Color::default(),
                 })
                 .collect::<Vec<_>>(),
         )));

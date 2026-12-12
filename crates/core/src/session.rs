@@ -23,6 +23,7 @@ use crate::reminder_form::{
 };
 use crate::reminders::{agenda, Occurrence, ReminderStore};
 use crate::schedule::{alarm_item, due};
+use crate::settings_view::{self, Context as PageContext, Effect, Group as SettingGroup, Tab};
 use crate::sheet::{sheet_of, SheetView};
 use crate::snap::{keep_on_screen, snap, Rect};
 use crate::state::AppState;
@@ -67,6 +68,8 @@ pub struct Changes {
     pub alarm: bool,
     /// Kim giây bật tắt hoặc mặt đồng hồ đổi: Đồng hồ phải dựng lại.
     pub clock: bool,
+    /// Màu, Kích thước hoặc Cỡ chữ đổi: mọi cửa sổ phải đẩy lại theme và mức phóng.
+    pub look: bool,
 }
 
 impl Changes {
@@ -81,6 +84,7 @@ impl Changes {
             || self.reminders
             || self.alarm
             || self.clock
+            || self.look
     }
 }
 
@@ -102,6 +106,36 @@ pub struct Session {
     observance_cache: Option<(NaiveDate, Vec<Upcoming>)>,
     /// Các lịch đang báo và đang hoãn của Cửa sổ báo.
     alarms: Queue,
+}
+
+/// Những gì cần vẽ lại khi cấu hình đổi từ `before` sang `after`.
+fn diff(before: &Config, after: &Config) -> Changes {
+    let visibility = |c: &Config| WIDGET_KEYS.map(|key| c.widget(key).map(|w| w.visible));
+    let looks = |c: &Config| {
+        WIDGET_KEYS.map(|key| {
+            c.widget(key).map(|w| {
+                (
+                    w.scale,
+                    w.font_scale,
+                    w.text_color.clone(),
+                    w.background.clone(),
+                )
+            })
+        })
+    };
+    let observances = before.general.observances != after.general.observances;
+    Changes {
+        widgets: visibility(before) != visibility(after),
+        tray: before.widgets != after.widgets,
+        flags: before.widgets != after.widgets,
+        look: before.appearance != after.appearance || looks(before) != looks(after),
+        clock: before.clock != after.clock,
+        sheet: observances,
+        reminders: observances,
+        calendar: observances,
+        selection: observances,
+        ..Changes::default()
+    }
 }
 
 /// Đồng hồ cần vẽ gì.
@@ -161,6 +195,42 @@ impl Session {
             show_info: clock.show_info,
             moon_age: crate::fengshui::clock_info(now).moon.age,
         }
+    }
+
+    /// Trang Cài đặt dạng dữ liệu.
+    pub fn settings_page(&self, tab: Tab, widget: &str, autostart: bool) -> Vec<SettingGroup> {
+        let ctx = PageContext {
+            autostart,
+            path: self.config.path().display().to_string(),
+        };
+        settings_view::page(self.config(), tab, widget, &ctx)
+    }
+
+    /// Đổi một mục của trang Cài đặt. Việc ngoài cấu hình (khởi động cùng Windows, mở file) trả về cho app.
+    pub fn settings_change(
+        &mut self,
+        widget: &str,
+        id: &str,
+        value: &str,
+    ) -> Result<(Changes, Effect), String> {
+        let (patch, effect) = settings_view::change(self.config(), widget, id, value)?;
+        let changes = if effect == Effect::Reload {
+            self.reload_config()?
+        } else if patch.as_object().is_some_and(|o| !o.is_empty()) {
+            let before = self.config().clone();
+            self.config.update(patch)?;
+            diff(&before, self.config())
+        } else {
+            Changes::default()
+        };
+        Ok((changes, effect))
+    }
+
+    /// Nạp lại `settings.json` sau khi người dùng sửa tay.
+    pub fn reload_config(&mut self) -> Result<Changes, String> {
+        let before = self.config().clone();
+        self.config.reload()?;
+        Ok(diff(&before, self.config()))
     }
 
     /// Chọn mặt đồng hồ (mã trong `FACE_CHOICES`).
@@ -234,6 +304,11 @@ impl Session {
     /// Số lần chọn ngày; kết quả đến muộn mang số cũ thì bỏ.
     pub fn revision(&self) -> u64 {
         self.state.revision
+    }
+
+    /// Đường dẫn `settings.json`.
+    pub fn config_path(&self) -> PathBuf {
+        self.config.path().to_path_buf()
     }
 
     pub fn config(&self) -> &Config {
@@ -2215,5 +2290,82 @@ mod tests {
         let again = open(&dir);
         assert_eq!(again.clock(again.now()).face, crate::clock::Face::LuoPan);
         assert!(again.clock(again.now()).show_info);
+    }
+
+    #[test]
+    fn a_settings_change_is_saved_and_keeps_edits_made_by_hand() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        session.set_second_hand(true).unwrap();
+        // Người dùng sửa tay file trong lúc app đang chạy.
+        let path = dir.path().join("settings.json");
+        let mut json: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        json["general"]["snapDistance"] = serde_json::json!(33);
+        std::fs::write(&path, json.to_string()).unwrap();
+        let (changes, _) = session
+            .settings_change("tearoff", "w.opacity", "60")
+            .unwrap();
+        assert!(changes.flags);
+        assert_eq!(session.opacity("tearoff"), 60);
+        assert_eq!(session.config().general.snap_distance, 33);
+        assert_eq!(open(&dir).config().general.snap_distance, 33);
+    }
+
+    #[test]
+    fn size_and_color_changes_ask_every_window_to_restyle() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        assert!(
+            session
+                .settings_change("calendar", "w.scale", "120")
+                .unwrap()
+                .0
+                .look
+        );
+        assert!(
+            session
+                .settings_change("calendar", "w.textColor", "#112233")
+                .unwrap()
+                .0
+                .look
+        );
+        assert!(
+            !session
+                .settings_change("calendar", "w.locked", "on")
+                .unwrap()
+                .0
+                .look
+        );
+        assert!(
+            session
+                .settings_change("calendar", "w.visible", "off")
+                .unwrap()
+                .0
+                .widgets
+        );
+        assert!(
+            session
+                .settings_change("tearoff", "obs.modern.sheet", "off")
+                .unwrap()
+                .0
+                .sheet
+        );
+    }
+
+    #[test]
+    fn reload_picks_up_a_hand_edit_and_a_broken_file_reports_the_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        let path = dir.path().join("settings.json");
+        let mut json: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        json["widgets"]["calendar"]["scale"] = serde_json::json!(140);
+        std::fs::write(&path, json.to_string()).unwrap();
+        let changes = session.settings_change("", "file.reload", "").unwrap().0;
+        assert!(changes.look);
+        assert_eq!(session.zoom("calendar"), 1.4);
+        std::fs::write(&path, "{ hỏng").unwrap();
+        assert!(session.reload_config().is_err());
     }
 }

@@ -1,0 +1,336 @@
+import { Theme } from "theme.slint";
+import { Lucide, Icon, IconButton, TextButton, Label, Serif, Rule, Field } from "parts.slint";
+import { Choice } from "clock.slint";
+
+// Một dòng của trang Cài đặt. Lõi dựng, giao diện chỉ vẽ: `kind` là heading, toggle, choice, slider, color, action, note.
+export struct SettingRow {
+    id: string,
+    kind: string,
+    label: string,
+    hint: string,
+    on: bool,
+    value: int,
+    min: int,
+    max: int,
+    step: int,
+    unit: string,
+    selected: string,
+    options: [Choice],
+    error: string,
+}
+
+component Switch inherits Rectangle {
+    in property <bool> on;
+    in property <string> label;
+    callback toggled(bool);
+    width: 40px;
+    height: 22px;
+    border-radius: self.height / 2;
+    border-width: (focus.has-focus ? 2px : 1px);
+    border-color: focus.has-focus ? Theme.colors.accent : Theme.colors.edge;
+    background: root.on ? Theme.colors.accent : Theme.colors.surface;
+    accessible-role: checkbox;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-action-default => { root.toggled(!root.on); }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.toggled(!root.on);
+                return accept;
+            }
+            reject
+        }
+    }
+    TouchArea { clicked => { root.toggled(!root.on); } }
+    Rectangle {
+        width: 14px;
+        height: 14px;
+        border-radius: 7px;
+        y: 4px;
+        x: root.on ? parent.width - self.width - 5px : 5px;
+        background: root.on ? Theme.colors.on-accent : Theme.colors.muted;
+        animate x { duration: 100ms; }
+    }
+}
+
+// Thanh trượt: kéo chuột hoặc dùng nút −/+ hay phím mũi tên. Kéo chỉ ghi khi nhả chuột.
+component Slider inherits Rectangle {
+    in property <string> label;
+    in property <int> value;
+    in property <int> lo;
+    in property <int> hi;
+    in property <int> step;
+    in property <string> unit;
+    callback commit(int);
+    property <int> shown: touch.pressed ? root.preview : root.value;
+    property <int> preview: root.value;
+    function clamp-step(raw: float) -> int {
+        Math.max(root.lo, Math.min(root.hi, root.lo + Math.round((raw - root.lo) / root.step) * root.step))
+    }
+    height: 28px;
+    HorizontalLayout {
+        spacing: 8px;
+        track := Rectangle {
+            height: 28px;
+            horizontal-stretch: 1;
+            accessible-role: slider;
+            accessible-label: root.label;
+            accessible-value: root.value + root.unit;
+            accessible-value-minimum: root.lo;
+            accessible-value-maximum: root.hi;
+            accessible-value-step: root.step;
+            accessible-action-increment => { root.commit(root.clamp-step(root.value + root.step)); }
+            accessible-action-decrement => { root.commit(root.clamp-step(root.value - root.step)); }
+            focus := FocusScope {
+                key-pressed(event) => {
+                    if (event.text == Key.RightArrow || event.text == Key.UpArrow) {
+                        root.commit(root.clamp-step(root.value + root.step));
+                        return accept;
+                    }
+                    if (event.text == Key.LeftArrow || event.text == Key.DownArrow) {
+                        root.commit(root.clamp-step(root.value - root.step));
+                        return accept;
+                    }
+                    reject
+                }
+            }
+            Rectangle {
+                y: (parent.height - self.height) / 2;
+                height: 4px;
+                border-radius: 2px;
+                background: Theme.colors.line;
+            }
+            Rectangle {
+                y: (parent.height - self.height) / 2;
+                height: 4px;
+                border-radius: 2px;
+                width: parent.width * (root.shown - root.lo) / Math.max(1, root.hi - root.lo);
+                background: Theme.colors.accent;
+            }
+            Rectangle {
+                width: 16px;
+                height: 16px;
+                border-radius: 8px;
+                y: (parent.height - self.height) / 2;
+                x: (parent.width - self.width) * (root.shown - root.lo) / Math.max(1, root.hi - root.lo);
+                background: Theme.colors.paper;
+                border-width: (focus.has-focus ? 3px : 2px);
+                border-color: Theme.colors.accent;
+            }
+            touch := TouchArea {
+                moved => { root.preview = root.clamp-step(root.lo + (self.mouse-x / self.width) * (root.hi - root.lo)); }
+                pointer-event(event) => {
+                    if (event.button == PointerEventButton.left) {
+                        if (event.kind == PointerEventKind.down) {
+                            focus.focus();
+                            root.preview = root.clamp-step(root.lo + (self.mouse-x / self.width) * (root.hi - root.lo));
+                        }
+                        if (event.kind == PointerEventKind.up) {
+                            root.commit(root.clamp-step(root.lo + (self.mouse-x / self.width) * (root.hi - root.lo)));
+                        }
+                    }
+                }
+            }
+        }
+        Label { text: root.shown + root.unit; width: 52px; horizontal-alignment: right; accessible-role: none; }
+    }
+}
+
+component Swatch inherits Rectangle {
+    in property <color> tint;
+    in property <string> label;
+    in property <bool> chosen;
+    callback clicked;
+    width: 24px;
+    height: 24px;
+    border-radius: 12px;
+    background: root.tint;
+    border-width: (chosen || focus.has-focus) ? 3px : 1px;
+    border-color: (chosen || focus.has-focus) ? Theme.colors.accent : Theme.colors.edge;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.chosen;
+    accessible-action-default => { root.clicked(); }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+component RowView inherits Rectangle {
+    in property <SettingRow> data;
+    callback changed(string, string);
+    background: data.kind == "heading" ? transparent : Theme.colors.surface;
+    VerticalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        padding-top: data.kind == "heading" ? 16px : 8px;
+        padding-bottom: data.kind == "heading" ? 4px : 8px;
+        spacing: 4px;
+        if data.kind == "heading": Serif { text: data.label; accessible-role: text; }
+        if data.kind == "note": Text {
+            text: data.label;
+            color: Theme.colors.muted;
+            font-family: Theme.sans;
+            font-size: Theme.meta;
+            wrap: word-wrap;
+        }
+        if data.kind == "toggle": HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                Label { text: data.label; accessible-role: none; accessible-label: ""; }
+                if data.hint != "": Text { accessible-role: none; text: data.hint; color: Theme.colors.muted; font-family: Theme.sans; font-size: Theme.meta; wrap: word-wrap; }
+            }
+            VerticalLayout { alignment: center; Switch { on: data.on; label: data.label; toggled(on) => { root.changed(data.id, on ? "on" : "off"); } } }
+        }
+        if data.kind == "choice": VerticalLayout {
+            spacing: 4px;
+            HorizontalLayout {
+                spacing: 12px;
+                Label { text: data.label; horizontal-stretch: 1; accessible-role: none; accessible-label: ""; }
+                for option in data.options: TextButton {
+                    text: option.label;
+                    spoken: data.label + ": " + option.label;
+                    framed: true;
+                    tab: true;
+                    active: option.id == data.selected;
+                    clicked => { root.changed(data.id, option.id); }
+                }
+            }
+            if data.hint != "": Text { accessible-role: none; text: data.hint; color: Theme.colors.muted; font-family: Theme.sans; font-size: Theme.meta; wrap: word-wrap; }
+        }
+        if data.kind == "slider": VerticalLayout {
+            spacing: 2px;
+            Label { text: data.label; accessible-role: none; accessible-label: ""; }
+            if data.hint != "": Text { accessible-role: none; text: data.hint; color: Theme.colors.muted; font-family: Theme.sans; font-size: Theme.meta; wrap: word-wrap; }
+            Slider {
+                label: data.label;
+                value: data.value;
+                lo: data.min;
+                hi: data.max;
+                step: data.step;
+                unit: data.unit;
+                commit(v) => { root.changed(data.id, v); }
+            }
+        }
+        if data.kind == "color": VerticalLayout {
+            spacing: 6px;
+            Label { text: data.label; accessible-role: none; accessible-label: ""; }
+            if data.hint != "": Text { accessible-role: none; text: data.hint; color: Theme.colors.muted; font-family: Theme.sans; font-size: Theme.meta; wrap: word-wrap; }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                TextButton { text: "Theo theme"; spoken: data.label + ": theo theme"; framed: true; tab: true; active: data.selected == ""; clicked => { root.changed(data.id, ""); } }
+                for option in data.options: Swatch {
+                    tint: option.tint;
+                    label: data.label + ": " + option.label;
+                    chosen: option.id == data.selected;
+                    clicked => { root.changed(data.id, option.id); }
+                }
+                TextButton { text: "Chọn…"; spoken: data.label + ": mở bảng chọn màu"; framed: true; clicked => { root.changed(data.id, "pick"); } }
+                Field {
+                    width: 96px;
+                    label: data.label + ": mã màu";
+                    placeholder: "#rrggbb";
+                    text: data.selected;
+                    accepted => { root.changed(data.id, self.text); }
+                    blurred => { if (self.text != data.selected && self.text != "") { root.changed(data.id, self.text); } }
+                }
+            }
+        }
+        if data.kind == "action": HorizontalLayout {
+            alignment: start;
+            TextButton { text: data.label; framed: true; clicked => { root.changed(data.id, ""); } }
+        }
+        if data.error != "": Text { text: data.error; color: Theme.colors.red; font-family: Theme.sans; font-size: Theme.meta; wrap: word-wrap; accessible-role: text; accessible-live-region: assertive; }
+    }
+}
+
+export component SettingsWindow inherits Window {
+    title: "Cài đặt";
+    preferred-width: 780px;
+    preferred-height: 600px;
+    min-width: 560px;
+    min-height: 360px;
+    background: Theme.colors.paper;
+    in property <[Choice]> tabs;
+    in property <string> tab;
+    in property <[Choice]> widgets;
+    in property <string> widget;
+    in property <[SettingRow]> rows;
+    in property <string> message;
+    callback select-tab(string);
+    callback select-widget(string);
+    callback changed(string, string);
+
+    HorizontalLayout {
+        Rectangle {
+            width: 176px;
+            background: Theme.colors.surface;
+            VerticalLayout {
+                padding: 8px;
+                spacing: 4px;
+                alignment: start;
+                accessible-role: tab-list;
+                accessible-label: "Nhóm cài đặt";
+                for t in root.tabs: TextButton {
+                    text: t.label;
+                    framed: true;
+                    tab: true;
+                    active: t.id == root.tab;
+                    clicked => { root.select-tab(t.id); }
+                }
+            }
+        }
+        VerticalLayout {
+            padding-left: 24px;
+            padding-right: 24px;
+            padding-top: 16px;
+            spacing: 8px;
+            horizontal-stretch: 1;
+            Serif { text: root.tab == "widget" ? "Từng widget" : "Chung"; font-size: Theme.day; accessible-role: text; }
+            if root.message != "": Text {
+                text: root.message;
+                color: Theme.colors.red;
+                font-family: Theme.sans;
+                font-size: Theme.body;
+                wrap: word-wrap;
+                accessible-role: text;
+                accessible-live-region: assertive;
+            }
+            if root.tab == "widget": HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                for w in root.widgets: TextButton {
+                    text: w.label;
+                    spoken: "Chọn widget: " + w.label;
+                    framed: true;
+                    tab: true;
+                    active: w.id == root.widget;
+                    clicked => { root.select-widget(w.id); }
+                }
+            }
+            Flickable {
+                vertical-stretch: 1;
+                content-height: list.preferred-height;
+                list := VerticalLayout {
+                    padding-bottom: 16px;
+                    for row in root.rows: RowView {
+                        data: row;
+                        changed(id, value) => { root.changed(id, value); }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -127,7 +127,11 @@ impl App {
 
     fn open_calendar(self: &Rc<Self>) -> Result<Shell<CalendarWindow>, slint::PlatformError> {
         let window = CalendarWindow::new()?;
-        push_theme(&window.global::<Theme>(), &self.session.borrow());
+        push_theme(
+            &window.global::<Theme>(),
+            &self.session.borrow(),
+            "calendar",
+        );
         let theme = window.global::<Theme>();
         theme.set_scale(self.session.borrow().font_scale("calendar") as f32);
         theme.set_zoom(self.session.borrow().zoom("calendar") as f32);

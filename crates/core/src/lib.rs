@@ -18,6 +18,7 @@ pub mod reminder_form;
 pub mod reminders;
 pub mod schedule;
 pub mod session;
+pub mod settings_view;
 pub mod sheet;
 pub mod snap;
 pub mod state;

@@ -117,7 +117,11 @@ impl App {
 
     fn open_reminder(self: &Rc<Self>) -> Result<Shell<ReminderWindow>, slint::PlatformError> {
         let window = ReminderWindow::new()?;
-        push_theme(&window.global::<Theme>(), &self.session.borrow());
+        push_theme(
+            &window.global::<Theme>(),
+            &self.session.borrow(),
+            "reminder",
+        );
         let theme = window.global::<Theme>();
         theme.set_scale(self.session.borrow().font_scale("reminder") as f32);
         theme.set_zoom(self.session.borrow().zoom("reminder") as f32);

@@ -151,6 +151,151 @@ pub fn colors(theme: Theme, accent: &str) -> Colors {
     colors
 }
 
+fn is_dark_background(background: Rgba) -> bool {
+    let wall = [0, 0, 0];
+    let white = contrast(rgb(0xffffff), background, wall);
+    let black = contrast(rgb(0x000000), background, wall);
+    white > black
+}
+
+/// Bảng màu của một widget có màu nền hay màu chữ riêng: suy cả bảng từ màu nền, rồi kéo mọi màu chữ
+/// về cực cho tới khi đọc được (4.5:1 trên giấy và vùng phụ).
+pub fn colors_for(
+    theme: Theme,
+    accent: &str,
+    background: Option<&str>,
+    text: Option<&str>,
+) -> Colors {
+    let base = colors(theme, accent);
+    let background = background.and_then(parse_hex);
+    let text = text.and_then(parse_hex);
+    if background.is_none() && text.is_none() {
+        return base;
+    }
+    let paper = background.map_or(base.paper, |[r, g, b]| [r, g, b, 255]);
+    let dark = background.map_or(theme == Theme::Dark, |_| is_dark_background(paper));
+    let (pole, away) = if dark {
+        (rgb(0xffffff), rgb(0x000000))
+    } else {
+        (rgb(0x000000), rgb(0xffffff))
+    };
+    // Bảng màu mượn từ chế độ sáng hay tối hợp với nền.
+    let tone = if background.is_some() {
+        colors(if dark { Theme::Dark } else { Theme::Light }, accent)
+    } else {
+        base
+    };
+    let mut c = Colors { paper, ..tone };
+    if background.is_some() {
+        // Vùng phụ ngả về phía chữ; nếu thế làm chữ khó đọc thì ngả ngược lại.
+        let toward = mix(paper, pole, 0.05);
+        c.surface = if contrast(pole, toward, [0, 0, 0]) >= 4.5
+            && contrast(pole, toward, [255, 255, 255]) >= 4.5
+        {
+            toward
+        } else {
+            mix(paper, away, 0.05)
+        };
+        c.line = mix(paper, pole, 0.14);
+        c.edge = (0..=20)
+            .map(|step| mix(mix(paper, pole, 0.5), pole, f64::from(step) / 20.0))
+            .find(|candidate| {
+                [c.paper, c.surface].iter().all(|&bg| {
+                    contrast(*candidate, bg, [0, 0, 0]) >= 3.0
+                        && contrast(*candidate, bg, [255, 255, 255]) >= 3.0
+                })
+            })
+            .unwrap_or(pole);
+    }
+    let backgrounds = [c.paper, c.surface];
+    let fit = |color: Rgba| fitted_accent([color[0], color[1], color[2]], pole, &backgrounds);
+    c.ink = match text {
+        Some([r, g, b]) => fit([r, g, b, 255]),
+        None => fit(c.ink),
+    };
+    c.muted = match text {
+        // Chữ phụ đi theo màu chữ đã chọn, nhạt hơn một bậc.
+        Some(_) => fit(mix(c.ink, c.paper, 0.25)),
+        None => fit(c.muted),
+    };
+    c.gold = fit(c.gold);
+    c.red = fit(c.red);
+    c.green = fit(c.green);
+    let wanted = parse_hex(accent).unwrap_or(DEFAULT_ACCENT);
+    c.accent = fit([wanted[0], wanted[1], wanted[2], 255]);
+    c.on_accent = if contrast(rgb(0xffffff), c.accent, [0, 0, 0])
+        >= contrast(rgb(0x000000), c.accent, [0, 0, 0])
+    {
+        rgb(0xffffff)
+    } else {
+        rgb(0x000000)
+    };
+    c
+}
+
+#[cfg(test)]
+mod custom_tests {
+    use super::*;
+
+    fn readable(c: &Colors) -> bool {
+        [c.ink, c.muted, c.accent, c.gold, c.red, c.green]
+            .iter()
+            .all(|&text| {
+                [c.paper, c.surface].iter().all(|&bg| {
+                    [[0, 0, 0], [255, 255, 255]]
+                        .iter()
+                        .all(|&wall| contrast(text, bg, wall) >= 4.5)
+                })
+            })
+    }
+
+    #[test]
+    fn without_custom_colors_the_theme_is_untouched() {
+        assert_eq!(
+            colors_for(Theme::Light, "#1e3a8a", None, None),
+            colors(Theme::Light, "#1e3a8a")
+        );
+    }
+
+    #[test]
+    fn a_hard_to_read_text_color_is_adjusted_until_it_reads() {
+        // Trắng trên nền sáng: không đọc được.
+        let c = colors_for(Theme::Light, "#1e3a8a", None, Some("#ffffff"));
+        assert!(readable(&c), "{c:?}");
+        assert_ne!(c.ink, rgb(0xffffff));
+        // Màu dễ đọc được giữ nguyên.
+        let ok = colors_for(Theme::Light, "#1e3a8a", None, Some("#0f172a"));
+        assert_eq!(ok.ink, rgb(0x0f172a));
+    }
+
+    #[test]
+    fn any_background_gives_a_readable_palette_light_or_dark() {
+        for bg in [
+            "#fce7f3", "#172554", "#1f2937", "#808080", "#ffff00", "#000000", "#ffffff",
+        ] {
+            for theme in [Theme::Light, Theme::Dark] {
+                let c = colors_for(theme, "#1e3a8a", Some(bg), None);
+                assert_eq!(c.paper[..3], parse_hex(bg).unwrap(), "{bg}");
+                assert!(readable(&c), "{bg} {theme:?} {c:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_dark_background_gets_light_text() {
+        let c = colors_for(Theme::Light, "#1e3a8a", Some("#172554"), None);
+        assert!(c.ink[0] > 200 && c.ink[1] > 200);
+    }
+
+    #[test]
+    fn a_bad_hex_is_ignored() {
+        assert_eq!(
+            colors_for(Theme::Light, "#1e3a8a", Some("xanh"), Some("đỏ")),
+            colors(Theme::Light, "#1e3a8a")
+        );
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
