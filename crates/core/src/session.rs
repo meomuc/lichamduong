@@ -3,7 +3,9 @@
 //! Giờ hiện tại, thư mục dữ liệu và tỉ lệ màn hình do app truyền vào; lõi không đọc đồng hồ máy.
 //! Mỗi thao tác trả về `Changes` (đã đổi gì) để app chỉ đổ lại phần bị ảnh hưởng.
 
+use crate::calendar::{self, CalendarView, Context, Mode, View};
 use crate::config::{Config, ConfigStore, Layer, Look, Theme, SKINS, WIDGET_KEYS};
+use crate::good_days::{GoodDays, Request};
 use crate::layout::{window_flags, WindowFlags, GUTTER};
 use crate::pointer::{pointer, Pointer};
 use crate::reminders::{agenda, ReminderStore};
@@ -39,11 +41,13 @@ pub struct Changes {
     pub tray: bool,
     /// Lớp, khóa, Độ đậm, Bấm xuyên đổi: app đặt lại cờ cửa sổ.
     pub flags: bool,
+    /// Chế độ xem hay Ngày tốt của Lịch tổng quan đổi (ngày chọn đổi thì đã có `selection`).
+    pub calendar: bool,
 }
 
 impl Changes {
     pub fn any(self) -> bool {
-        self.selection || self.today || self.widgets || self.tray || self.flags
+        self.selection || self.today || self.widgets || self.tray || self.flags || self.calendar
     }
 }
 
@@ -52,6 +56,8 @@ pub struct Session {
     config: ConfigStore,
     reminders: ReminderStore,
     state: AppState,
+    view: View,
+    good: GoodDays,
 }
 
 impl Session {
@@ -63,6 +69,8 @@ impl Session {
             env,
             config,
             reminders,
+            view: View::new(state.selected_date),
+            good: GoodDays::default(),
             state,
         }
     }
@@ -330,6 +338,101 @@ impl Session {
             Layer::Top
         };
         self.set_layer(key, next)
+    }
+
+    /// Dữ liệu Lịch tổng quan; lịch lật theo ngày vừa được chọn.
+    pub fn calendar(&mut self) -> CalendarView {
+        self.view.follow(self.state.revision, self.selected());
+        calendar::build(
+            self.view.mode,
+            self.view.anchor,
+            &Context {
+                selected: self.selected(),
+                today: self.today(),
+                reminders: self.reminders.items(),
+                good: &self.good,
+            },
+        )
+    }
+
+    pub fn set_mode(&mut self, mode: Mode) -> Changes {
+        self.view.follow(self.state.revision, self.selected());
+        if self.view.mode == mode {
+            return Changes::default();
+        }
+        self.view.mode = mode;
+        Changes {
+            calendar: true,
+            ..Changes::default()
+        }
+    }
+
+    /// Lùi hay tiến một Tuần, Tháng hoặc Năm.
+    pub fn shift_view(&mut self, step: i32) -> Changes {
+        self.view.follow(self.state.revision, self.selected());
+        let next = calendar::shift_view(self.view.mode, self.view.anchor, step);
+        if next == self.view.anchor {
+            return Changes::default();
+        }
+        self.view.go_to(next);
+        Changes {
+            calendar: true,
+            ..Changes::default()
+        }
+    }
+
+    /// Nút "Hôm nay": lật tới hôm nay và chọn nó.
+    pub fn view_today(&mut self) -> Changes {
+        let mut changes = self.select(self.today());
+        self.view.follow(self.state.revision, self.selected());
+        self.view.go_to(self.today());
+        changes.calendar = true;
+        changes
+    }
+
+    /// Bấm một tháng ở chế độ Năm: sang chế độ Tháng của tháng đó.
+    pub fn open_month(&mut self, date: NaiveDate) -> Changes {
+        self.view.follow(self.state.revision, self.selected());
+        self.view.mode = Mode::Month;
+        self.view.go_to(date);
+        Changes {
+            calendar: true,
+            ..Changes::default()
+        }
+    }
+
+    fn months_in_view(&mut self) -> Vec<crate::good_days::MonthKey> {
+        self.view.follow(self.state.revision, self.selected());
+        calendar::months_needed(self.view.mode, self.view.anchor, self.selected())
+    }
+
+    /// Ngày tốt còn thiếu của chế độ xem hiện tại; app tải rồi gọi `deliver_good`.
+    pub fn good_requests(&mut self) -> Vec<Request> {
+        let months = self.months_in_view();
+        self.good.request(&months, false)
+    }
+
+    /// Nút thử lại Ngày tốt.
+    pub fn retry_good(&mut self) -> Vec<Request> {
+        let months = self.months_in_view();
+        self.good.retry(&months)
+    }
+
+    /// Kết quả tải một tháng. Kết quả mang phiếu cũ bị bỏ.
+    pub fn deliver_good(
+        &mut self,
+        request: &Request,
+        result: Result<Vec<crate::xemngay::month::GoodDay>, String>,
+    ) -> Changes {
+        Changes {
+            calendar: self.good.deliver(request, result),
+            ..Changes::default()
+        }
+    }
+
+    /// Thư mục cache (Ngày tốt theo tháng).
+    pub fn cache_dir(&self) -> PathBuf {
+        self.env.data_dir.join("cache")
     }
 
     pub fn sheet(&self) -> SheetView {
@@ -682,5 +785,62 @@ mod tests {
         let (seen, flags) = session.flags("tearoff", true, (200, 200), window).unwrap();
         assert!(!seen.ignore && !flags.ignore_mouse);
         assert!(session.flags("khác", false, (0, 0), window).is_none());
+    }
+
+    #[test]
+    fn the_calendar_turns_to_a_day_chosen_elsewhere_and_keeps_manual_paging() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        assert_eq!(session.calendar().title, "Tháng 12, 2026");
+        // Chọn một ngày ở tháng khác (như từ widget khác): lịch lật tới đó.
+        session.select(NaiveDate::from_ymd_opt(2027, 3, 3).unwrap());
+        assert_eq!(session.calendar().title, "Tháng 3, 2027");
+        // Lật tay sang tháng khác, không có lần chọn mới thì giữ nguyên.
+        assert!(session.shift_view(1).calendar);
+        assert_eq!(session.calendar().title, "Tháng 4, 2027");
+        assert_eq!(session.calendar().title, "Tháng 4, 2027");
+        assert!(session.view_today().calendar);
+        assert_eq!(session.calendar().title, "Tháng 12, 2026");
+        assert_eq!(session.selected(), session.today());
+    }
+
+    #[test]
+    fn switching_the_mode_changes_the_title_and_stops_at_the_range() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        assert!(session.set_mode(Mode::Year).calendar);
+        assert!(!session.set_mode(Mode::Year).any());
+        assert_eq!(session.calendar().title, "Năm 2026");
+        assert!(
+            session
+                .open_month(NaiveDate::from_ymd_opt(2026, 3, 1).unwrap())
+                .calendar
+        );
+        assert_eq!(session.calendar().title, "Tháng 3, 2026");
+        session.select(NaiveDate::from_ymd_opt(1900, 1, 1).unwrap());
+        assert!(!session.shift_view(-1).any());
+    }
+
+    #[test]
+    fn good_days_are_requested_once_and_a_late_answer_is_ignored() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        let first = session.good_requests();
+        assert_eq!(first.len(), 1);
+        assert!(session.good_requests().is_empty());
+        // Lỗi rồi thử lại: lần tải mới thay lần cũ.
+        assert!(
+            session
+                .deliver_good(&first[0], Err("mất mạng".into()))
+                .calendar
+        );
+        let retry = session.retry_good();
+        assert_eq!(retry.len(), 1);
+        // Kết quả của lần cũ đến muộn: bỏ, giao diện không phải vẽ lại.
+        assert!(!session.deliver_good(&first[0], Ok(Vec::new())).any());
+        assert!(session.deliver_good(&retry[0], Ok(Vec::new())).calendar);
+        // Chế độ Năm không đánh dấu nên không tải gì.
+        session.set_mode(Mode::Year);
+        assert!(session.good_requests().is_empty());
     }
 }

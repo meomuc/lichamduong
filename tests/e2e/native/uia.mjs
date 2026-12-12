@@ -6,7 +6,7 @@ Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
 $ErrorActionPreference = 'Stop'
 $top = [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
 $root = $null
-foreach ($w in $top) { if ($w.Current.ProcessId -eq [int]$env:UIA_PID -and $w.Current.Name) { $root = $w; break } }
+foreach ($w in $top) { if ($w.Current.ProcessId -eq [int]$env:UIA_PID -and $w.Current.Name -eq $env:UIA_TITLE) { $root = $w; break } }
 if (-not $root) { throw 'chưa có cửa sổ' }
 $all = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
 function Find($name, $prefix) {
@@ -15,11 +15,11 @@ function Find($name, $prefix) {
 }
 `;
 
-function run(pid, body) {
+function run(pid, body, title = "Tờ lịch") {
   const script = `[Console]::OutputEncoding=[Text.Encoding]::UTF8; ${HEAD}\n${body}`;
   const out = execFileSync("powershell", ["-NoProfile", "-Command", script], {
     encoding: "utf8",
-    env: { ...process.env, UIA_PID: String(pid) },
+    env: { ...process.env, UIA_PID: String(pid), UIA_TITLE: title },
   });
   return out.trim();
 }
@@ -40,7 +40,7 @@ public class Mouse{[DllImport("user32.dll")]public static extern bool SetProcess
 [Mouse]::SetProcessDPIAware() | Out-Null
 `;
 
-export function attach(pid) {
+export function attach(pid, widget = "Tờ lịch") {
   return {
     /** Khung ngoài của cửa sổ widget (pixel vật lý). */
     rect: (title = "Tờ lịch") =>
@@ -96,14 +96,18 @@ if ($o -ne [IntPtr]::Zero) { [Flags]::GetClassName($o, $sb, 256) | Out-Null }
         pid,
         "Add-Type -AssemblyName UIAutomationClient; $a = [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition); if (@($a | Where-Object { $_.Current.Name -like '*lunar-native*' }).Count -gt 0) { 'yes' } else { 'no' }",
       ) === "yes",
-    names: () => JSON.parse(run(pid, `@($all | ForEach-Object { $_.Current.Name } | Where-Object { $_ }) | ConvertTo-Json -Compress`) || "[]"),
-    has: (name, prefix = false) => run(pid, `if (Find ${quote(name)} $${prefix}) { 'yes' } else { 'no' }`) === "yes",
+    names: () => JSON.parse(run(pid, `@($all | ForEach-Object { $_.Current.Name } | Where-Object { $_ }) | ConvertTo-Json -Compress`, widget) || "[]"),
+    has: (name, prefix = false) => run(pid, `if (Find ${quote(name)} $${prefix}) { 'yes' } else { 'no' }`, widget) === "yes",
     /** Nhãn đầy đủ của phần tử tìm theo phần đầu của nhãn, hoặc null. */
-    label: (start) => run(pid, `$e = Find ${quote(start)} $true; if ($e) { $e.Current.Name }`) || null,
-    invoke: (name) =>
+    label: (start) => run(pid, `$e = Find ${quote(start)} $true; if ($e) { $e.Current.Name }`, widget) || null,
+    /** Trạng thái chọn của nút chọn được (tab, ô ngày), theo nhãn. */
+    checked: (name, prefix = false) =>
+      run(pid, `$e = Find ${quote(name)} $${prefix}; if ($e) { $e.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState }`, widget) === "On",
+    invoke: (name, prefix = false) =>
       run(
         pid,
-        `$e = Find ${quote(name)} $false; if (-not $e) { throw 'không thấy phần tử' }; $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); 'ok'`,
+        `$e = Find ${quote(name)} $${prefix}; if (-not $e) { throw 'không thấy phần tử' }; try { $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } catch { $e.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle() }; 'ok'`,
+        widget,
       ) === "ok",
   };
 }

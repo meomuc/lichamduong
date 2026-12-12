@@ -1,0 +1,520 @@
+import { Theme } from "theme.slint";
+import { Lucide, Label, Serif, IconButton, TextButton, Rule, Card, HeaderBar, Icon } from "parts.slint";
+
+// Một ô ngày (Tháng) hoặc một hàng ngày (Tuần). `tier`: 0 không có, 1 rất đẹp, 2 tốt.
+export struct Day {
+    iso: string,
+    blank: bool,
+    weekday: string,
+    solar: string,
+    lunar: string,
+    lunar-long: string,
+    outside: bool,
+    selected: bool,
+    today: bool,
+    red: bool,
+    marked: bool,
+    holiday: string,
+    bad: string,
+    rating: string,
+    tier: int,
+    reminder: bool,
+    label: string,
+}
+
+export struct YearDay { text: string, blank: bool, red: bool, today: bool, reminder: bool }
+export struct YearMonth { first: string, title: string, label: string, days: [YearDay] }
+
+// `mode`: 0 Tuần, 1 Tháng, 2 Năm. `good`: 0 xong, 1 đang tải, 2 lỗi.
+export struct CalendarHead {
+    mode: int,
+    title: string,
+    can-back: bool,
+    can-forward: bool,
+    good: int,
+    good-error: string,
+    has-summary: bool,
+    headline: string,
+    good-line: string,
+    can-chi-line: string,
+    hours-line: string,
+    summary-red: bool,
+}
+
+component GoodMark inherits Icon {
+    in property <int> tier;
+    commands: Theme.marks.good;
+    tint: Theme.colors.gold;
+    size: 10px * Theme.zoom;
+    fill: tier == 1 ? Theme.colors.gold : transparent;
+}
+
+component BadMark inherits Icon {
+    commands: Theme.marks.bad;
+    tint: Theme.colors.red;
+    size: 10px * Theme.zoom;
+}
+
+component ReminderMark inherits Icon {
+    commands: Theme.marks.reminder;
+    tint: Theme.colors.gold;
+    size: 10px * Theme.zoom;
+    fill: Theme.colors.gold;
+}
+
+// Vòng quanh ô: ngày đang chọn (liền) và hôm nay (đứt), theo bộ ký hiệu của theme.
+component Ring inherits Path {
+    in property <string> shape;
+    in property <color> tint;
+    in property <length> thickness: 1.5px;
+    commands: root.shape;
+    viewbox-width: 40;
+    viewbox-height: 40;
+    stroke: root.tint;
+    stroke-width: root.thickness * Theme.zoom;
+    fill: transparent;
+    stroke-line-cap: round;
+}
+
+component Focusable inherits Rectangle {
+    in property <string> label;
+    in property <bool> checked;
+    in property <bool> checkable;
+    callback activated;
+    out property <bool> has-focus: focus.has-focus;
+    out property <bool> has-hover: touch.has-hover;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-checkable: root.checkable;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.activated(); }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.activated();
+                return accept;
+            }
+            reject
+        }
+    }
+    touch := TouchArea { clicked => { root.activated(); } }
+    @children
+    if focus.has-focus: Rectangle {
+        border-width: 2px * Theme.zoom;
+        border-color: Theme.colors.accent;
+        border-radius: Theme.radius-md;
+    }
+}
+
+component MonthCell inherits Focusable {
+    in property <Day> d;
+    callback picked(string);
+    height: 44px * Theme.scale * Theme.zoom;
+    label: root.d.label;
+    checkable: true;
+    checked: root.d.selected;
+    activated => { if (!root.d.blank) { root.picked(root.d.iso); } }
+    if !root.d.blank: Rectangle {
+        border-radius: Theme.radius-md;
+        background: root.has-hover ? Theme.colors.surface : transparent;
+        Ring {
+            width: min(parent.width, parent.height);
+            height: min(parent.width, parent.height);
+            shape: Theme.marks.selected;
+            tint: Theme.colors.accent;
+            thickness: 2px;
+            visible: root.d.selected;
+        }
+        Ring {
+            width: min(parent.width, parent.height);
+            height: min(parent.width, parent.height);
+            shape: Theme.marks.today;
+            tint: Theme.colors.gold;
+            visible: root.d.today && !root.d.selected;
+        }
+        VerticalLayout {
+            alignment: center;
+            Text {
+                text: root.d.solar;
+                horizontal-alignment: center;
+                font-family: Theme.serif;
+                font-size: Theme.day;
+                font-weight: root.d.outside && !root.d.selected ? 400 : 700;
+                color: root.d.outside && !root.d.selected ? Theme.colors.muted : root.d.red ? Theme.colors.red : Theme.colors.ink;
+                accessible-role: none;
+            }
+            Text {
+                text: root.d.lunar;
+                horizontal-alignment: center;
+                font-family: Theme.sans;
+                font-size: Theme.meta;
+                font-weight: root.d.marked ? 700 : 400;
+                color: root.d.marked ? Theme.colors.red : Theme.colors.muted;
+                accessible-role: none;
+            }
+        }
+        if root.d.bad != "": BadMark { x: 3px * Theme.zoom; y: 3px * Theme.zoom; }
+        if root.d.tier > 0: GoodMark { x: parent.width - self.width - 3px * Theme.zoom; y: 3px * Theme.zoom; tier: root.d.tier; }
+        if root.d.reminder: ReminderMark { x: parent.width - self.width - 3px * Theme.zoom; y: parent.height - self.height - 3px * Theme.zoom; }
+    }
+}
+
+component WeekRow inherits Focusable {
+    in property <Day> d;
+    callback picked(string);
+    min-height: 44px * Theme.scale * Theme.zoom;
+    label: root.d.label;
+    checkable: true;
+    checked: root.d.selected;
+    activated => { if (!root.d.blank) { root.picked(root.d.iso); } }
+    if !root.d.blank: Rectangle {
+        border-radius: Theme.radius-md;
+        border-width: 1px * Theme.zoom;
+        border-color: root.d.selected ? Theme.colors.accent : root.d.today ? Theme.colors.gold : root.has-hover ? Theme.colors.edge : transparent;
+        HorizontalLayout {
+            padding-left: 12px * Theme.zoom;
+            padding-right: 12px * Theme.zoom;
+            spacing: 12px * Theme.zoom;
+            Text {
+                width: 28px * Theme.scale * Theme.zoom;
+                text: root.d.weekday;
+                vertical-alignment: center;
+                font-size: Theme.meta;
+                font-weight: 700;
+                color: root.d.red ? Theme.colors.red : Theme.colors.muted;
+                accessible-role: none;
+            }
+            Text {
+                width: 28px * Theme.scale * Theme.zoom;
+                text: root.d.solar;
+                vertical-alignment: center;
+                horizontal-alignment: right;
+                font-family: Theme.serif;
+                font-size: Theme.day;
+                font-weight: 700;
+                color: root.d.red ? Theme.colors.red : Theme.colors.ink;
+                accessible-role: none;
+            }
+            Text {
+                text: root.d.lunar-long;
+                vertical-alignment: center;
+                font-size: Theme.body;
+                font-weight: root.d.marked ? 700 : 400;
+                color: root.d.marked ? Theme.colors.red : Theme.colors.muted;
+                accessible-role: none;
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: root.d.holiday != "" ? root.d.holiday : root.d.bad != "" && root.d.tier == 0 ? root.d.bad : root.d.tier > 0 ? root.d.rating : "";
+                overflow: elide;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+                font-size: Theme.meta;
+                font-weight: 600;
+                color: root.d.holiday != "" || root.d.tier == 0 ? Theme.colors.red : Theme.colors.gold;
+                accessible-role: none;
+            }
+            VerticalLayout {
+                alignment: center;
+                HorizontalLayout {
+                    spacing: 4px * Theme.zoom;
+                    if root.d.bad != "": BadMark {}
+                    if root.d.tier > 0: GoodMark { tier: root.d.tier; }
+                    if root.d.reminder: ReminderMark {}
+                }
+            }
+        }
+    }
+}
+
+component YearMonthButton inherits Focusable {
+    in property <YearMonth> m;
+    callback opened(string);
+    label: root.m.label;
+    activated => { root.opened(root.m.first); }
+    Rectangle {
+        border-radius: Theme.radius-md;
+        border-width: 1px * Theme.zoom;
+        border-color: root.has-hover ? Theme.colors.accent : Theme.colors.line;
+        background: root.has-hover ? Theme.colors.surface : transparent;
+        VerticalLayout {
+            padding: 4px * Theme.zoom;
+            Text {
+                text: root.m.title;
+                horizontal-alignment: center;
+                font-size: Theme.meta;
+                font-weight: 700;
+                color: Theme.colors.accent;
+                height: Theme.meta-line;
+                accessible-role: none;
+            }
+            GridLayout {
+                for day[i] in root.m.days: Rectangle {
+                    row: Math.floor(i / 7);
+                    col: Math.mod(i, 7);
+                    height: 14px * Theme.scale * Theme.zoom;
+                    if !day.blank: Rectangle {
+                        border-radius: 7px * Theme.zoom;
+                        border-width: day.today ? 1px * Theme.zoom : 0px;
+                        border-color: Theme.colors.accent;
+                        Text {
+                            text: day.text;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            font-size: Theme.meta;
+                            font-weight: day.today || day.reminder ? 700 : 400;
+                            color: day.today ? Theme.colors.accent : day.red ? Theme.colors.red : day.reminder ? Theme.colors.gold : Theme.colors.ink;
+                            accessible-role: none;
+                        }
+                        if day.reminder: Rectangle {
+                            y: parent.height - 2px * Theme.zoom;
+                            x: parent.width / 2 - 4px * Theme.zoom;
+                            width: 8px * Theme.zoom;
+                            height: 1.5px * Theme.zoom;
+                            background: Theme.colors.gold;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component KeyItem inherits HorizontalLayout {
+    in property <string> text;
+    spacing: 4px * Theme.zoom;
+    @children
+    Text {
+        text: root.text;
+        font-size: Theme.meta;
+        color: Theme.colors.muted;
+        vertical-alignment: center;
+    }
+}
+
+// Lề 8px trong suốt quanh thẻ giấy; cỡ cửa sổ theo nội dung. Mọi số đo nhân với Theme.zoom.
+export component CalendarWindow inherits Window {
+    title: "Lịch tổng quan";
+    no-frame: true;
+    background: transparent;
+    always-on-top: false;
+    in property <CalendarHead> head;
+    in property <[Day]> days;
+    in property <[YearMonth]> year-months;
+    in property <length> screen-limit: 900px;
+    in property <bool> pinned;
+    in property <bool> locked;
+    callback set-mode(int);
+    callback shift(int);
+    callback today;
+    callback pick(string);
+    callback open-month(string);
+    callback retry-good;
+    callback drag;
+    callback pin;
+    callback hide-widget;
+    callback chosen(string);
+
+    width: 372px * Theme.zoom;
+    height: min(body.preferred-height + 58px * Theme.zoom, root.screen-limit);
+
+    Card {
+        VerticalLayout {
+            HeaderBar {
+                drag => { root.drag(); }
+                for name[i] in ["Tuần", "Tháng", "Năm"]: VerticalLayout {
+                    alignment: center;
+                    TextButton {
+                        text: name;
+                        family: Theme.serif;
+                        tab: true;
+                        active: root.head.mode == i;
+                        clicked => { root.set-mode(i); }
+                    }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        commands: Lucide.pin;
+                        icon-size: 14px * Theme.zoom;
+                        label: root.pinned ? "Bỏ ghim" : "Ghim trên cùng";
+                        active: root.pinned;
+                        clicked => { root.pin(); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        commands: Lucide.minus;
+                        label: "Ẩn widget";
+                        clicked => { root.hide-widget(); }
+                    }
+                }
+            }
+            Flickable {
+                content-height: body.preferred-height;
+                body := VerticalLayout {
+                    padding: 8px * Theme.zoom;
+                    spacing: 4px * Theme.zoom;
+                    HorizontalLayout {
+                        height: 32px * Theme.zoom;
+                        spacing: 4px * Theme.zoom;
+                        VerticalLayout {
+                            alignment: center;
+                            IconButton {
+                                commands: Lucide.left;
+                                label: "Lùi";
+                                enabled: root.head.can-back;
+                                clicked => { root.shift(-1); }
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            IconButton {
+                                commands: Lucide.right;
+                                label: "Tiến";
+                                enabled: root.head.can-forward;
+                                clicked => { root.shift(1); }
+                            }
+                        }
+                        Serif {
+                            horizontal-stretch: 1;
+                            text: root.head.title;
+                            height: 32px * Theme.zoom;
+                            accessible-role: text;
+                            accessible-label: root.head.title;
+                            accessible-live-region: polite;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            TextButton { text: "Hôm nay"; framed: true; clicked => { root.today(); } }
+                        }
+                    }
+                    if root.head.mode == 1: VerticalLayout {
+                        spacing: 2px * Theme.zoom;
+                        HorizontalLayout {
+                            for name[i] in ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]: Text {
+                                horizontal-stretch: 1;
+                                text: name;
+                                horizontal-alignment: center;
+                                font-size: Theme.meta;
+                                font-weight: 700;
+                                color: i == 6 ? Theme.colors.red : Theme.colors.muted;
+                                height: Theme.meta-line;
+                                accessible-role: none;
+                            }
+                        }
+                        Rule {}
+                        GridLayout {
+                            spacing: 2px * Theme.zoom;
+                            for day[i] in root.days: MonthCell {
+                                row: Math.floor(i / 7);
+                                col: Math.mod(i, 7);
+                                d: day;
+                                picked(iso) => { root.pick(iso); }
+                            }
+                        }
+                    }
+                    if root.head.mode == 0: VerticalLayout {
+                        spacing: 2px * Theme.zoom;
+                        for day in root.days: WeekRow {
+                            d: day;
+                            picked(iso) => { root.pick(iso); }
+                        }
+                    }
+                    if root.head.mode == 2: GridLayout {
+                        spacing: 4px * Theme.zoom;
+                        for m[i] in root.year-months: YearMonthButton {
+                            row: Math.floor(i / 3);
+                            col: Math.mod(i, 3);
+                            m: m;
+                            opened(first) => { root.open-month(first); }
+                        }
+                    }
+                    if root.head.mode != 2: HorizontalLayout {
+                        alignment: center;
+                        spacing: 12px * Theme.zoom;
+                        height: Theme.meta-line + 4px * Theme.zoom;
+                        if root.head.good == 1: Text {
+                            text: "Đang tải ngày tốt…";
+                            font-size: Theme.meta;
+                            color: Theme.colors.muted;
+                            vertical-alignment: center;
+                        }
+                        if root.head.good == 2: Text {
+                            text: "Chưa tải được ngày tốt";
+                            font-size: Theme.meta;
+                            color: Theme.colors.muted;
+                            vertical-alignment: center;
+                            accessible-label: "Chưa tải được ngày tốt: " + root.head.good-error;
+                        }
+                        if root.head.good == 2: VerticalLayout {
+                            alignment: center;
+                            IconButton {
+                                commands: Lucide.refresh;
+                                icon-size: 12px * Theme.zoom;
+                                label: "Thử tải lại ngày tốt";
+                                clicked => { root.retry-good(); }
+                            }
+                        }
+                        if root.head.good == 0: KeyItem {
+                            text: "Rất đẹp";
+                            GoodMark { tier: 1; }
+                        }
+                        if root.head.good == 0: KeyItem {
+                            text: "Tốt";
+                            GoodMark { tier: 2; }
+                        }
+                        KeyItem {
+                            text: "Ngày xấu";
+                            BadMark {}
+                        }
+                        KeyItem {
+                            text: "Nhắc nhở";
+                            ReminderMark {}
+                        }
+                    }
+                    if root.head.has-summary: VerticalLayout {
+                        spacing: 0px;
+                        Rule {}
+                        VerticalLayout {
+                            padding-top: 4px * Theme.zoom;
+                            Label {
+                                text: root.head.headline;
+                                font-weight: 700;
+                                color: root.head.summary-red ? Theme.colors.red : Theme.colors.ink;
+                            }
+                            if root.head.good-line != "": Label {
+                                text: root.head.good-line;
+                                font-size: Theme.meta;
+                                font-weight: 700;
+                                color: Theme.colors.gold;
+                                height: Theme.meta-line;
+                            }
+                            Label {
+                                text: root.head.can-chi-line;
+                                font-size: Theme.meta;
+                                color: Theme.colors.muted;
+                                height: Theme.meta-line;
+                            }
+                            Label {
+                                text: root.head.hours-line;
+                                font-size: Theme.meta;
+                                color: Theme.colors.gold;
+                                height: Theme.meta-line;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    ContextMenuArea {
+        Menu {
+            MenuItem { title: "Cài đặt…"; activated => { root.chosen("ctx:calendar:settings"); } }
+            MenuItem { title: root.locked ? "Mở khóa vị trí" : "Khóa vị trí"; activated => { root.chosen("ctx:calendar:lock"); } }
+            MenuItem { title: "Ẩn widget"; activated => { root.chosen("ctx:calendar:hide"); } }
+        }
+    }
+}

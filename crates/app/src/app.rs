@@ -2,7 +2,9 @@
 
 use crate::theme;
 use crate::win;
-use crate::{AppTray, Observance, Palette, Sheet, TearoffWindow, Theme, TrayItem};
+use crate::{
+    AppTray, CalendarWindow, Marks, Observance, Palette, Sheet, TearoffWindow, Theme, TrayItem,
+};
 use chrono::Local;
 use lunar_core::menu_action::{parse_action, Action};
 use lunar_core::session::{Changes, Session};
@@ -16,6 +18,50 @@ use std::{
     rc::Rc,
     time::{Duration, Instant},
 };
+
+/// Nối các nút chung của khung (kéo, ghim, ẩn, menu chuột phải) của một cửa sổ widget với lõi.
+macro_rules! wire_frame {
+    ($app:expr, $window:expr, $key:literal) => {{
+        $window.on_drag({
+            let (weak, app) = ($window.as_weak(), Rc::downgrade($app));
+            move || {
+                let (Some(window), Some(app)) = (weak.upgrade(), app.upgrade()) else {
+                    return;
+                };
+                if !app.session.borrow().is_locked($key) {
+                    crate::win::drag(window.window());
+                }
+            }
+        });
+        $window.on_pin({
+            let app = Rc::downgrade($app);
+            move || {
+                if let Some(app) = app.upgrade() {
+                    let result = app.session.borrow_mut().toggle_pin($key);
+                    app.finish(result);
+                }
+            }
+        });
+        $window.on_hide_widget({
+            let app = Rc::downgrade($app);
+            move || {
+                if let Some(app) = app.upgrade() {
+                    app.choose(concat!("ctx:", $key, ":hide"));
+                }
+            }
+        });
+        $window.on_chosen({
+            let app = Rc::downgrade($app);
+            move |id| {
+                if let Some(app) = app.upgrade() {
+                    app.choose(&id);
+                }
+            }
+        });
+    }};
+}
+
+mod calendar;
 
 /// Cửa sổ đứng yên bao lâu thì coi như kéo xong.
 const SETTLE: Duration = Duration::from_millis(300);
@@ -37,6 +83,8 @@ pub struct Shell<C: ComponentHandle> {
 pub struct App {
     session: RefCell<Session>,
     sheet: RefCell<Option<Shell<TearoffWindow>>>,
+    calendar: RefCell<Option<Shell<CalendarWindow>>>,
+    good: calendar::GoodLoader,
     tray: AppTray,
 }
 
@@ -59,10 +107,18 @@ fn tray_items(items: &[CoreItem]) -> ModelRc<TrayItem> {
     ))
 }
 
-fn push_theme(window: &TearoffWindow, session: &Session) {
+fn push_theme(theme: &Theme<'_>, session: &Session) {
     let look = session.look();
     let c = theme::colors(look.theme, &look.accent);
-    window.global::<Theme>().set_colors(Palette {
+    let marks = theme::simple_marks();
+    theme.set_marks(Marks {
+        selected: marks.selected.as_str().into(),
+        today: marks.today.as_str().into(),
+        good: marks.good.as_str().into(),
+        bad: marks.bad.as_str().into(),
+        reminder: marks.reminder.as_str().into(),
+    });
+    theme.set_colors(Palette {
         paper: color(c.paper),
         surface: color(c.surface),
         line: color(c.line),
@@ -112,6 +168,8 @@ impl App {
         let app = Rc::new(Self {
             session: RefCell::new(session),
             sheet: RefCell::new(None),
+            calendar: RefCell::new(None),
+            good: calendar::GoodLoader::default(),
             tray: AppTray::new()?,
         });
         app.tray.on_chosen({
@@ -129,6 +187,7 @@ impl App {
 
     /// Mở hoặc đóng cửa sổ để khớp với widget nào đang bật; widget tắt không giữ cửa sổ nào.
     pub fn reconcile(self: &Rc<Self>) {
+        self.reconcile_calendar();
         let wanted = self.session.borrow().is_visible("tearoff");
         let open = self.sheet.borrow().is_some();
         match (wanted, open) {
@@ -149,47 +208,12 @@ impl App {
 
     fn open_sheet(self: &Rc<Self>) -> Result<Shell<TearoffWindow>, slint::PlatformError> {
         let window = TearoffWindow::new()?;
-        push_theme(&window, &self.session.borrow());
+        push_theme(&window.global::<Theme>(), &self.session.borrow());
         let theme = window.global::<Theme>();
         theme.set_scale(self.session.borrow().font_scale("tearoff") as f32);
         theme.set_zoom(self.session.borrow().zoom("tearoff") as f32);
         push_sheet(&window, &self.session.borrow().sheet());
-        window.on_drag({
-            let (weak, app) = (window.as_weak(), Rc::downgrade(self));
-            move || {
-                let (Some(window), Some(app)) = (weak.upgrade(), app.upgrade()) else {
-                    return;
-                };
-                if !app.session.borrow().is_locked("tearoff") {
-                    win::drag(window.window());
-                }
-            }
-        });
-        window.on_pin({
-            let app = Rc::downgrade(self);
-            move || {
-                if let Some(app) = app.upgrade() {
-                    let result = app.session.borrow_mut().toggle_pin("tearoff");
-                    app.finish(result);
-                }
-            }
-        });
-        window.on_hide_widget({
-            let app = Rc::downgrade(self);
-            move || {
-                if let Some(app) = app.upgrade() {
-                    app.choose("ctx:tearoff:hide");
-                }
-            }
-        });
-        window.on_chosen({
-            let app = Rc::downgrade(self);
-            move |id| {
-                if let Some(app) = app.upgrade() {
-                    app.choose(&id);
-                }
-            }
-        });
+        wire_frame!(self, window, "tearoff");
         window.on_step_day({
             let weak = Rc::downgrade(self);
             move |by| {
@@ -209,6 +233,11 @@ impl App {
         let mut rects = Vec::new();
         if key != "tearoff" {
             if let Some(shell) = &*self.sheet.borrow() {
+                rects.extend(win::outer_rect(shell.window.window()));
+            }
+        }
+        if key != "calendar" {
+            if let Some(shell) = &*self.calendar.borrow() {
                 rects.extend(win::outer_rect(shell.window.window()));
             }
         }
@@ -345,6 +374,10 @@ impl App {
             if let Some(shell) = &*self.sheet.borrow() {
                 self.push_state(&shell.window);
             }
+            self.push_calendar_state();
+        }
+        if changes.selection || changes.calendar {
+            self.refresh_calendar();
         }
         if changes.selection {
             if let Some(shell) = &*self.sheet.borrow() {
