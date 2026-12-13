@@ -8,7 +8,6 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-/// Theme chọn được, cái đầu là mặc định; theme mới phải thêm vào đây.
 /// Theme đã dựng cho bản native: (mã trong `SKINS`, tên hiện trên menu khay).
 pub const BUILT_SKINS: [(&str, &str); 3] = [
     ("modern", "Đơn giản"),
@@ -20,6 +19,7 @@ pub fn is_built(skin: &str) -> bool {
     BUILT_SKINS.iter().any(|(id, _)| *id == skin)
 }
 
+/// Theme chọn được, cái đầu là mặc định; theme mới phải thêm vào đây.
 pub const SKINS: [&str; 7] = [
     "modern",
     "bloc",

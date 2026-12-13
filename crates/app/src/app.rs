@@ -152,7 +152,8 @@ fn push_theme(theme: &Theme<'_>, session: &Session, key: &str) {
         theme.set_scale(session.font_scale(key) as f32);
         theme.set_zoom(session.zoom(key) as f32);
     }
-    push_art(theme, skin, look.theme, &c);
+    let custom_background = custom.is_some_and(|w| w.background.is_some());
+    push_art(theme, skin, look.theme, &c, custom_background);
     let marks = theme::skin_marks(skin);
     theme.set_marks(Marks {
         selected: marks.selected.as_str().into(),
@@ -179,7 +180,13 @@ fn push_theme(theme: &Theme<'_>, session: &Session, key: &str) {
 }
 
 /// Hình dạng và hoa văn của theme; màu nét gáy lấy từ bảng màu đang dùng.
-fn push_art(theme: &Theme<'_>, skin: &str, mode: ConfigTheme, colors: &theme::Colors) {
+fn push_art(
+    theme: &Theme<'_>,
+    skin: &str,
+    mode: ConfigTheme,
+    colors: &theme::Colors,
+    custom_background: bool,
+) {
     let art = theme::skin_art(skin);
     theme.set_flat(art.flat);
     theme.set_ornaments(art.ornaments);
@@ -193,7 +200,7 @@ fn push_art(theme: &Theme<'_>, skin: &str, mode: ConfigTheme, colors: &theme::Co
     let [corner_tl, corner_tr, corner_bl, corner_br] = art.corners.map(SharedString::from);
     theme.set_art(Art {
         band: art.band.into(),
-        band_ink: color(if gold { colors.gold } else { colors.paper }),
+        band_ink: color(theme::band_ink(colors, gold, custom_background)),
         header_band: art.header_band,
         watermark: art.watermark.into(),
         watermark_box_w: art.watermark_box[0],

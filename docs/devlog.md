@@ -1,5 +1,14 @@
 # Devlog
 
+### [13/12/2026 - 15:03] - Task: Sửa các lỗi review của theme (Cấp: M)
+* **1. Thay đổi:**
+  - Module/thư mục: `crates/app`, `crates/core`
+  - File tạo/sửa: `theme.rs` (`customize`, `band_ink`), `app.rs`, `calendar.slint` (rê chuột chế độ Tuần, vòng hôm nay ở chế độ Năm), `config.rs` (chú thích đặt đúng chỗ)
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** màu riêng của widget được áp lên bảng màu của theme đang dùng thay vì bảng Đơn giản; nét dải gáy đổi sang màu sáng khi nền riêng làm nó chìm.
+* **3. Kiểm chứng:** `npm run check` đạt (core 291, app 37); `npm run e2e` 125 PASS, 0 FAIL (lượt đầu mục Cài đặt trượt 2 kiểm tra, chạy lại riêng và cả bộ đều đạt); chụp app thật chế độ Năm và Tờ lịch nền riêng.
+* **4. Rủi ro / cần review:** hiệu ứng rê chuột chế độ Tuần chưa thử bằng chuột thật; e2e mục Cài đặt có thể chập chờn do chờ cố định.
+
 ### [13/12/2026 - 14:28] - Task: e2e tính ngày lúc chạy (Cấp: M)
 * **1. Thay đổi:**
   - Module/thư mục: `tests/e2e/native`

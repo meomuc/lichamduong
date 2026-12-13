@@ -158,15 +158,22 @@ fn is_dark_background(background: Rgba) -> bool {
     white > black
 }
 
-/// Bảng màu của một widget có màu nền hay màu chữ riêng: suy cả bảng từ màu nền, rồi kéo mọi màu chữ
-/// về cực cho tới khi đọc được (4.5:1 trên giấy và vùng phụ).
-pub fn colors_for(
+/// Bảng màu theme Đơn giản của một widget có màu nền hay màu chữ riêng.
+#[cfg(test)]
+fn colors_for(theme: Theme, accent: &str, background: Option<&str>, text: Option<&str>) -> Colors {
+    customize(colors, theme, accent, background, text)
+}
+
+/// Áp màu nền, màu chữ riêng lên bảng màu `palette` của theme: suy cả bảng từ màu nền, rồi kéo mọi
+/// màu chữ về cực cho tới khi đọc được (4.5:1 trên giấy và vùng phụ).
+fn customize(
+    palette: fn(Theme, &str) -> Colors,
     theme: Theme,
     accent: &str,
     background: Option<&str>,
     text: Option<&str>,
 ) -> Colors {
-    let base = colors(theme, accent);
+    let base = palette(theme, accent);
     let background = background.and_then(parse_hex);
     let text = text.and_then(parse_hex);
     if background.is_none() && text.is_none() {
@@ -181,7 +188,7 @@ pub fn colors_for(
     };
     // Bảng màu mượn từ chế độ sáng hay tối hợp với nền.
     let tone = if background.is_some() {
-        colors(if dark { Theme::Dark } else { Theme::Light }, accent)
+        palette(if dark { Theme::Dark } else { Theme::Light }, accent)
     } else {
         base
     };
@@ -480,14 +487,22 @@ pub fn skin_colors(
     background: Option<&str>,
     text: Option<&str>,
 ) -> Colors {
-    if background.is_none() && text.is_none() {
-        match skin {
-            "zen" => return zen_colors(theme, accent),
-            "bloc" => return dinh_colors(theme, accent),
-            _ => {}
-        }
+    let palette = match skin {
+        "zen" => zen_colors,
+        "bloc" => dinh_colors,
+        _ => colors,
+    };
+    customize(palette, theme, accent, background, text)
+}
+
+/// Màu nét dải gáy. Nền riêng có thể làm nét chìm vào dải: khi đó dùng màu sáng.
+pub fn band_ink(colors: &Colors, gold: bool, custom_background: bool) -> Rgba {
+    let ink = if gold { colors.gold } else { colors.paper };
+    if custom_background && contrast(ink, colors.band, [0, 0, 0]) < 3.0 {
+        rgb(0xfff8e8)
+    } else {
+        ink
     }
-    colors_for(theme, accent, background, text)
 }
 
 pub fn skin_marks(skin: &str) -> MarkPaths {
@@ -563,11 +578,48 @@ mod zen_tests {
     }
 
     #[test]
-    fn a_custom_widget_colour_still_wins_over_the_skin() {
-        assert_eq!(
-            skin_colors("zen", Theme::Light, "#9c3d63", Some("#172554"), None),
-            colors_for(Theme::Light, "#9c3d63", Some("#172554"), None)
-        );
+    fn a_custom_text_colour_keeps_the_skin_palette() {
+        for skin in ["zen", "bloc"] {
+            let stock = skin_colors(skin, Theme::Light, "#9c3d63", None, None);
+            let c = skin_colors(skin, Theme::Light, "#9c3d63", None, Some("#112233"));
+            assert_eq!(
+                (c.paper, c.surface, c.band),
+                (stock.paper, stock.surface, stock.band)
+            );
+            assert_eq!(c.ink, rgb(0x112233), "{skin}");
+        }
+    }
+
+    #[test]
+    fn a_custom_background_keeps_the_skin_band_and_stays_readable() {
+        for skin in ["zen", "bloc"] {
+            for background in ["#fce7f3", "#172554", "#808080"] {
+                let c = skin_colors(skin, Theme::Light, "#9c3d63", Some(background), None);
+                assert_eq!(c.paper[..3], parse_hex(background).unwrap());
+                let dark = is_dark_background(c.paper);
+                let mode = if dark { Theme::Dark } else { Theme::Light };
+                let stock = skin_colors(skin, mode, "#9c3d63", None, None);
+                assert_eq!(c.band, stock.band, "{skin} {background}");
+                for text in [c.ink, c.muted, c.accent, c.gold, c.red, c.green] {
+                    assert!(
+                        readable_on(text, &[c.paper, c.surface]),
+                        "{skin} {background}"
+                    );
+                }
+                let ink = band_ink(&c, false, true);
+                assert!(
+                    contrast(ink, c.band, [0, 0, 0]) >= 3.0,
+                    "{skin} {background}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn stock_palettes_keep_their_designed_band_ink() {
+        let c = skin_colors("zen", Theme::Dark, "#9c3d63", None, None);
+        assert_eq!(band_ink(&c, false, false), c.paper);
+        assert_eq!(band_ink(&c, true, false), c.gold);
     }
 }
 
