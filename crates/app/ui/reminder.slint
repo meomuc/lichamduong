@@ -217,7 +217,7 @@ export component ReminderWindow inherits Window {
         VerticalLayout {
             HeaderBar {
                 drag => { root.drag(); }
-                Serif { text: "Nhắc nhở"; height: 40px * Theme.zoom; horizontal-stretch: 1; }
+                Serif { text: "Nhắc nhở"; height: 40px * Theme.zoom; horizontal-stretch: 1; color: Theme.art.header-bar ? Theme.art.header-ink : Theme.colors.ink; }
                 VerticalLayout {
                     alignment: center;
                     IconButton {
@@ -225,6 +225,7 @@ export component ReminderWindow inherits Window {
                         icon-size: 14px * Theme.zoom;
                         label: root.pinned ? "Bỏ ghim" : "Ghim trên cùng";
                         active: root.pinned;
+                        on-bar: true;
                         clicked => { root.pin(); }
                     }
                 }
@@ -233,6 +234,7 @@ export component ReminderWindow inherits Window {
                     IconButton {
                         commands: Lucide.minus;
                         label: "Ẩn widget";
+                        on-bar: true;
                         clicked => { root.hide-widget(); }
                     }
                 }
@@ -325,6 +327,8 @@ export component ReminderWindow inherits Window {
                         for name[i] in ["Không lặp", "Ngày", "Tuần", "Tháng", "Năm"]: TextButton {
                             text: name;
                             spoken: i == 0 ? "Không lặp" : "Lặp hằng " + name.to-lowercase();
+                            // Phông theme vẽ từ file rộng hơn: hàng năm nút phải dùng cỡ chữ phụ.
+                            size: Theme.art.drawn ? Theme.meta : Theme.body;
                             framed: true;
                             tab: true;
                             active: root.data.cycle == i;

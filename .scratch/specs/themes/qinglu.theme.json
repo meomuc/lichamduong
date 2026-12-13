@@ -1,0 +1,143 @@
+{
+ "id": "qinglu",
+ "name": "Công Bút · Thanh Lục",
+ "feel": "Một bức thanh lục sơn thủy trên lụa: lam ngọc, lục ngọc, son và vàng; nét mảnh, sắc, cổ trang rực rỡ.",
+ "fonts": {
+  "serif": "Cormorant Upright",
+  "sans": "Cormorant Upright",
+  "display": "Charmonman Bold"
+ },
+ "shape": {
+  "radius-sm": 4,
+  "radius-md": 4,
+  "radius-lg": 4,
+  "border-width": 1,
+  "shadow": {
+   "x": 0,
+   "y": 2,
+   "blur": 8,
+   "color": "#0B1A2A57"
+  },
+  "texture-opacity": 0.08,
+  "header-style": "band"
+ },
+ "modes": {
+  "light": {
+   "paper": "#F6ECCF",
+   "surface": "#EBDDB2",
+   "line": "#D5C28F",
+   "edge": "#7E6A35",
+   "ink": "#1E2A24",
+   "muted": "#4F5749",
+   "on-accent": "#FFFFFF",
+   "gold": "#6E4C00",
+   "red": "#A4231A",
+   "green": "#135C3D",
+   "band": "#A4231A",
+   "ring": "#8A6B1F"
+  },
+  "dark": {
+   "paper": "#101C33",
+   "surface": "#192A4A",
+   "line": "#34496F",
+   "edge": "#8B8A62",
+   "ink": "#F3E9C8",
+   "muted": "#C0B791",
+   "on-accent": "#101C33",
+   "gold": "#E5C266",
+   "red": "#FF8F7A",
+   "green": "#83D3AC",
+   "band": "#7E1F19",
+   "ring": "#C9A24B"
+  }
+ },
+ "accents": [
+  "#17508A",
+  "#135C3D",
+  "#A4231A",
+  "#7A4A1E"
+ ],
+ "accent-names": [
+  "Thạch thanh",
+  "Thạch lục",
+  "Chu sa",
+  "Giả thạch"
+ ],
+ "proposed": {
+  "_note": "Ngoài hợp đồng §3 của brief, chỉ nạp khi được duyệt.",
+  "deco": {
+   "light": {
+    "azure": "#1F6096",
+    "azure2": "#2C86A8",
+    "mala": "#2F9270",
+    "mala2": "#8CC3A0",
+    "ochre": "#C79355",
+    "leaf": "#B58A2A",
+    "leaf-light": "#F3D98A",
+    "cinnabar": "#B5301F",
+    "shell": "#FBF7E9",
+    "water": "#3E7F9E",
+    "pine": "#1D5A3E",
+    "bar1": "#1F5C92",
+    "bar2": "#153F6B",
+    "bartext": "#F7E3A1"
+   },
+   "dark": {
+    "azure": "#2A6FA8",
+    "azure2": "#2F7F9E",
+    "mala": "#2B8266",
+    "mala2": "#3F7F6B",
+    "ochre": "#8A6436",
+    "leaf": "#D4AC52",
+    "leaf-light": "#F3D98A",
+    "cinnabar": "#C0392B",
+    "shell": "#E9E2CC",
+    "water": "#6FA7C4",
+    "pine": "#57B089",
+    "bar1": "#1B3866",
+    "bar2": "#0D1D3A",
+    "bartext": "#F3D98A"
+   }
+  },
+  "accent-dark-default": "#8CCBFF",
+  "icons": {
+   "viewbox": [
+    24,
+    24
+   ],
+   "size": 20,
+   "stroke": 2,
+   "gem": "leaf",
+   "paths": {
+    "pin": [
+     "M8 4H16 M9.500 4V10L6 14.500H18L14.500 10V4 M12 14.500V21",
+     "M12 6a1.800 1.800 0 1 1 0 3.600a1.800 1.800 0 1 1 0-3.600"
+    ],
+    "minus": [
+     "M3.500 13C6.500 10.500 9 13.500 12 12C15 10.500 17.500 13.500 20.500 11",
+     "M3.500 11.200L5.300 13L3.500 14.800L1.700 13Z M20.500 9.200L22.300 11L20.500 12.800L18.700 11Z"
+    ],
+    "refresh": [
+     "M19.500 12A7.500 7.500 0 1 1 16.500 6 M16.500 2.500L16.800 6.400L13 7",
+     "M12 10.400L13.600 12L12 13.600L10.400 12Z"
+    ],
+    "down": [
+     "M5 9C8 9.500 10.500 12.500 12 16C13.500 12.500 16 9.500 19 9",
+     ""
+    ],
+    "right": [
+     "M9 5C9.500 8 12.500 10.500 16 12C12.500 13.500 9.500 16 9 19",
+     ""
+    ],
+    "prev": [
+     "M15 4C13.500 8 10.500 10.500 6.500 12C10.500 13.500 13.500 16 15 20 M17.500 8C16.500 10 14.500 11.200 12.500 12C14.500 12.800 16.500 14 17.500 16",
+     "M9.800 10.600L11.200 12L9.800 13.400L8.400 12Z"
+    ],
+    "next": [
+     "M9 4C10.500 8 13.500 10.500 17.500 12C13.500 13.500 10.500 16 9 20 M6.500 8C7.500 10 9.500 11.200 11.500 12C9.500 12.800 7.500 14 6.500 16",
+     "M14.200 10.600L15.600 12L14.200 13.400L12.800 12Z"
+    ]
+   }
+  }
+ }
+}

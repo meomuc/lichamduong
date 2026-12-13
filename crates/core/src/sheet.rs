@@ -1,7 +1,7 @@
 //! Dữ liệu hiển thị của Tờ lịch, viết sẵn bằng chuỗi tiếng Việt: giao diện chỉ việc chép.
 
 use crate::config::Observances as Switches;
-use crate::lunar::{day_info, DayInfo};
+use crate::lunar::{day_info, han_can_chi, DayInfo};
 use crate::observances::{Group, Observance};
 use crate::state::{MAX_YEAR, MIN_YEAR};
 use chrono::{Datelike, NaiveDate};
@@ -95,6 +95,8 @@ pub struct SheetView {
     pub more_names: String,
     pub lunar_line: String,
     pub can_chi_line: String,
+    /// Can chi của ngày viết bằng chữ Hán, cho ấn trên tờ lịch.
+    pub seal: String,
     pub quote: String,
     pub can_step_back: bool,
     pub can_step_forward: bool,
@@ -145,6 +147,7 @@ pub fn sheet_view(info: &DayInfo, switches: &Switches) -> SheetView {
             "Ngày {} · Tháng {} · Năm {}",
             info.day_can_chi, info.month_can_chi, info.year_can_chi
         ),
+        seal: han_can_chi(&info.day_can_chi),
         quote: quote_for(date).to_string(),
         can_step_back: date.year() > MIN_YEAR || (date.month(), date.day()) > (1, 1),
         can_step_forward: date.year() < MAX_YEAR || (date.month(), date.day()) < (12, 31),
@@ -184,6 +187,7 @@ mod tests {
         assert!(view.red);
         assert_eq!(view.lunar_line, "Ngày 5 tháng 11 âm lịch");
         assert!(view.can_chi_line.starts_with("Ngày "));
+        assert_eq!(view.seal, "辛酉");
         assert!(view
             .label
             .starts_with("Chủ Nhật, 13/12/2026, âm lịch ngày 5 tháng 11"));

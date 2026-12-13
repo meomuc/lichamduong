@@ -14,6 +14,8 @@ pub struct Settings {
     tab: RefCell<Tab>,
     widget: RefCell<String>,
     rows: Rc<VecModel<SettingRow>>,
+    /// Ảnh thẻ theme theo thứ tự `BUILT_SKINS`, dựng một lần khi mở cửa sổ.
+    pictures: Vec<slint::Image>,
 }
 
 fn kind_name(kind: Kind) -> &'static str {
@@ -42,17 +44,20 @@ fn choices(list: &[(&str, &str)]) -> ModelRc<Choice> {
 }
 
 /// Thẻ của các theme đã dựng, mỗi thẻ tô bằng vẻ theme đó đang nhớ.
-fn theme_cards(config: &Config) -> ModelRc<ThemeCard> {
+fn theme_cards(config: &Config, pictures: &[slint::Image]) -> ModelRc<ThemeCard> {
     let color = |[r, g, b, a]: theme::Rgba| slint::Color::from_argb_u8(a, r, g, b);
     ModelRc::new(VecModel::from(
         BUILT_SKINS
             .iter()
-            .map(|&(id, name)| {
+            .zip(pictures)
+            .map(|(&(id, name), picture)| {
                 let look = config.look_of(id);
                 let c = theme::skin_colors(id, look.theme, &look.accent, None, None);
                 let blurb = match id {
                     "zen" => "Hoa sen, pháp luân, sóng nước.",
                     "bloc" => "Mái ngói, mây cổ, giấy dó.",
+                    "inkwash" => "Bút lông, mực loang, lưu bạch.",
+                    "qinglu" => "Núi xanh ngọc, son và vàng.",
                     _ => "Giấy lịch ấm, gọn nhẹ.",
                 };
                 ThemeCard {
@@ -64,6 +69,7 @@ fn theme_cards(config: &Config) -> ModelRc<ThemeCard> {
                     band: color(c.band),
                     ink: color(c.accent),
                     muted: color(c.muted),
+                    picture: picture.clone(),
                 }
             })
             .collect::<Vec<_>>(),
@@ -213,6 +219,10 @@ impl App {
             tab: RefCell::new(Tab::General),
             widget: RefCell::new("calendar".into()),
             rows,
+            pictures: BUILT_SKINS
+                .iter()
+                .map(|&(id, _)| crate::skins::card_image(id))
+                .collect(),
         })
     }
 
@@ -240,9 +250,10 @@ impl App {
         } else {
             settings.rows.set_vec(next);
         }
-        settings
-            .window
-            .set_themes(theme_cards(self.session.borrow().config()));
+        settings.window.set_themes(theme_cards(
+            self.session.borrow().config(),
+            &settings.pictures,
+        ));
         settings.window.set_tab(
             match tab {
                 Tab::General => "general",

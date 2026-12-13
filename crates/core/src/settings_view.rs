@@ -194,6 +194,18 @@ fn accents(skin: &str) -> &'static [(&'static str, &'static str)] {
             ("#2d6355", "Men ngọc"),
             ("#45382c", "Mực nho"),
         ],
+        "inkwash" => &[
+            ("#2b4c66", "Hoa thanh"),
+            ("#080808", "Mực đen"),
+            ("#7a4a24", "Đại giả"),
+            ("#2f5d50", "Thạch lục"),
+        ],
+        "qinglu" => &[
+            ("#17508a", "Thạch thanh"),
+            ("#135c3d", "Thạch lục"),
+            ("#a4231a", "Chu sa"),
+            ("#7a4a1e", "Giả thạch"),
+        ],
         _ => &ACCENTS,
     }
 }
@@ -499,6 +511,17 @@ fn widget_page(config: &Config, key: &str) -> Vec<Group> {
 }
 
 /// Các nhóm hàng của một trang. `widget` chỉ dùng cho `Tab::Widget`.
+/// Nhóm cảnh báo đầu trang khi `settings.json` không đọc hay ghi được.
+pub fn config_warning(error: &str) -> Group {
+    let text = format!(
+        "Không đọc hoặc ghi được settings.json ({error}). Thay đổi hiện chỉ giữ tới khi thoát app."
+    );
+    Group {
+        title: "Lưu cài đặt".into(),
+        rows: vec![Row::new("config.error", Kind::Note, &text)],
+    }
+}
+
 pub fn page(config: &Config, tab: Tab, widget: &str, ctx: &Context) -> Vec<Group> {
     match tab {
         Tab::General => general(config, ctx),
@@ -781,14 +804,20 @@ mod tests {
 
     #[test]
     fn the_appearance_page_offers_every_built_theme_with_its_own_accents() {
-        for (skin, accents) in [("modern", 6), ("zen", 4), ("bloc", 4)] {
+        for (skin, accents) in [
+            ("modern", 6),
+            ("zen", 4),
+            ("bloc", 4),
+            ("inkwash", 4),
+            ("qinglu", 4),
+        ] {
             let config = themed(skin);
             let groups = page(&config, Tab::Appearance, "", &Context::default());
             let pick = find(&groups, "appearance.skin");
             assert_eq!(pick.kind, Kind::Themes);
             assert_eq!(pick.selected, skin);
             let ids: Vec<_> = pick.options.iter().map(|(id, _)| id.as_str()).collect();
-            assert_eq!(ids, ["modern", "zen", "bloc"]);
+            assert_eq!(ids, ["modern", "zen", "bloc", "inkwash", "qinglu"]);
             let accent = find(&groups, "appearance.accent");
             assert_eq!(accent.options.len(), accents, "{skin}");
             // Màu mặc định của theme đứng đầu danh sách gợi ý.

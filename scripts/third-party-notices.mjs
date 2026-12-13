@@ -35,7 +35,13 @@ for (const p of packages) {
 const rule = "=".repeat(72);
 // Phông khải thư đóng kèm bản native: bản quyền, dòng ghi nguồn và toàn văn OFL nằm trong file riêng cạnh phông.
 const FONT_NOTICE = join(root, "crates", "app", "assets", "kai-license.txt");
-const fontNotice = existsSync(FONT_NOTICE) ? readFileSync(FONT_NOTICE, "utf8").replace(/\r\n/g, "\n").trim() : "";
+const readNotice = (file) => (existsSync(file) ? readFileSync(file, "utf8").replace(/\r\n/g, "\n").trim() : "");
+const fontNotice = readNotice(FONT_NOTICE);
+// Phông chữ Việt của hai theme vẽ từ file, đều theo OFL 1.1.
+const themeFonts = ["Splash", "Playball", "Charmonman", "Cormorant Upright"].map((name) => ({
+  name,
+  text: readNotice(join(root, "crates", "app", "assets", `${name.toLowerCase().replace(" ", "-")}-license.txt`)),
+}));
 const out = [
   "Lịch Âm Dương: thông báo bản quyền của bên thứ ba",
   "",
@@ -48,6 +54,7 @@ const out = [
   "",
   ...[...byText].flatMap(([text, names]) => [rule, names.join(", "), rule, "", text, ""]),
   ...(fontNotice ? [rule, "Phông TW-Kai (đóng kèm bản native)", rule, "", fontNotice, ""] : []),
+  ...themeFonts.flatMap(({ name, text }) => (text ? [rule, `Phông ${name} (đóng kèm bản native)`, rule, "", text, ""] : [])),
 ].join("\n");
 
 writeFileSync(join(root, "THIRD-PARTY-NOTICES.txt"), BOM + out);

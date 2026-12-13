@@ -115,17 +115,25 @@ component FoldHeader inherits Rectangle {
         spacing: 6px * Theme.zoom;
         if Theme.ornaments: VerticalLayout {
             alignment: center;
-            Path {
-                width: 14px * Theme.zoom;
-                height: 14px * Theme.zoom;
-                viewbox-width: Theme.art.section-box;
-                viewbox-height: Theme.art.section-box;
-                commands: root.mark;
-                stroke: Theme.colors.gold;
-                stroke-width: 1.2px * Theme.zoom;
-                stroke-line-cap: round;
-                stroke-line-join: round;
-                fill: transparent;
+            Rectangle {
+                width: (Theme.art.disc ? 18px : 14px) * Theme.zoom;
+                height: self.width;
+                background: !Theme.art.disc ? transparent : root.mark == Theme.art.mark-detail ? Theme.art.disc-detail : root.mark == Theme.art.mark-best ? Theme.art.disc-best : Theme.art.disc-age;
+                border-radius: !Theme.art.disc ? 0px : Theme.art.disc-round ? self.width / 2 : 1px * Theme.zoom;
+                border-width: Theme.art.disc && Theme.art.disc-round ? 1px * Theme.zoom : 0px;
+                border-color: Theme.art.icon-gold;
+                Path {
+                    width: parent.width - (Theme.art.disc ? 2px * Theme.zoom : 0px);
+                    height: self.width;
+                    viewbox-width: Theme.art.section-box;
+                    viewbox-height: Theme.art.section-box;
+                    commands: root.mark;
+                    stroke: Theme.art.disc ? Theme.art.disc-ink : Theme.colors.gold;
+                    stroke-width: 1.2px * Theme.zoom;
+                    stroke-line-cap: round;
+                    stroke-line-join: round;
+                    fill: transparent;
+                }
             }
         }
         VerticalLayout {

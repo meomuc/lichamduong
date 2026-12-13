@@ -9,10 +9,12 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// Theme đã dựng cho bản native: (mã trong `SKINS`, tên hiện trên menu khay).
-pub const BUILT_SKINS: [(&str, &str); 3] = [
+pub const BUILT_SKINS: [(&str, &str); 5] = [
     ("modern", "Đơn giản"),
     ("zen", "Thiền · Liên Hoa"),
     ("bloc", "Đình Làng · Sen Gốm"),
+    ("inkwash", "Thủy Mặc · Thư Họa"),
+    ("qinglu", "Công Bút · Thanh Lục"),
 ];
 
 pub fn is_built(skin: &str) -> bool {
@@ -20,7 +22,7 @@ pub fn is_built(skin: &str) -> bool {
 }
 
 /// Theme chọn được, cái đầu là mặc định; theme mới phải thêm vào đây.
-pub const SKINS: [&str; 7] = [
+pub const SKINS: [&str; 8] = [
     "modern",
     "bloc",
     "inkwash",
@@ -28,6 +30,7 @@ pub const SKINS: [&str; 7] = [
     "vajrayana",
     "yinyang",
     "zen",
+    "qinglu",
 ];
 
 pub const WIDGET_KEYS: [&str; 4] = ["calendar", "tearoff", "reminder", "clock"];
@@ -117,7 +120,8 @@ pub struct Look {
 pub fn default_look(skin: &str) -> Look {
     let (theme, accent) = match skin {
         "bloc" => (Theme::Light, "#1f4e79"),
-        "inkwash" => (Theme::Light, "#080808"),
+        "inkwash" => (Theme::Light, "#2b4c66"),
+        "qinglu" => (Theme::Light, "#17508a"),
         "taoist" => (Theme::Dark, "#644806"),
         "vajrayana" => (Theme::Light, "#6d4b06"),
         "yinyang" => (Theme::Light, "#a82119"),
@@ -957,6 +961,15 @@ mod tests {
     }
 
     #[test]
+    fn ink_wash_and_mineral_landscape_are_built_with_their_approved_accents() {
+        for (skin, accent) in [("inkwash", "#2b4c66"), ("qinglu", "#17508a")] {
+            assert!(is_built(skin), "{skin}");
+            assert_eq!(default_look(skin).accent, accent, "{skin}");
+            assert_eq!(default_look(skin).theme, Theme::Light, "{skin}");
+        }
+    }
+
+    #[test]
     fn only_known_themes_can_be_chosen() {
         assert_eq!(Config::default().appearance.skin, "modern");
         let skin = |name: &str| {
@@ -971,6 +984,7 @@ mod tests {
         assert_eq!(skin("vajrayana"), "vajrayana");
         assert_eq!(skin("yinyang"), "yinyang");
         assert_eq!(skin("zen"), "zen");
+        assert_eq!(skin("qinglu"), "qinglu");
         assert_eq!(skin("neon"), "modern");
         assert_eq!(skin("../x"), "modern");
     }

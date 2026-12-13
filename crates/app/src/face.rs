@@ -90,7 +90,7 @@ pub fn tokens(face: Face, colors: &Colors) -> Tokens {
     }
 }
 
-/// Theme Thiền vẽ mặt "Theo theme" bằng Pháp luân với màu của theme; mặt chọn tay giữ màu riêng.
+/// Mặt "Theo theme": theme có tranh đồng hồ thì kim giây tô son; mặt chọn tay giữ màu riêng.
 pub fn styled(
     face: Face,
     skin: &str,
@@ -98,18 +98,18 @@ pub fn styled(
     accent: &str,
 ) -> (Face, Tokens) {
     let colors = crate::theme::skin_colors(skin, theme, accent, None, None);
-    if skin == "zen" && face == Face::Minimal {
-        let tokens = Tokens {
-            dial: colors.paper,
-            rim: colors.gold,
-            ink: colors.ink,
-            accent: colors.accent,
-            second: colors.accent,
-            line: colors.line,
-        };
-        return (Face::Dharma, tokens);
+    let mut plain = tokens(face, &colors);
+    if face == Face::Minimal && crate::skins::dialog(skin).is_some() {
+        plain.second = colors.red;
     }
-    (face, tokens(face, &colors))
+    (face, plain)
+}
+
+/// Nền tranh thay cho mặt "Theo theme" của theme vẽ từ file; số giờ và kim vẫn do Slint vẽ.
+pub fn themed_dial(face: Face, skin: &str, theme: lunar_core::config::Theme) -> Option<String> {
+    (face == Face::Minimal)
+        .then(|| crate::skins::svg(skin, theme, crate::skins::Picture::Clock))
+        .flatten()
 }
 
 fn round(value: f64) -> f64 {
@@ -351,15 +351,30 @@ mod tests {
     use crate::theme::colors;
 
     #[test]
-    fn the_zen_theme_face_is_the_dharma_wheel_in_theme_colours() {
+    fn drawn_themes_paint_their_own_theme_face_with_a_vermilion_second_hand() {
+        for skin in ["inkwash", "qinglu"] {
+            let (face, tokens) = styled(Face::Minimal, skin, Theme::Light, "#17508a");
+            assert_eq!(face, Face::Minimal);
+            let colors = crate::theme::skin_colors(skin, Theme::Light, "#17508a", None, None);
+            assert_eq!(tokens.second, colors.red, "{skin}");
+            assert!(themed_dial(face, skin, Theme::Light).is_some(), "{skin}");
+            // Mặt chọn tay giữ hình của nó.
+            assert!(themed_dial(Face::LuoPan, skin, Theme::Light).is_none());
+        }
+        assert!(themed_dial(Face::Minimal, "modern", Theme::Light).is_none());
+    }
+
+    #[test]
+    fn the_lotus_and_communal_house_theme_faces_are_their_drawings() {
         use lunar_core::config::Theme;
-        let (face, tokens) = styled(Face::Minimal, "zen", Theme::Light, "#9c3d63");
-        assert_eq!(face, Face::Dharma);
-        assert_eq!(tokens.dial, [0xfb, 0xf7, 0xec, 255]);
-        assert_eq!(
-            styled(Face::Minimal, "modern", Theme::Light, "#1e3a8a").0,
-            Face::Minimal
-        );
+        for (skin, numeral) in [("zen", ">XII</text>"), ("bloc", ">12</text>")] {
+            let (face, tokens) = styled(Face::Minimal, skin, Theme::Light, "#9c3d63");
+            assert_eq!(face, Face::Minimal, "{skin}");
+            let colors = crate::theme::skin_colors(skin, Theme::Light, "#9c3d63", None, None);
+            assert_eq!(tokens.second, colors.red, "{skin}");
+            let svg = themed_dial(face, skin, Theme::Light).unwrap_or_else(|| panic!("{skin}"));
+            assert!(svg.contains(numeral), "{skin}");
+        }
         assert_eq!(
             styled(Face::LuoPan, "zen", Theme::Light, "#9c3d63").0,
             Face::LuoPan

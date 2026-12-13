@@ -15,6 +15,7 @@ path = "src/main.rs"
 lunar-core = { path = "../core" }
 slint = { version = "=1.19.1", default-features = false, features = ["std", "backend-winit", "renderer-software", "accessibility", "compat-1-2", "system-tray", "unstable-winit-030"] }
 chrono = { version = "0.4", features = ["serde"] }
+serde_json = "1"
 # Thông báo Windows khi tắt chế độ bắt buộc: cùng crate mà tauri-plugin-notification đang dùng (đã có trong Cargo.lock), thuần WinRT, không kéo tokio.
 tauri-winrt-notification = "0.8.1"
 # Dựng mặt đồng hồ từ SVG thành ảnh đúng cỡ điểm ảnh thật (ADR 0005, đo ở wayfinder 05: 6,1MB, CPU 1,6%). Có phông vì La Kinh có chữ.

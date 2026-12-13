@@ -22,12 +22,14 @@ component AlarmButton inherits Rectangle {
     public function focus-it() { focus.focus(); }
 
     opacity: root.enabled ? 1 : 0.4;
+    property <color> on-primary: Theme.alarm.frameless ? Theme.alarm.on-primary : Theme.colors.on-accent;
     height: 40px * Theme.zoom;
     min-width: 96px * Theme.zoom;
-    border-radius: Theme.radius-md;
+    border-radius: Theme.art.drawn ? 8px * Theme.zoom : Theme.radius-md;
+    // Theme phông Windows vẫn tô nút chính dù phẳng, vì không còn khung thẻ phía sau.
     border-width: (focus.has-focus ? 2px : 1px) * Theme.zoom;
     border-color: focus.has-focus ? Theme.colors.accent : Theme.colors.edge;
-    background: root.primary ? Theme.colors.accent : touch.has-hover ? Theme.colors.line : Theme.colors.surface;
+    background: root.primary ? (Theme.alarm.frameless ? Theme.alarm.primary : Theme.colors.accent) : touch.has-hover ? Theme.colors.line : Theme.colors.surface;
     accessible-role: button;
     accessible-label: root.label != "" ? root.label : root.text;
     accessible-enabled: root.enabled;
@@ -44,6 +46,13 @@ component AlarmButton inherits Rectangle {
         }
     }
     touch := TouchArea { enabled: root.enabled; clicked => { root.clicked(); } }
+    if Theme.alarm.frameless && !focus.has-focus: Rectangle {
+        width: parent.width - 6px * Theme.zoom;
+        height: parent.height - 6px * Theme.zoom;
+        border-radius: 6px * Theme.zoom;
+        border-width: 1px * Theme.zoom;
+        border-color: root.primary || Theme.art.drawn ? Theme.alarm.frame : transparent;
+    }
     HorizontalLayout {
         padding-left: 14px * Theme.zoom;
         padding-right: 14px * Theme.zoom;
@@ -52,12 +61,12 @@ component AlarmButton inherits Rectangle {
         if root.commands != "": Icon {
             commands: root.commands;
             size: 16px * Theme.zoom;
-            tint: root.primary ? Theme.colors.on-accent : Theme.colors.ink;
+            tint: root.primary ? root.on-primary : Theme.colors.ink;
             y: (root.height - self.height) / 2;
         }
         Text {
             text: root.text;
-            color: root.primary ? Theme.colors.on-accent : Theme.colors.ink;
+            color: root.primary ? root.on-primary : Theme.colors.ink;
             font-family: Theme.sans;
             font-size: Theme.body;
             font-weight: 700;
@@ -81,13 +90,33 @@ component AlarmLine inherits Rectangle {
             font-size: Theme.day;
             font-weight: 700;
             vertical-alignment: center;
+            stroke: Theme.alarm.frameless ? Theme.colors.paper : transparent;
+            stroke-width: 5px * Theme.zoom;
+            stroke-style: outside;
         }
         VerticalLayout {
             alignment: center;
-            Label { text: root.entry.title; font-weight: 700; }
-            Label { text: root.entry.lead != "" ? root.entry.lead : "Đã đến giờ"; color: Theme.colors.muted; font-size: Theme.meta; height: Theme.meta-line; }
+            horizontal-stretch: 1;
+            Label {
+                text: root.entry.title;
+                font-weight: 700;
+                stroke: Theme.alarm.frameless ? Theme.colors.paper : transparent;
+                stroke-width: 5px * Theme.zoom;
+                stroke-style: outside;
+            }
+            Label {
+                text: root.entry.lead != "" ? root.entry.lead : "Đã đến giờ";
+                color: Theme.art.drawn ? Theme.colors.ink : Theme.colors.muted;
+                font-size: Theme.meta;
+                height: Theme.meta-line;
+                stroke: Theme.alarm.frameless ? Theme.colors.paper : transparent;
+                stroke-width: 5px * Theme.zoom;
+                stroke-style: outside;
+            }
         }
         AlarmButton {
+            // Hộp thoại không nền: nút giữ cỡ gọn để tên nhắc nhở còn chỗ.
+            horizontal-stretch: Theme.alarm.frameless ? 0 : 1;
             text: "Tắt";
             label: "Tắt: " + root.entry.title;
             commands: Lucide.bell-off;
@@ -108,25 +137,62 @@ component AlarmCard inherits VerticalLayout {
     callback dismiss(string);
     callback dismiss-all;
     callback snooze;
+    property <bool> bare: Theme.alarm.frameless;
+    // Giờ hẹn nằm trong vòng của theme (chỉ khi có một nhắc nhở).
+    property <bool> dialled: root.bare && Theme.alarm.dial-height > 0;
+    property <color> soft: root.bare ? Theme.colors.ink : Theme.colors.muted;
     alignment: center;
     init => { snooze-button.focus-it(); }
     changed focus-tick => { snooze-button.focus-it(); }
     HorizontalLayout {
         alignment: center;
     Rectangle {
-        width: 460px * Theme.zoom;
-        height: card.preferred-height + 48px * Theme.zoom;
-        background: Theme.colors.paper;
+        width: (root.bare ? 476px : 460px) * Theme.zoom;
+        height: card.preferred-height + (root.bare ? 0px : 48px * Theme.zoom);
+        background: root.bare ? transparent : Theme.colors.paper;
         border-radius: Theme.radius-lg;
-        border-width: 1px * Theme.zoom;
+        border-width: root.bare ? 0px : 1px * Theme.zoom;
         border-color: Theme.colors.edge;
         card := VerticalLayout {
-            padding: 24px * Theme.zoom;
+            padding: (root.bare ? 8px : 24px) * Theme.zoom;
             spacing: 12px * Theme.zoom;
-            HorizontalLayout {
+            if root.bare && Theme.alarm.banner-height > 0: Image {
+                source: Theme.alarm.banner;
+                height: Theme.alarm.banner-height * 1px * Theme.zoom;
+                image-fit: contain;
+                accessible-role: none;
+            }
+            if root.bare && Theme.alarm.plaque: HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    background: Theme.alarm.primary;
+                    border-radius: 4px * Theme.zoom;
+                    border-width: 2px * Theme.zoom;
+                    border-color: Theme.alarm.frame;
+                    HorizontalLayout {
+                        padding-left: 28px * Theme.zoom;
+                        padding-right: 28px * Theme.zoom;
+                        padding-top: 4px * Theme.zoom;
+                        padding-bottom: 4px * Theme.zoom;
+                        Serif {
+                            text: root.heading;
+                            color: Theme.alarm.on-primary;
+                            accessible-role: text;
+                            accessible-live-region: assertive;
+                        }
+                    }
+                }
+            }
+            if !(root.bare && Theme.alarm.plaque): HorizontalLayout {
                 spacing: 8px * Theme.zoom;
-                Icon { commands: Lucide.bell; size: 20px * Theme.zoom; tint: Theme.colors.accent; y: 2px * Theme.zoom; }
+                if !root.bare: Icon { commands: Lucide.bell; size: 20px * Theme.zoom; tint: Theme.colors.accent; y: 2px * Theme.zoom; }
                 Serif {
+                    horizontal-stretch: 1;
+                    horizontal-alignment: root.bare ? center : left;
+                    color: root.bare ? Theme.colors.gold : Theme.colors.ink;
+                    stroke: Theme.alarm.frameless ? Theme.colors.paper : transparent;
+                    stroke-width: 5px * Theme.zoom;
+                    stroke-style: outside;
                     text: root.heading;
                     accessible-role: text;
                     accessible-live-region: assertive;
@@ -134,13 +200,35 @@ component AlarmCard inherits VerticalLayout {
             }
             if root.rows.length == 1: VerticalLayout {
                 spacing: 4px * Theme.zoom;
-                Text {
+                if !root.dialled: Text {
                     text: root.rows[0].time;
                     color: Theme.colors.accent;
-                    font-family: Theme.serif;
+                    font-family: Theme.display-font;
                     font-size: Theme.display;
                     font-weight: 700;
                     horizontal-alignment: center;
+                    stroke: Theme.alarm.frameless ? Theme.colors.paper : transparent;
+                    stroke-width: 5px * Theme.zoom;
+                    stroke-style: outside;
+                }
+                if root.dialled: Rectangle {
+                    height: Theme.alarm.dial-height * 1px * Theme.zoom;
+                    dial := Image {
+                        source: Theme.alarm.dial;
+                        width: Theme.alarm.dial-width * 1px * Theme.zoom;
+                        height: parent.height;
+                        accessible-role: none;
+                    }
+                    Text {
+                        y: dial.height * Theme.alarm.time-at - self.height / 2;
+                        width: parent.width;
+                        text: root.rows[0].time;
+                        color: Theme.colors.accent;
+                        font-family: Theme.art.drawn ? Theme.display-font : Theme.serif;
+                        font-size: Theme.alarm.time-size * 1px * Theme.zoom;
+                        font-weight: Theme.art.drawn ? 400 : 700;
+                        horizontal-alignment: center;
+                    }
                 }
                 Text {
                     text: root.rows[0].title;
@@ -150,9 +238,26 @@ component AlarmCard inherits VerticalLayout {
                     font-weight: 700;
                     horizontal-alignment: center;
                     wrap: word-wrap;
+                    stroke: Theme.alarm.frameless ? Theme.colors.paper : transparent;
+                    stroke-width: 5px * Theme.zoom;
+                    stroke-style: outside;
                 }
-                Label { text: root.rows[0].lead != "" ? root.rows[0].lead : "Đã đến giờ"; color: Theme.colors.muted; horizontal-alignment: center; }
-                Label { text: root.rows[0].lunar; color: Theme.colors.muted; horizontal-alignment: center; }
+                Label {
+                    text: root.rows[0].lead != "" ? root.rows[0].lead : "Đã đến giờ";
+                    color: root.soft;
+                    horizontal-alignment: center;
+                    stroke: Theme.alarm.frameless ? Theme.colors.paper : transparent;
+                    stroke-width: 5px * Theme.zoom;
+                    stroke-style: outside;
+                }
+                Label {
+                    text: root.rows[0].lunar;
+                    color: root.soft;
+                    horizontal-alignment: center;
+                    stroke: Theme.alarm.frameless ? Theme.colors.paper : transparent;
+                    stroke-width: 5px * Theme.zoom;
+                    stroke-style: outside;
+                }
                 if root.rows[0].note != "": Text {
                     text: root.rows[0].note;
                     color: Theme.colors.ink;
@@ -160,6 +265,9 @@ component AlarmCard inherits VerticalLayout {
                     font-size: Theme.body;
                     horizontal-alignment: center;
                     wrap: word-wrap;
+                    stroke: Theme.alarm.frameless ? Theme.colors.paper : transparent;
+                    stroke-width: 5px * Theme.zoom;
+                    stroke-style: outside;
                 }
             }
             if root.rows.length > 1: VerticalLayout {
@@ -169,7 +277,13 @@ component AlarmCard inherits VerticalLayout {
                     enabled: !root.locked;
                     dismiss => { root.dismiss(row.id); }
                 }
-                if root.more > 0: Label { text: "Còn " + root.more + " nhắc nhở khác"; color: Theme.colors.muted; }
+                if root.more > 0: Label {
+                    text: "Còn " + root.more + " nhắc nhở khác";
+                    color: root.soft;
+                    stroke: Theme.alarm.frameless ? Theme.colors.paper : transparent;
+                    stroke-width: 5px * Theme.zoom;
+                    stroke-style: outside;
+                }
             }
             HorizontalLayout {
                 spacing: 8px * Theme.zoom;
@@ -201,7 +315,7 @@ export component AlarmWindow inherits Window {
     title: "Nhắc nhở đến giờ";
     no-frame: true;
     always-on-top: true;
-    background: Fixed.scrim;
+    background: Theme.alarm.frameless ? transparent : Fixed.scrim;
     in property <[AlarmRow]> rows;
     in property <int> more;
     in property <string> heading: "Đến giờ nhắc";
@@ -220,14 +334,17 @@ export component AlarmWindow inherits Window {
         horizontal-alignment: center;
         vertical-alignment: center;
     }
-    if root.primary: AlarmCard {
-        rows: root.rows;
-        more: root.more;
-        heading: root.heading;
-        locked: root.locked;
-        focus-tick: root.focus-tick;
-        dismiss(id) => { root.dismiss(id); }
-        dismiss-all => { root.dismiss-all(); }
-        snooze => { root.snooze(); }
+    // Đặt trong bố cục để cửa sổ không nền lấy được cỡ của nội dung.
+    VerticalLayout {
+        if root.primary: AlarmCard {
+            rows: root.rows;
+            more: root.more;
+            heading: root.heading;
+            locked: root.locked;
+            focus-tick: root.focus-tick;
+            dismiss(id) => { root.dismiss(id); }
+            dismiss-all => { root.dismiss-all(); }
+            snooze => { root.snooze(); }
+        }
     }
 }

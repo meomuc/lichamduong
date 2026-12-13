@@ -31,6 +31,7 @@ export struct ThemeCard {
     band: color,
     ink: color,
     muted: color,
+    picture: image,
 }
 
 component ThemeChoice inherits Focusable {
@@ -52,11 +53,12 @@ component ThemeChoice inherits Focusable {
             border-color: Theme.colors.line;
             background: root.card.paper;
             clip: true;
-            VerticalLayout {
-                alignment: start;
-                Rectangle { height: 8px; background: root.card.band; }
-                Text { text: "12"; height: 64px; font-family: root.card.serif; font-size: 44px; font-weight: 700; color: root.card.ink; horizontal-alignment: center; vertical-alignment: center; accessible-role: none; }
-                Text { text: "4/11 âm · Thứ Bảy"; height: 16px; font-family: Theme.sans; font-size: 10px; color: root.card.muted; horizontal-alignment: center; accessible-role: none; }
+            Image {
+                width: parent.width;
+                height: parent.height;
+                source: root.card.picture;
+                image-fit: cover;
+                accessible-role: none;
             }
         }
         VerticalLayout {
@@ -279,9 +281,12 @@ component RowView inherits Rectangle {
         spacing: 4px;
         if data.kind == "heading" && data.value > 0: Break { cloud: Math.mod(data.value, 2) == 0; }
         if data.kind == "heading": Serif { text: data.label; accessible-role: text; }
-        if data.kind == "themes": HorizontalLayout {
+        if data.kind == "themes": GridLayout {
             spacing: 8px;
-            for card in root.themes: ThemeChoice {
+            // Ba thẻ một hàng: năm thẻ một hàng thì ảnh quá nhỏ.
+            for card[i] in root.themes: ThemeChoice {
+                row: Math.floor(i / 3);
+                col: Math.mod(i, 3);
                 card: card;
                 checked: card.id == data.selected;
                 activated => { root.changed(data.id, card.id); }

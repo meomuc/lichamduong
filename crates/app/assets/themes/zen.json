@@ -1,0 +1,50 @@
+{
+ "modes": {
+  "light": {
+   "paper": "#FBF7EC",
+   "surface": "#F2ECDB",
+   "line": "#DDD4BA",
+   "edge": "#7E775B",
+   "ink": "#23291F",
+   "muted": "#525D4C",
+   "on-accent": "#FFFFFF",
+   "accent": "#9c3d63",
+   "gold": "#7A5205",
+   "red": "#A4262C",
+   "green": "#2C6640",
+   "band": "#7E3552",
+   "on-band": "#FFF4E2",
+   "gold-line": "#B8902F",
+   "petal": "#E39AB4",
+   "petal2": "#F4C9D6",
+   "petal3": "#C0577F",
+   "leaf": "#5C8A62",
+   "leaf2": "#86AE84",
+   "water": "#B9CFC6",
+   "moon": "#F3E2B0"
+  },
+  "dark": {
+   "paper": "#141B1C",
+   "surface": "#1C2527",
+   "line": "#324245",
+   "edge": "#7F9396",
+   "ink": "#ECEBE0",
+   "muted": "#ABBBB6",
+   "on-accent": "#141B1C",
+   "accent": "#F0A8C0",
+   "gold": "#E3B45C",
+   "red": "#FF968C",
+   "green": "#7CCB97",
+   "band": "#5E2A43",
+   "on-band": "#FFF4E2",
+   "gold-line": "#C9A24B",
+   "petal": "#B85A80",
+   "petal2": "#E08CAA",
+   "petal3": "#8A3A5E",
+   "leaf": "#3F6F55",
+   "leaf2": "#5C8A70",
+   "water": "#2F4A4C",
+   "moon": "#E8D9A8"
+  }
+ }
+}

@@ -1,9 +1,13 @@
 //! Widget Lịch Âm Dương, giao diện native.
 
+// Bản phát hành không mở kèm cửa sổ console; bản dev giữ console để đọc `eprintln!`.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 mod app;
 mod face;
 mod fonts;
 mod notify;
+mod skins;
 mod theme;
 mod win;
 

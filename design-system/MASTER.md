@@ -76,6 +76,28 @@ Ngoại lệ: chế độ Năm dùng chung một kiểu (vòng tròn hôm nay, g
 - Theme phẳng (`Theme.flat`, Thiền · Liên Hoa và Đình Làng · Sen Gốm): không tô nền, không vẽ viền cho điều khiển, tab, chip, dòng và ô ngày; đang chọn là chữ nghiêng đậm màu `accent`, không gạch chân. Ô nhập dùng nền `surface`, chỉ có viền khi focus.
 - Mọi điều khiển báo trạng thái chọn cho trình đọc màn hình (`accessible-checked`).
 
+## Theme vẽ từ file (Thủy Mặc, Công Bút)
+
+Bảng màu, ký hiệu, icon và tranh nằm trong `crates/app/assets/themes/` (JSON và SVG mẫu có chỗ `{{tên-màu}}`), đọc bởi `skins.rs`. Bản vẽ đã duyệt: `.scratch/specs/themes/{inkwash,qinglu}*.html`.
+
+| | Thủy Mặc · Thư Họa (`inkwash`) | Công Bút · Thanh Lục (`qinglu`) |
+|---|---|---|
+| Phông | Splash (số ngày, thứ), Playball (còn lại) | Charmonman (đề mục, số), Cormorant Upright (chữ nhỏ) |
+| Thanh tiêu đề | cùng màu giấy | dải lam, tab đang chọn là viên lá vàng |
+| Tờ lịch | núi mực, ấn can chi đỏ mép đẽo | sơn thủy, ấn can chi viền vàng, mũi tên trong đĩa viền kép |
+| Đồng hồ | vòng ensō | tranh thanh lục, số 12 · 3 · 6 · 9 trong huy hiệu |
+| Cửa sổ báo | không lớp mờ, không khung; giờ trong vòng ensō | không lớp mờ, không khung; dải mây trên đầu |
+
+Cửa sổ báo của hai theme này chỉ rộng bằng nội dung, đặt giữa màn hình chính; chữ có viền màu giấy 5px để đọc được trên mọi hình nền. Cỡ chữ cả thang nhân thêm 1,15 (Thủy Mặc) hoặc 1,18 (Công Bút).
+
+## Đồng hồ, hộp thoại và thẻ theme (bản 2)
+
+Bản vẽ đã duyệt: `.scratch/specs/themes/zen-dinh.v2.preview.html`.
+
+- Mặt "Theo theme": Thiền là "Ensō Trăng Sen", Đình Làng là cảnh mái đình; cả hai vẽ sẵn ô cho giờ số ở phía dưới (thay mặt Pháp luân lấy màu theme của Thiền).
+- Hộp thoại nhắc nhở: Thiền đặt giờ giữa bánh xe pháp có sen đỡ; Đình Làng có dải mái đình, tiêu đề trên biển son, giờ trên đĩa gốm. Cách dựng từng theme khai ở `skins::dialog`.
+- Thẻ theme trong Cài đặt: ảnh đại diện 140×96 (`assets/themes/card-*.svg`, tô sẵn màu sáng), ba thẻ một hàng.
+
 ## Cửa sổ Cài đặt
 
 - Cửa sổ có thanh tiêu đề hệ thống, tối thiểu 640×440; không đặt nút cài đặt trên mặt widget.
@@ -114,9 +136,9 @@ Ngoại lệ: chế độ Năm dùng chung một kiểu (vòng tròn hôm nay, g
 
 ## Theme
 
-- Bản native có **Đơn giản**, **Thiền · Liên Hoa** và **Đình Làng · Sen Gốm** (`BUILT_SKINS` trong `config.rs`), chọn ở Cài đặt (thẻ xem trước) hoặc menu khay. Cài đặt luôn theo Đình Làng, sáng hay tối theo theme đang chọn; Cửa sổ báo luôn dùng Đơn giản (ADR 0006). Màu nhấn gợi ý: Đơn giản 6, Thiền 4 (`#9c3d63 #4a5d4e #7a5205 #2c5a78`), Đình Làng 4 (`#1f4e79 #6b3e1f #2d6355 #45382c`). Theme đã chọn mà chưa có thì hiện tạm bằng Đơn giản (dùng lựa chọn đã nhớ của Đơn giản), `appearance.skin` giữ nguyên trong file và không tự tắt Đồng hồ hay Nhắc nhở; Cài đặt không liệt kê theme chưa có. Mặt đồng hồ chưa có hiện Tối giản, `clock.face` giữ nguyên.
+- Bản native có **Đơn giản**, **Thiền · Liên Hoa**, **Đình Làng · Sen Gốm**, **Thủy Mặc · Thư Họa** và **Công Bút · Thanh Lục** (`BUILT_SKINS` trong `config.rs`), chọn ở Cài đặt (thẻ xem trước) hoặc menu khay. Cài đặt luôn theo Đình Làng, sáng hay tối theo theme đang chọn; Cửa sổ báo của Đơn giản là hộp thoại thường (ADR 0006); bốn theme còn lại có hộp thoại riêng, không lớp mờ, không khung. Màu nhấn gợi ý: Đơn giản 6, Thiền 4 (`#9c3d63 #4a5d4e #7a5205 #2c5a78`), Đình Làng 4 (`#1f4e79 #6b3e1f #2d6355 #45382c`). Theme đã chọn mà chưa có thì hiện tạm bằng Đơn giản (dùng lựa chọn đã nhớ của Đơn giản), `appearance.skin` giữ nguyên trong file và không tự tắt Đồng hồ hay Nhắc nhở; Cài đặt không liệt kê theme chưa có. Mặt đồng hồ chưa có hiện Tối giản, `clock.face` giữ nguyên.
 - Thêm theme: khai bảng màu và bộ ký hiệu dạng dữ liệu, đăng ký trong `SKINS` và `BUILT_SKINS` (`config.rs`); không viết màu riêng theo theme trong `.slint`.
 - Mọi cặp chữ/nền đạt 4.5:1, kể cả màu nền và màu chữ người dùng chọn (tự kéo về cực cho đạt). Hình chìm tối đa 8%.
 - Mỗi theme có ít nhất hai chế độ và bốn màu nhấn trở lên và nhớ lựa chọn riêng.
-- Mô tả các theme dự kiến (Lịch Bloc, Thủy Mặc, Đạo Giáo, Mật Tông, Âm Dương) vẫn theo bảng ký hiệu ở trên; họa tiết và khung riêng sẽ khai khi theme được làm lại cho bản native.
+- Mô tả các theme dự kiến (Lịch Bloc, Đạo Giáo, Mật Tông, Âm Dương) vẫn theo bảng ký hiệu ở trên; họa tiết và khung riêng sẽ khai khi theme được làm lại cho bản native.
 - Vùng bấm tối thiểu 24px.

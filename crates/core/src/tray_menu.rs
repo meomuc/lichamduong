@@ -135,7 +135,13 @@ mod tests {
         let titles: Vec<&str> = menu.skins.iter().map(|s| s.title.as_str()).collect();
         assert_eq!(
             titles,
-            ["Đơn giản", "Thiền · Liên Hoa", "Đình Làng · Sen Gốm"]
+            [
+                "Đơn giản",
+                "Thiền · Liên Hoa",
+                "Đình Làng · Sen Gốm",
+                "Thủy Mặc · Thư Họa",
+                "Công Bút · Thanh Lục"
+            ]
         );
         assert!(!menu.skins[0].checked && menu.skins[1].checked);
         assert_eq!(parse_action(&menu.skins[1].id), Some(Action::Skin("zen")));

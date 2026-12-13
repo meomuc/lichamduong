@@ -269,16 +269,31 @@ pub struct ReminderStore {
     items: Vec<Reminder>,
     /// Có lỗi đọc file: không được ghi đè dữ liệu cũ.
     blocked: Option<String>,
+    /// File cũ hỏng đã được cất đi: phải báo, vì danh sách đang trống.
+    notice: Option<String>,
 }
 
 impl ReminderStore {
     pub fn load(path: PathBuf) -> Self {
         // Đọc dạng byte: file sai mã hóa cũng là file hỏng, không phải lỗi đọc.
+        let mut notice = None;
         let (items, blocked) = match std::fs::read(&path) {
-            Ok(bytes) => match serde_json::from_slice::<Vec<Stored>>(&bytes) {
-                Ok(items) => (items.into_iter().map(Reminder::from).collect(), None),
-                Err(_) => (Vec::new(), set_aside(&path).err()),
-            },
+            Ok(bytes) => {
+                // Notepad thêm BOM khi người dùng sửa tay: không phải file hỏng.
+                let text = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
+                match serde_json::from_slice::<Vec<Stored>>(text) {
+                    Ok(items) => (items.into_iter().map(Reminder::from).collect(), None),
+                    Err(_) => match set_aside(&path) {
+                        Ok(backup) => {
+                            notice = Some(format!(
+                                "reminders.json bị hỏng nên đã được cất thành {backup}. Danh sách đang trống."
+                            ));
+                            (Vec::new(), None)
+                        }
+                        Err(reason) => (Vec::new(), Some(reason)),
+                    },
+                }
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Vec::new(), None),
             Err(e) => (
                 Vec::new(),
@@ -289,6 +304,7 @@ impl ReminderStore {
             path,
             items,
             blocked,
+            notice,
         }
     }
 
@@ -323,6 +339,11 @@ impl ReminderStore {
     /// Lỗi khi không đọc được file: giao diện phải báo thay vì hiện danh sách rỗng.
     pub fn health(&self) -> Result<(), String> {
         self.blocked.clone().map_or(Ok(()), Err)
+    }
+
+    /// Lời báo khi mở app đã phải cất file hỏng đi.
+    pub fn notice(&self) -> Option<&str> {
+        self.notice.as_deref()
     }
 
     pub fn items(&self) -> &[Reminder] {
@@ -446,10 +467,13 @@ fn delivered(notices: &[Notice], date: NaiveDate, offset: u32) -> Vec<Notice> {
 }
 
 /// Giữ lại file hỏng với tên khác trước khi cho phép ghi file mới.
-fn set_aside(path: &Path) -> Result<(), String> {
+/// Trả tên file đã cất.
+fn set_aside(path: &Path) -> Result<String, String> {
     let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S");
-    let backup = path.with_file_name(format!("reminders.corrupt-{stamp}.json"));
-    std::fs::rename(path, backup).map_err(|e| format!("reminders.json bị hỏng: {e}"))
+    let name = format!("reminders.corrupt-{stamp}.json");
+    std::fs::rename(path, path.with_file_name(&name))
+        .map_err(|e| format!("reminders.json bị hỏng: {e}"))?;
+    Ok(name)
 }
 
 #[cfg(test)]
@@ -823,6 +847,27 @@ mod tests {
         assert!(s
             .add(input("Mới", "2026-12-10", Repeat::None), now())
             .is_ok());
+    }
+
+    #[test]
+    fn a_damaged_file_is_set_aside_and_the_user_is_told_where_it_went() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("reminders.json");
+        std::fs::write(&path, "[{ hỏng").unwrap();
+        let s = ReminderStore::load(path);
+        assert!(s.health().is_ok());
+        let notice = s.notice().expect("phải báo cho người dùng");
+        assert!(notice.contains("reminders.corrupt-"), "{notice}");
+    }
+
+    #[test]
+    fn a_byte_order_mark_from_notepad_does_not_count_as_damage() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("reminders.json");
+        std::fs::write(&path, "\u{feff}[]").unwrap();
+        let s = ReminderStore::load(path.clone());
+        assert!(s.notice().is_none());
+        assert!(path.exists());
     }
 
     #[test]

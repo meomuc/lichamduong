@@ -223,6 +223,7 @@ export component ClockWindow inherits Window {
     in property <color> hand-ink: Theme.colors.ink;
     in property <color> hand-second: Theme.colors.accent;
     in property <color> dial-color: Theme.colors.paper;
+    in property <bool> time-on-tag;
     in property <bool> show-info;
     in property <InfoData> info;
     in property <[Choice]> faces;
@@ -265,12 +266,13 @@ export component ClockWindow inherits Window {
                 source: root.wheel;
             }
             Text {
-                y: parent.height * 0.63;
+                // Mặt có ô giờ vẽ sẵn (Thiền, Đình Làng) thì chữ giờ xuống đúng ô.
+                y: parent.height * (root.time-on-tag ? 0.778 : 0.63);
                 width: parent.width;
                 text: root.time;
                 color: root.hand-ink;
                 font-family: Theme.sans;
-                font-size: 26px * Theme.zoom;
+                font-size: (root.time-on-tag ? 18px : 26px) * Theme.zoom;
                 horizontal-alignment: center;
             }
             Hand { turn: root.hour; tip: 70; tail: 12; half: 3.5; unit: root.unit; fill: root.hand-ink; }

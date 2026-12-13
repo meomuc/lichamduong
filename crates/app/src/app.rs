@@ -3,8 +3,8 @@
 use crate::theme;
 use crate::win;
 use crate::{
-    AppTray, Art, CalendarWindow, Marks, Observance, Palette, ReminderWindow, Sheet, TearoffWindow,
-    Theme, TrayItem,
+    AlarmLook, AppTray, Art, CalendarWindow, IconSet, IconShape, Marks, Observance, Palette,
+    ReminderWindow, Sheet, TearoffWindow, Theme, TrayItem,
 };
 use chrono::Local;
 use lunar_core::config::Theme as ConfigTheme;
@@ -163,24 +163,28 @@ fn tray_items(items: &[CoreItem]) -> ModelRc<TrayItem> {
 
 /// Khóa của cửa sổ Cài đặt khi đẩy theme.
 const SETTINGS_THEME: &str = "settings";
+/// Khóa của Cửa sổ báo: theme vẽ từ file có hộp thoại riêng, theme khác giữ Đơn giản.
+const ALARM_THEME: &str = "alarm";
 
 /// Đẩy bảng màu, Kích thước và Cỡ chữ của widget `key` (rỗng là cửa sổ không có màu riêng) vào `Theme`.
 fn push_theme(theme: &Theme<'_>, session: &Session, key: &str) {
-    // Cài đặt luôn theo Đình Làng, sáng hay tối theo theme đang chọn; Cửa sổ báo (khóa rỗng) giữ Đơn giản.
+    // Cài đặt luôn theo Đình Làng, sáng hay tối theo theme đang chọn.
     let custom = session.config().widget(key);
-    let (skin, look) = if custom.is_some() {
-        (session.config().appearance.skin.as_str(), session.look())
-    } else if key == SETTINGS_THEME {
-        let mut look = session.config().look_of("bloc");
-        // Trong mờ không dùng cho cửa sổ thường: hiện như sáng.
-        look.theme = match session.look().theme {
-            ConfigTheme::Dark => ConfigTheme::Dark,
-            _ => ConfigTheme::Light,
+    let current = session.config().appearance.skin.as_str();
+    let (skin, look) =
+        if custom.is_some() || (key == ALARM_THEME && crate::skins::dialog(current).is_some()) {
+            (current, session.look())
+        } else if key == SETTINGS_THEME {
+            let mut look = session.config().look_of("bloc");
+            // Trong mờ không dùng cho cửa sổ thường: hiện như sáng.
+            look.theme = match session.look().theme {
+                ConfigTheme::Dark => ConfigTheme::Dark,
+                _ => ConfigTheme::Light,
+            };
+            ("bloc", look)
+        } else {
+            ("modern", session.config().simple_look())
         };
-        ("bloc", look)
-    } else {
-        ("modern", session.config().simple_look())
-    };
     let c = theme::skin_colors(
         skin,
         look.theme,
@@ -197,6 +201,35 @@ fn push_theme(theme: &Theme<'_>, session: &Session, key: &str) {
     }
     let custom_background = custom.is_some_and(|w| w.background.is_some());
     push_art(theme, skin, look.theme, &c, custom_background);
+    // Tranh chỉ dựng cho widget dùng tới, để không tốn bộ nhớ vô ích.
+    let picture = |wanted: &str, picture| {
+        if key == wanted {
+            let zoom = session.zoom(key);
+            crate::skins::image(skin, look.theme, picture, zoom)
+        } else {
+            slint::Image::default()
+        }
+    };
+    theme.set_scene(picture("tearoff", crate::skins::Picture::Scene));
+    theme.set_hills(picture("calendar", crate::skins::Picture::Hills));
+    if let Some(dialog) = crate::skins::dialog(skin).filter(|_| key == ALARM_THEME) {
+        let (primary, on_primary, frame) = theme::dialog_paint(skin, look.theme, &c);
+        theme.set_alarm(AlarmLook {
+            frameless: true,
+            plaque: dialog.plaque,
+            banner: picture(ALARM_THEME, crate::skins::Picture::AlarmBanner),
+            banner_height: dialog.banner_height,
+            dial: picture(ALARM_THEME, crate::skins::Picture::AlarmDial),
+            dial_width: dialog.dial.0,
+            dial_height: dialog.dial.1,
+            time_at: dialog.time_at,
+            time_size: dialog.time_size,
+            primary: color(primary),
+            on_primary: color(on_primary),
+            frame: color(frame),
+        });
+    }
+    push_icons(theme, skin);
     let marks = theme::skin_marks(skin);
     theme.set_marks(Marks {
         selected: marks.selected.as_str().into(),
@@ -222,6 +255,32 @@ fn push_theme(theme: &Theme<'_>, session: &Session, key: &str) {
     });
 }
 
+/// Bộ icon riêng của theme; theme khác nhận bộ rỗng, tức là dùng Lucide.
+fn push_icons(theme: &Theme<'_>, skin: &str) {
+    let shape = |name| {
+        let icon = crate::skins::icon(skin, name);
+        IconShape {
+            line: icon.line.into(),
+            solid: icon.solid.into(),
+            gold: icon.gold.into(),
+        }
+    };
+    theme.set_icons(IconSet {
+        pin: shape("pin"),
+        minus: shape("minus"),
+        plus: shape("plus"),
+        x: shape("x"),
+        down: shape("down"),
+        right: shape("right"),
+        refresh: shape("refresh"),
+        bell: shape("bell"),
+        bell_off: shape("bell-off"),
+        clock: shape("clock"),
+        nav_left: shape("nav-left"),
+        nav_right: shape("nav-right"),
+    });
+}
+
 /// Hình dạng và hoa văn của theme; màu nét gáy lấy từ bảng màu đang dùng.
 fn push_art(
     theme: &Theme<'_>,
@@ -234,16 +293,24 @@ fn push_art(
     theme.set_flat(art.flat);
     theme.set_ornaments(art.ornaments);
     theme.set_serif(art.serif.into());
+    theme.set_sans(art.sans.into());
+    theme.set_display_font(art.display.into());
+    theme.set_boost(art.boost);
     let [sm, md, lg] = art.radius;
     theme.set_radius_base_sm(sm);
     theme.set_radius_base_md(md);
     theme.set_radius_base_lg(lg);
     let gold = art.band_gold_in_dark && mode == ConfigTheme::Dark;
+    let own = theme::drawn_paint(skin, mode, colors);
     let [mark_detail, mark_best, mark_age] = art.section_marks.map(SharedString::from);
     let [corner_tl, corner_tr, corner_bl, corner_br] = art.corners.map(SharedString::from);
     theme.set_art(Art {
         band: art.band.into(),
-        band_ink: color(theme::band_ink(colors, gold, custom_background)),
+        band_ink: color(if skin == "qinglu" {
+            own.icon_gold
+        } else {
+            theme::band_ink(colors, gold, custom_background)
+        }),
         header_band: art.header_band,
         watermark: art.watermark.into(),
         watermark_box_w: art.watermark_box[0],
@@ -263,6 +330,25 @@ fn push_art(
         mark_best,
         mark_age,
         section_box: art.section_box,
+        drawn: art.drawn,
+        band_filled: art.band_filled,
+        frame: art.frame,
+        header_bar: art.header_bar,
+        header_top: color(own.header_top),
+        header_bottom: color(own.header_bottom),
+        header_ink: color(own.header_ink),
+        icon_gold: color(own.icon_gold),
+        today_fill: color(own.today_fill),
+        today_line: color(own.today_line),
+        today_text: color(own.today_text),
+        ring_selected: art.ring_selected,
+        selected_tint: color(own.selected_tint),
+        disc: art.disc,
+        disc_detail: color(own.discs[0]),
+        disc_best: color(own.discs[1]),
+        disc_age: color(own.discs[2]),
+        disc_ink: color(own.disc_ink),
+        disc_round: art.disc_round,
         corner_tl,
         corner_tr,
         corner_bl,
@@ -282,6 +368,13 @@ fn push_sheet(window: &TearoffWindow, view: &SheetView) {
         more_names: view.more_names.as_str().into(),
         lunar: view.lunar_line.as_str().into(),
         can_chi: view.can_chi_line.as_str().into(),
+        seal: view
+            .seal
+            .chars()
+            .map(String::from)
+            .collect::<Vec<_>>()
+            .join("\n")
+            .into(),
         quote: view.quote.as_str().into(),
         can_back: view.can_step_back,
         can_forward: view.can_step_forward,

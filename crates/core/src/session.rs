@@ -129,7 +129,8 @@ fn diff(before: &Config, after: &Config) -> Changes {
     let observances = before.general.observances != after.general.observances;
     Changes {
         widgets: visibility(before) != visibility(after),
-        tray: before.widgets != after.widgets,
+        // Menu khay đánh dấu theme và Chế độ tối đang chọn.
+        tray: before.widgets != after.widgets || before.appearance != after.appearance,
         flags: before.widgets != after.widgets,
         look: before.appearance != after.appearance || looks(before) != looks(after),
         clock: before.clock != after.clock,
@@ -206,7 +207,11 @@ impl Session {
             autostart,
             path: self.config.path().display().to_string(),
         };
-        settings_view::page(self.config(), tab, widget, &ctx)
+        let mut groups = settings_view::page(self.config(), tab, widget, &ctx);
+        if let (Tab::General, Some(error)) = (tab, self.config_error()) {
+            groups.insert(0, settings_view::config_warning(error));
+        }
+        groups
     }
 
     /// Đổi một mục của trang Cài đặt. Việc ngoài cấu hình (khởi động cùng Windows, mở file) trả về cho app.
@@ -221,7 +226,7 @@ impl Session {
             self.reload_config()?
         } else if patch.as_object().is_some_and(|o| !o.is_empty()) {
             let before = self.config().clone();
-            self.config.update(patch)?;
+            self.update_config(patch)?;
             let after = self.config().clone();
             // Đổi hay bỏ ngày sinh thì bản tra cứu theo tuổi đã lưu không còn dùng.
             if before.general.birth_date != after.general.birth_date {
@@ -234,6 +239,16 @@ impl Session {
             Changes::default()
         };
         Ok((changes, effect))
+    }
+
+    /// Vá cấu hình. File hỏng hay không ghi được mà thay đổi đã có hiệu lực trong bộ nhớ thì vẫn
+    /// đi tiếp để giao diện được vẽ lại; lỗi còn ở `config_error`. Chỉ bản vá sai mới là lỗi.
+    fn update_config(&mut self, patch: serde_json::Value) -> Result<(), String> {
+        let before = self.config().clone();
+        match self.config.update(patch) {
+            Err(e) if *self.config() == before => Err(e),
+            _ => Ok(()),
+        }
     }
 
     /// Nạp lại `settings.json` sau khi người dùng sửa tay.
@@ -254,7 +269,7 @@ impl Session {
         if self.config().clock.face == id {
             return Ok(Changes::default());
         }
-        self.config.update(json!({ "clock": { "face": id } }))?;
+        self.update_config(json!({ "clock": { "face": id } }))?;
         Ok(Changes {
             clock: true,
             ..Changes::default()
@@ -266,7 +281,7 @@ impl Session {
         if self.config().clock.show_info == on {
             return Ok(Changes::default());
         }
-        self.config.update(json!({ "clock": { "showInfo": on } }))?;
+        self.update_config(json!({ "clock": { "showInfo": on } }))?;
         Ok(Changes {
             clock: true,
             ..Changes::default()
@@ -352,7 +367,7 @@ impl Session {
 
     fn change_appearance(&mut self, appearance: Value) -> Result<Changes, String> {
         let before = self.config().clone();
-        self.config.update(json!({ "appearance": appearance }))?;
+        self.update_config(json!({ "appearance": appearance }))?;
         Ok(diff(&before, self.config()))
     }
 
@@ -514,7 +529,7 @@ impl Session {
             .map(|key| (key.to_string(), change.clone()))
             .collect();
         let before = self.config().clone();
-        self.config.update(json!({ "widgets": widgets }))?;
+        self.update_config(json!({ "widgets": widgets }))?;
         let after = self.config();
         let visibility = |c: &Config| WIDGET_KEYS.map(|key| c.widget(key).map(|w| w.visible));
         let moved = visibility(&before) != visibility(after);
@@ -1204,7 +1219,11 @@ impl Session {
             info,
             editing: self.form.editing.is_some(),
             form_error: self.form_error.clone(),
-            store_error: self.reminders.health().err(),
+            store_error: self
+                .reminders
+                .health()
+                .err()
+                .or_else(|| self.reminders.notice().map(String::from)),
             tabs: self
                 .reminder_tabs()
                 .into_iter()
@@ -1366,6 +1385,28 @@ mod tests {
             data_dir: dir.path().to_path_buf(),
             scale: 1.0,
         })
+    }
+
+    #[test]
+    fn a_damaged_settings_file_still_lets_widgets_be_hidden_and_says_why() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("settings.json"), "{ hỏng").unwrap();
+        let mut session = open(&dir);
+        let changes = session.set_visible("tearoff", false).unwrap();
+        assert!(changes.widgets);
+        assert!(!session.config().widgets.tearoff.visible);
+        assert!(session.config_error().is_some());
+        let groups = session.settings_page(Tab::General, "tearoff", false);
+        let note = &groups[0].rows[0];
+        assert!(note.label.contains("settings.json"), "{}", note.label);
+    }
+
+    #[test]
+    fn changing_the_theme_or_dark_mode_refreshes_the_tray_marks() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        assert!(session.set_skin("zen").unwrap().tray);
+        assert!(session.toggle_dark().unwrap().tray);
     }
 
     #[test]

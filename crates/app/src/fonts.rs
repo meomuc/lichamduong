@@ -7,11 +7,22 @@ use std::sync::{Arc, OnceLock};
 
 /// Khải thư đã cắt gọn còn các chữ Hán app dùng.
 pub const KAI: &[u8] = include_bytes!("../assets/kai.ttf");
-const WINDOWS_FONTS: [&str; 4] = ["segoeui.ttf", "segoeuib.ttf", "cambria.ttc", "cambriab.ttf"];
+/// Số giờ trên mặt đồng hồ Công bút (OFL 1.1, xem `assets/charmonman-license.txt`).
+const CHARMONMAN: &[u8] = include_bytes!("../assets/charmonman-bold.ttf");
+/// Palatino và Times cho số giờ trên mặt đồng hồ Thiền, Đình Làng.
+const WINDOWS_FONTS: [&str; 6] = [
+    "segoeui.ttf",
+    "segoeuib.ttf",
+    "cambria.ttc",
+    "cambriab.ttf",
+    "palab.ttf",
+    "timesbd.ttf",
+];
 
 fn database() -> usvg::fontdb::Database {
     let mut db = usvg::fontdb::Database::new();
     db.load_font_data(KAI.to_vec());
+    db.load_font_data(CHARMONMAN.to_vec());
     let dir =
         std::env::var_os("WINDIR").map_or_else(|| "C:/Windows".into(), std::path::PathBuf::from);
     for file in WINDOWS_FONTS {
@@ -90,6 +101,30 @@ mod tests {
         let license = include_str!("../assets/kai-license.txt");
         assert!(license.contains("SIL OPEN FONT LICENSE Version 1.1"));
         assert!(license.contains("https://www.cns11643.gov.tw"));
+    }
+
+    #[test]
+    fn the_theme_clock_numerals_have_their_font() {
+        let db = database();
+        assert!(db
+            .faces()
+            .any(|face| face.families.iter().any(|(name, _)| name == "Charmonman")));
+        for family in ["Palatino Linotype", "Times New Roman"] {
+            assert!(
+                db.faces()
+                    .any(|face| face.families.iter().any(|(name, _)| name == family)),
+                "{family}"
+            );
+        }
+        let svg = crate::skins::svg(
+            "qinglu",
+            lunar_core::config::Theme::Light,
+            crate::skins::Picture::Clock,
+        )
+        .unwrap();
+        for numeral in [">12</text>", ">3</text>", ">6</text>", ">9</text>"] {
+            assert!(svg.contains(numeral), "thiếu số {numeral}");
+        }
     }
 
     #[test]

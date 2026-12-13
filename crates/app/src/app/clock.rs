@@ -205,7 +205,16 @@ impl App {
     fn draw_face(&self, clock: &Clock, face_kind: Face) {
         let (face_kind, tokens) = self.styled_face(face_kind);
         let now = Local::now().naive_local();
-        let svg = face::face_svg(face_kind, &tokens, &clock_info(now), now.time());
+        let (art, tagged) = {
+            let session = self.session.borrow();
+            let skin = &session.config().appearance.skin;
+            let art = face::themed_dial(face_kind, skin, session.look().theme);
+            let tagged = art.is_some() && crate::skins::has_time_tag(skin);
+            (art, tagged)
+        };
+        clock.shell.window.set_time_on_tag(tagged);
+        let svg =
+            art.unwrap_or_else(|| face::face_svg(face_kind, &tokens, &clock_info(now), now.time()));
         let window = &clock.shell.window;
         window.set_hand_ink(color(tokens.ink));
         window.set_hand_second(color(tokens.second));

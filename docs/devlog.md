@@ -1,5 +1,32 @@
 # Devlog
 
+### [13/12/2026 - 22:43] - Task: Sửa 5 lỗi từ lượt review Rust (Cấp: M)
+* **1. Thay đổi:**
+  - Module/thư mục: `crates/core`, `crates/app`
+  - File tạo/sửa: `main.rs` (`windows_subsystem`), `reminders.rs` (`notice`, BOM), `session.rs` (`update_config`, `diff`), `settings_view.rs` (`config_warning`), `app/settings.rs` (ảnh thẻ dựng một lần)
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** thay đổi đã có trong bộ nhớ thì vẫn trả `Changes` để vẽ lại; lỗi file hiện ở Cài đặt, không chỉ `eprintln!`.
+* **3. Kiểm chứng:** 4 test mới đỏ trước khi sửa; `npm run check` đạt (core 301, app 49); `npm run e2e` 127 đạt, 0 lỗi; PE header bản release: subsystem 2.
+* **4. Rủi ro / cần review:** ảnh thẻ theme không có test riêng; còn 4 lỗi MEDIUM (4, 6, 8, 9) và 5 LOW từ lượt review chưa sửa.
+
+### [13/12/2026 - 22:03] - Task: Đồng hồ, hộp thoại theme Thiền và Đình Làng; ảnh thẻ theme (Cấp: M)
+* **1. Thay đổi:**
+  - Module/thư mục: `crates/app`
+  - File tạo/sửa: `skins.rs` (`dialog`, `card`), `assets/themes/` (tranh zen, bloc, thẻ), `face.rs`, `fonts.rs` (Palatino, Times), `theme.rs` (`dialog_paint`), `app.rs`, `app/clock.rs`, `app/settings.rs`, `ui/alarm.slint`, `ui/clock.slint`, `ui/settings.slint`, `ui/theme.slint` (`AlarmLook`)
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** hộp thoại không nền khai bằng dữ liệu (`skins::dialog`), một file Slint cho bốn theme; mặt Pháp luân của Thiền được thay bằng tranh đã duyệt.
+* **3. Kiểm chứng:** `npm run check` đạt (core 297, app 49); ảnh app thật sáng và tối; bộ nhớ rảnh 60 giây: Thiền 13,4 MB, Đình Làng 14,3 MB; `npm run e2e` 127 đạt, 0 lỗi (test Cài đặt thêm bước cuộn vì thẻ theme xếp hai hàng).
+* **4. Rủi ro / cần review:** chưa chạy `code-review`; chưa thử hộp thoại trên hình nền thật và tỉ lệ màn hình khác 125%.
+
+### [13/12/2026 - 21:25] - Task: Theme Thủy Mặc và Công Bút (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `crates/app`, `crates/core`
+  - File tạo/sửa: `skins.rs` (mới), `assets/themes/` (bảng màu, ký hiệu, icon, tranh), `theme.rs`, `app.rs`, `app/alarm.rs`, `fonts.rs`, `lunar.rs` (`han_can_chi`), `sheet.rs` (`seal`), các file `ui/*.slint`, `tests/e2e/native/measure.mjs` (`--skin=`)
+  - Dependencies: `serde_json` cho crate app (đã có trong workspace); 4 phông OFL đóng kèm (Splash, Playball, Charmonman, Cormorant Upright)
+* **2. Quyết định cốt lõi:** theme là dữ liệu: tranh là SVG mẫu xuất từ bản vẽ đã duyệt, dựng bằng `resvg` theo màu từng chế độ. Cửa sổ báo của hai theme chỉ rộng bằng nội dung, không lớp mờ, không mở ở màn hình phụ.
+* **3. Kiểm chứng:** `npm run check` đạt (core 297, app 46); ảnh app thật bốn widget sáng và tối, hộp thoại 1 và 3 nhắc nhở; bộ nhớ rảnh 60 giây: Đơn giản 12,9 MB, Thủy Mặc 15,8 MB, Công Bút 15,4 MB.
+* **4. Rủi ro / cần review:** chưa thử hộp thoại mới ở Kích thước màn hình khác 125% và trên hình nền thật; chưa chạy `code-review`.
+
 ### [13/12/2026 - 15:59] - Task: Ẩn, di chuyển, đổi cỡ, tỷ lệ, Đánh giá (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `crates/app`, `crates/core`, `tests/e2e/native`

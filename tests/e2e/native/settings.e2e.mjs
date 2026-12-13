@@ -41,7 +41,19 @@ export default async function settings(_ui, shared) {
 
     ui.invoke("Giao diện");
     await sleep(900);
-    check("tab Giao diện: có chế độ màu và mặt đồng hồ", ["Chế độ màu: Sáng", "Chế độ màu: Tối", "Chế độ màu: Trong mờ", "Mặt đồng hồ: La Kinh"].every((n) => ui.has(n)) && ui.checked("Chế độ màu: Sáng"));
+    // Thẻ theme xếp hai hàng nên mục dưới nằm ngoài khung: cuộn tới mới có trong cây UI Automation.
+    const scroll = async (notches) => {
+      const box = ui.rect(TITLE);
+      ui.wheel(Math.round(box.x + box.w * 0.65), Math.round(box.y + box.h / 2), notches);
+      await sleep(700);
+    };
+    const reach = async (name) => {
+      for (let i = 0; i < 12 && !ui.has(name); i++) await scroll(2);
+      return ui.has(name);
+    };
+    check("tab Giao diện: có chế độ màu", ["Chế độ màu: Sáng", "Chế độ màu: Tối", "Chế độ màu: Trong mờ"].every((n) => ui.has(n)) && ui.checked("Chế độ màu: Sáng"));
+    check("tab Giao diện: có mặt đồng hồ", await reach("Mặt đồng hồ: La Kinh"));
+    await scroll(-20);
     check("có ba thẻ theme, Đơn giản đang chọn", ["Đơn giản", "Thiền · Liên Hoa", "Đình Làng · Sen Gốm"].every((n) => ui.has(`Chọn theme: ${n}`)) && ui.checked("Chọn theme: Đơn giản"));
     ui.invoke("Chế độ màu: Tối");
     await sleep(900);
@@ -50,9 +62,11 @@ export default async function settings(_ui, shared) {
     ui.invoke("Chọn theme: Đình Làng · Sen Gốm");
     await sleep(1500);
     check("chọn Đình Làng: ghi file, thẻ báo đang chọn, chế độ màu của theme đó", saved().appearance.skin === "bloc" && ui.checked("Chọn theme: Đình Làng · Sen Gốm") && ui.checked("Chế độ màu: Sáng"));
+    await reach("Màu nhấn: Gỗ lim");
     ui.invoke("Màu nhấn: Gỗ lim");
     await sleep(900);
     check("đổi màu nhấn của Đình Làng", saved().appearance.accent === "#6b3e1f" && ui.checked("Màu nhấn: Gỗ lim"));
+    await scroll(-20);
     ui.invoke("Chọn theme: Đơn giản");
     await sleep(1500);
     check("về Đơn giản: nhớ chế độ Tối, cất màu của Đình Làng, tắt Đồng hồ và Nhắc nhở", saved().appearance.theme === "dark" && saved().appearance.looks.bloc.accent === "#6b3e1f" && saved().widgets.clock.visible === false && saved().widgets.reminder.visible === false);

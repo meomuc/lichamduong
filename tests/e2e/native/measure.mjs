@@ -1,4 +1,4 @@
-// npm run measure:native [-- --limit MB --seconds N --no-build --face=luopan|dharma --info]
+// npm run measure:native [-- --limit MB --seconds N --no-build --face=luopan|dharma --skin=<id> --info]
 // Bộ nhớ riêng và CPU lúc rảnh của lunar-native bản release. Vượt giới hạn (mặc định 30MB) là lỗi.
 // Chuẩn nghiệm thu: bật cả 4 Widget, rảnh 1 phút (--seconds 60).
 import { execFileSync } from "node:child_process";
@@ -16,7 +16,8 @@ const SECONDS = value("--seconds", 20);
 const exe = args.includes("--no-build") ? join(TARGET, "release", "lunar-widget.exe") : build("release");
 // Bật đủ bốn widget (Đồng hồ chạy kim giây 60 nhịp mỗi giây là phần tốn nhất).
 const face = args.find((a) => a.startsWith("--face="))?.slice(7) ?? "theme";
-const app = await launch(exe, { version: 1, widgets: { tearoff: { visible: true }, calendar: { visible: true }, reminder: { visible: true }, clock: { visible: true } }, clock: { face, showInfo: args.includes("--info") } });
+const skin = args.find((a) => a.startsWith("--skin="))?.slice(7) ?? "modern";
+const app = await launch(exe, { version: 1, appearance: { skin }, widgets: { tearoff: { visible: true }, calendar: { visible: true }, reminder: { visible: true }, clock: { visible: true } }, clock: { face, showInfo: args.includes("--info") } });
 try {
   await sleep(3000);
   const script = `

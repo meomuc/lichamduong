@@ -44,6 +44,24 @@ const CAN: [&str; 10] = [
 const CHI: [&str; 12] = [
     "Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi",
 ];
+const CAN_HAN: [char; 10] = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+const CHI_HAN: [char; 12] = [
+    '子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥',
+];
+
+/// "Tân Dậu" → "辛酉". Tên không nhận ra cho chuỗi rỗng.
+pub fn han_can_chi(name: &str) -> String {
+    let Some((can, chi)) = name.split_once(' ') else {
+        return String::new();
+    };
+    let can = CAN.iter().position(|c| *c == can);
+    let chi = CHI.iter().position(|c| *c == chi);
+    match (can, chi) {
+        (Some(can), Some(chi)) => [CAN_HAN[can], CHI_HAN[chi]].iter().collect(),
+        _ => String::new(),
+    }
+}
+
 /// Bắt đầu từ kinh độ mặt trời 0° (Xuân Phân), mỗi tiết 15°.
 const SOLAR_TERMS: [&str; 24] = [
     "Xuân Phân",
