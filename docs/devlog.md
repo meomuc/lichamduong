@@ -1,5 +1,14 @@
 # Devlog
 
+### [13/12/2026 - 14:28] - Task: e2e tính ngày lúc chạy (Cấp: M)
+* **1. Thay đổi:**
+  - Module/thư mục: `tests/e2e/native`
+  - File tạo/sửa: `common.mjs` (hàm ngày), `calendar.e2e.mjs`, `fengshui.e2e.mjs`, `sheet.e2e.mjs`
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** mọi giá trị phụ thuộc "hôm nay" được tính từ ngày lúc chạy.
+* **3. Kiểm chứng:** `npm run e2e` 125 PASS, 0 FAIL (Chủ Nhật 13/12/2026).
+* **4. Rủi ro / cần review:** mới chạy được ở một ngày; ranh giới tháng, năm chưa thử thật; chạy vắt qua nửa đêm có thể lệch.
+
 ### [13/12/2026 - 13:41] - Task: Cài đặt kiểu Đình Làng và chọn theme (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: `crates/core`, `crates/app`

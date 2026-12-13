@@ -1,11 +1,15 @@
 // Mục dưới Tờ lịch: Phong thủy (Chi tiết ngày), Ngày tốt nhất khi Phong thủy gập, Xem ngày theo tuổi.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { check, sleep } from "./common.mjs";
+import { check, sleep, two } from "./common.mjs";
 import { launch } from "./lib.mjs";
 import { attach } from "./uia.mjs";
 
 export default async function fengshui(ui, app) {
+  const today = new Date();
+  const month = today.getMonth() + 1;
+  const year = today.getFullYear();
+  const bestRow = new RegExp(`^\\d\\d/${two(month)}/${year}, `);
   const state = () => JSON.parse(readFileSync(join(app.data, "ui-state.json"), "utf8"));
 
   check("có mục Phong thủy và nút làm mới", ui.has("Phong thủy") && ui.has("Tải lại dữ liệu từ xemngay.com"));
@@ -21,11 +25,11 @@ export default async function fengshui(ui, app) {
   ui.invoke("Phong thủy");
   await sleep(1500);
   check("gập Phong thủy: được nhớ trong ui-state.json", state().fengshuiOpen === false);
-  check("gập Phong thủy: hiện Ngày tốt nhất của tháng", ui.has("Ngày tốt nhất tháng 12/2026"));
+  check("gập Phong thủy: hiện Ngày tốt nhất của tháng", ui.has(`Ngày tốt nhất tháng ${month}/${year}`));
   check("gập Phong thủy: chi tiết biến mất", !ui.names().includes("Nguồn: xemngay.com") && !ui.names().some((n) => n.startsWith("Tiết khí:")));
 
   await sleep(8000);
-  const rows = ui.names().filter((n) => /^\d\d\/12\/2026, /.test(n));
+  const rows = ui.names().filter((n) => bestRow.test(n));
   check("Ngày tốt nhất: có danh sách, hoặc lỗi kèm nút thử lại", rows.length > 0 || ui.has("Thử lại"), `${rows.length} ngày`);
   if (rows.length > 0) {
     const date = rows[0].slice(0, 10);
