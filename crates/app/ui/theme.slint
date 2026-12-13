@@ -24,6 +24,37 @@ export struct Marks {
     reminder: string, // khung 24×24
 }
 
+// Hoa văn của theme; chuỗi rỗng nghĩa là không dùng họa tiết đó.
+export struct Art {
+    band: string,           // khung 340×12
+    band-ink: color,
+    header-band: bool,      // dải gáy cả ở Lịch tổng quan và Nhắc nhở
+    watermark: string,
+    watermark-box-w: float,
+    watermark-box-h: float,
+    watermark-w: float,     // cỡ trên Tờ lịch ở 100%
+    watermark-h: float,
+    watermark-opacity: float,
+    grid-opacity: float,
+    halo: bool,
+    divider: string,        // khung 48×16
+    cloud: string,          // khung cloud-width×16
+    cloud-width: float,
+    cloud-gold: bool,
+    nav-left: string,       // rỗng thì dùng mũi tên Lucide
+    nav-right: string,
+    mark-detail: string,    // khung section-box
+    mark-best: string,
+    mark-age: string,
+    section-box: float,
+    corner-tl: string,      // khung 24×24
+    corner-tr: string,
+    corner-bl: string,
+    corner-br: string,
+    today-width: float,
+    turn: bool,             // trượt nhẹ khi đổi ngày
+}
+
 // Màu cố định không đổi theo theme: lớp phủ của Cửa sổ báo và bóng của khung widget.
 export global Fixed {
     out property <color> scrim: #080c18b8;
@@ -49,7 +80,15 @@ export global Theme {
     out property <length> meta-line: 16px * scale * zoom;
     out property <length> body-line: 20px * scale * zoom;
 
-    out property <length> radius-sm: 4px * zoom;
-    out property <length> radius-md: 8px * zoom;
-    out property <length> radius-lg: 12px * zoom;
+    // Theme phẳng: không viền khối, ô nhập chỉ có nền, đang chọn hiện bằng kiểu chữ.
+    in property <bool> flat;
+    // Theme có hoa văn riêng (`art`): Thiền, Đình Làng.
+    in property <bool> ornaments;
+    in property <Art> art;
+    in property <length> radius-base-sm: 4px;
+    in property <length> radius-base-md: 8px;
+    in property <length> radius-base-lg: 12px;
+    out property <length> radius-sm: self.radius-base-sm * zoom;
+    out property <length> radius-md: self.radius-base-md * zoom;
+    out property <length> radius-lg: self.radius-base-lg * zoom;
 }

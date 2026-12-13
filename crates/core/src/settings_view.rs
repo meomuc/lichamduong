@@ -2,7 +2,7 @@
 //! Mỗi thay đổi trở thành một bản vá JSON đi qua `ConfigStore::update` (đọc lại file, trộn, kẹp, ghi).
 
 use crate::clock::FACE_CHOICES;
-use crate::config::{default_look, Config, Layer, SKINS, WIDGET_KEYS};
+use crate::config::{default_look, is_built, Config, Layer, BUILT_SKINS, SKINS, WIDGET_KEYS};
 use serde_json::{json, Value};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -17,6 +17,8 @@ pub enum Tab {
 pub enum Kind {
     Toggle,
     Choice,
+    /// Thẻ chọn theme; `options` là các theme đã dựng.
+    Themes,
     Slider,
     Color,
     Action,
@@ -177,6 +179,35 @@ fn action(id: &str, label: &str) -> Row {
 
 const THEMES: [(&str, &str); 3] = [("light", "Sáng"), ("dark", "Tối"), ("glass", "Trong mờ")];
 
+/// Màu nhấn gợi ý của một theme; màu đầu là màu mặc định.
+fn accents(skin: &str) -> &'static [(&'static str, &'static str)] {
+    match skin {
+        "zen" => &[
+            ("#9c3d63", "Sen hồng"),
+            ("#4a5d4e", "Xanh rêu"),
+            ("#7a5205", "Hoàng y"),
+            ("#2c5a78", "Lam đêm"),
+        ],
+        "bloc" => &[
+            ("#1f4e79", "Men lam"),
+            ("#6b3e1f", "Gỗ lim"),
+            ("#2d6355", "Men ngọc"),
+            ("#45382c", "Mực nho"),
+        ],
+        _ => &ACCENTS,
+    }
+}
+
+/// Theme đang hiện trên widget: theme chưa dựng hiện như Đơn giản.
+fn shown_skin(config: &Config) -> &str {
+    let skin = config.appearance.skin.as_str();
+    if is_built(skin) {
+        skin
+    } else {
+        SKINS[0]
+    }
+}
+
 const ACCENTS: [(&str, &str); 6] = [
     ("#1e3a8a", "Xanh chàm"),
     ("#a62c21", "Đỏ son"),
@@ -206,36 +237,47 @@ fn birth_text(iso: Option<&str>) -> String {
 }
 
 fn appearance_page(config: &Config) -> Vec<Group> {
-    let look = config.simple_look();
-    let theme_id = match look.theme {
+    let shown = shown_skin(config);
+    let look = config.shown_look();
+    let mode = match look.theme {
         crate::config::Theme::Light => "light",
         crate::config::Theme::Dark => "dark",
         crate::config::Theme::Glass => "glass",
     };
-    let mut colors = vec![
+    let name = BUILT_SKINS
+        .iter()
+        .find(|(id, _)| *id == shown)
+        .map_or("", |(_, name)| name);
+    let note = if !is_built(&config.appearance.skin) {
+        "Theme đã chọn chưa có trong bản này, đang hiện tạm theme Đơn giản. Lựa chọn của bạn vẫn được giữ."
+    } else if shown == SKINS[0] {
+        "Đổi theme không làm dời widget. Mỗi theme nhớ chế độ màu và màu nhấn riêng. Theme Đơn giản chỉ mở Lịch tổng quan và Tờ lịch: Đồng hồ và Nhắc nhở được tắt khi chuyển sang theme này; bật lại trong Từng widget hoặc menu khay."
+    } else {
+        "Đổi theme không làm dời widget. Mỗi theme nhớ chế độ màu và màu nhấn riêng."
+    };
+    let themes = vec![
         Row {
-            selected: theme_id.into(),
+            selected: config.appearance.skin.clone(),
+            options: pairs(&BUILT_SKINS),
+            ..Row::new("appearance.skin", Kind::Themes, "Theme")
+        },
+        Row::new("appearance.note", Kind::Note, note),
+    ];
+    let colors = vec![
+        Row {
+            selected: mode.into(),
             options: pairs(&THEMES),
             ..Row::new("appearance.theme", Kind::Choice, "Chế độ màu")
+                .hint(&format!("Áp cho các widget theo theme {name}."))
         },
         color(
             "appearance.accent",
             "Màu nhấn",
             Some(&look.accent),
-            &ACCENTS,
-        ),
+            accents(shown),
+        )
+        .hint("Màu khó đọc sẽ được tự chỉnh đậm nhạt."),
     ];
-    if config.appearance.skin != SKINS[0] {
-        colors.insert(
-            0,
-            Row::new(
-                "appearance.note",
-                Kind::Note,
-                "Theme đã chọn chưa có trong bản này, đang hiện tạm theme Đơn giản.",
-            )
-            .hint("Lựa chọn của bạn vẫn được giữ, không bị đổi."),
-        );
-    }
     let saved_face = config.clock.face.as_str();
     let known = FACE_CHOICES.iter().any(|(id, _)| *id == saved_face);
     let mut face = Row {
@@ -253,6 +295,10 @@ fn appearance_page(config: &Config) -> Vec<Group> {
         );
     }
     vec![
+        Group {
+            title: "Theme".into(),
+            rows: themes,
+        },
         Group {
             title: "Màu sắc".into(),
             rows: colors,
@@ -461,9 +507,9 @@ fn is_hex(text: &str) -> bool {
     text.len() == 7 && text.starts_with('#') && text[1..].chars().all(|c| c.is_ascii_hexdigit())
 }
 
-/// Vá vẻ đang hiện: theme khác Đơn giản thì sửa lựa chọn đã nhớ của Đơn giản, để `appearance.skin` giữ nguyên.
+/// Vá vẻ đang hiện: theme chưa dựng thì sửa lựa chọn đã nhớ của Đơn giản, để `appearance.skin` giữ nguyên.
 fn look_patch(config: &Config, fields: Value) -> Value {
-    if config.appearance.skin == SKINS[0] {
+    if is_built(&config.appearance.skin) {
         json!({ "appearance": fields })
     } else {
         let mut look = serde_json::to_value(config.simple_look()).unwrap_or_default();
@@ -517,12 +563,15 @@ pub fn change(
         "clock.face" if FACE_CHOICES.iter().any(|(f, _)| *f == value) => {
             Ok((json!({ "clock": { "face": value } }), Effect::None))
         }
+        "appearance.skin" if is_built(value) => {
+            Ok((json!({ "appearance": { "skin": value } }), Effect::None))
+        }
         "appearance.theme" if THEMES.iter().any(|(t, _)| *t == value) => {
             Ok((look_patch(config, json!({ "theme": value })), Effect::None))
         }
         "appearance.accent" => {
             let accent = match value {
-                "" => default_look(SKINS[0]).accent,
+                "" => default_look(shown_skin(config)).accent,
                 v if is_hex(v) => v.to_lowercase(),
                 "pick" => return Ok((json!({}), Effect::PickColor(id.into()))),
                 _ => return Err("Mã màu cần đúng dạng #rrggbb".into()),
@@ -697,17 +746,67 @@ mod tests {
         let theme = find(&groups, "appearance.theme");
         assert_eq!(theme.selected, "light");
         assert_eq!(theme.options.len(), 3);
-        assert!(!rows(&groups)
-            .iter()
-            .any(|r| r.id == "appearance.skin" || r.id == "clock.bagua"));
-        assert!(!rows(&groups).iter().any(|r| r.id == "appearance.note"));
+        assert!(!rows(&groups).iter().any(|r| r.id == "clock.bagua"));
         let face = find(&groups, "clock.face");
         let ids: Vec<_> = face.options.iter().map(|(id, _)| id.as_str()).collect();
         assert_eq!(ids, ["theme", "luopan", "dharma"]);
+    }
+
+    fn themed(skin: &str) -> Config {
         let mut config = Config::default();
-        config.appearance.skin = "zen".into();
+        config.appearance.skin = skin.into();
+        config.appearance.accent = default_look(skin).accent;
+        config
+    }
+
+    #[test]
+    fn the_appearance_page_offers_every_built_theme_with_its_own_accents() {
+        for (skin, accents) in [("modern", 6), ("zen", 4), ("bloc", 4)] {
+            let config = themed(skin);
+            let groups = page(&config, Tab::Appearance, "", &Context::default());
+            let pick = find(&groups, "appearance.skin");
+            assert_eq!(pick.kind, Kind::Themes);
+            assert_eq!(pick.selected, skin);
+            let ids: Vec<_> = pick.options.iter().map(|(id, _)| id.as_str()).collect();
+            assert_eq!(ids, ["modern", "zen", "bloc"]);
+            let accent = find(&groups, "appearance.accent");
+            assert_eq!(accent.options.len(), accents, "{skin}");
+            // Màu mặc định của theme đứng đầu danh sách gợi ý.
+            assert_eq!(accent.options[0].0, default_look(skin).accent, "{skin}");
+            assert_eq!(accent.selected, default_look(skin).accent, "{skin}");
+            let note = &find(&groups, "appearance.note").label;
+            assert!(!note.contains("chưa có"), "{note}");
+            assert_eq!(
+                note.contains("Đồng hồ và Nhắc nhở được tắt"),
+                skin == "modern"
+            );
+        }
+    }
+
+    #[test]
+    fn a_theme_this_build_lacks_is_said_so_and_shows_the_simple_look() {
+        let mut config = themed("taoist");
+        config.appearance.theme = crate::config::Theme::Dark;
         let groups = page(&config, Tab::Appearance, "", &Context::default());
-        assert!(rows(&groups).iter().any(|r| r.id == "appearance.note"));
+        assert!(find(&groups, "appearance.note").label.contains("chưa có"));
+        assert_eq!(find(&groups, "appearance.accent").options.len(), 6);
+        assert_eq!(find(&groups, "appearance.theme").selected, "light");
+    }
+
+    #[test]
+    fn mode_and_accent_change_the_theme_on_screen() {
+        let config = themed("bloc");
+        let (patch, _) = change(&config, "", "appearance.theme", "dark").unwrap();
+        assert_eq!(patch, json!({ "appearance": { "theme": "dark" } }));
+        let (patch, _) = change(&config, "", "appearance.accent", "").unwrap();
+        assert_eq!(patch, json!({ "appearance": { "accent": "#1f4e79" } }));
+        let (patch, _) = change(&config, "", "appearance.skin", "zen").unwrap();
+        assert_eq!(patch, json!({ "appearance": { "skin": "zen" } }));
+        assert!(change(&config, "", "appearance.skin", "taoist").is_err());
+        // Theme chưa dựng: sửa vẻ đã nhớ của Đơn giản, lựa chọn theme giữ nguyên.
+        let (patch, _) = change(&themed("taoist"), "", "appearance.theme", "dark").unwrap();
+        assert_eq!(patch["appearance"]["looks"]["modern"]["theme"], "dark");
+        assert!(patch["appearance"].get("skin").is_none());
     }
 
     #[test]

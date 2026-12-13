@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { Lucide, Label, Serif, IconButton, Rule, Card, HeaderBar } from "parts.slint";
+import { Lucide, Label, Serif, IconButton, Rule, Divider, Watermark, Frame, Band, Card, HeaderBar } from "parts.slint";
 import { Extras, DetailSection, BestSection, AgeSection } from "sections.slint";
 
 export struct Observance { short: string, full: string, off: bool }
@@ -46,6 +46,30 @@ export component TearoffWindow inherits Window {
     in property <bool> pinned;
     in property <bool> locked;
 
+    property <bool> framed: Theme.art.corner-tl != "";
+    // Chuyển ngày một lần 240ms: về 0 ngay, khung sau chạy tới 1. Không lặp, không vẽ lại khi rảnh.
+    property <float> turn: 1;
+    property <int> turn-dir: 1;
+    property <bool> turning: true;
+    property <string> day-key: root.sheet.day + " " + root.sheet.title;
+    animate turn { duration: root.turning ? 240ms : 0ms; easing: ease-out; }
+    changed day-key => {
+        if (Theme.art.turn) {
+            root.turning = false;
+            root.turn = 0;
+            replay.running = true;
+        }
+    }
+    replay := Timer {
+        interval: 16ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.turning = true;
+            root.turn = 1;
+        }
+    }
+
     width: 356px * Theme.zoom;
     // 8px lề trên dưới, 1px viền trên dưới, 40px thanh tiêu đề.
     height: min(body.preferred-height + 58px * Theme.zoom, root.screen-limit);
@@ -77,43 +101,58 @@ export component TearoffWindow inherits Window {
             Flickable {
                 content-height: body.preferred-height;
                 body := VerticalLayout {
-                Rectangle {
-                    height: 12px * Theme.zoom;
-                    background: Theme.colors.band;
-                    HorizontalLayout {
-                        alignment: space-around;
-                        for i in 8: VerticalLayout {
-                            alignment: center;
-                            Rectangle { width: 4px * Theme.zoom; height: 4px * Theme.zoom; border-radius: 2px * Theme.zoom; background: Theme.colors.paper; }
-                        }
-                    }
-                }
+                Band {}
                 VerticalLayout {
                     padding-left: 12px * Theme.zoom;
                     padding-right: 12px * Theme.zoom;
                     padding-bottom: 12px * Theme.zoom;
+                    padding-top: root.framed ? 8px * Theme.zoom : 0px;
+                    // Phần "tờ": theme có khung thì viền góc chạm ôm từ thứ tới câu trích.
+                    Rectangle {
+                    VerticalLayout {
+                    padding-left: root.framed ? 8px * Theme.zoom : 0px;
+                    padding-right: root.framed ? 8px * Theme.zoom : 0px;
+                    padding-top: root.framed ? 8px * Theme.zoom : 0px;
+                    padding-bottom: root.framed ? 4px * Theme.zoom : 0px;
                     Serif {
+                        opacity: root.turn;
                         text: root.sheet.weekday;
                         height: 28px * Theme.scale * Theme.zoom;
                         horizontal-alignment: center;
                         color: root.sheet.red ? Theme.colors.red : Theme.colors.accent;
                     }
-                    HorizontalLayout {
+                    Rectangle {
                         height: 100px * Theme.scale * Theme.zoom;
+                        if Theme.art.halo: Rectangle {
+                            width: 128px * Theme.zoom;
+                            height: 128px * Theme.zoom;
+                            background: @radial-gradient(circle, Theme.colors.gold.with-alpha(0.08) 0%, Theme.colors.gold.with-alpha(0) 70%);
+                        }
+                        if Theme.ornaments: Watermark {
+                            width: Theme.art.watermark-w * 1px * Theme.zoom;
+                            height: Theme.art.watermark-h * 1px * Theme.zoom;
+                            opacity: Theme.art.watermark-opacity;
+                        }
+                        HorizontalLayout {
+                        // Đổi ngày: số trượt vào từ phía mũi tên đã bấm.
+                        padding-left: root.turn-dir > 0 ? (1 - root.turn) * 24px * Theme.zoom : 0px;
+                        padding-right: root.turn-dir < 0 ? (1 - root.turn) * 24px * Theme.zoom : 0px;
                         VerticalLayout {
                             alignment: center;
                             IconButton {
                                 width: 32px * Theme.zoom;
                                 height: 32px * Theme.zoom;
-                                icon-size: 20px * Theme.zoom;
-                                commands: Lucide.left;
+                                commands: Theme.art.nav-left != "" ? Theme.art.nav-left : Lucide.left;
+                                gilded: Theme.art.nav-left != "";
+                                icon-size: (Theme.art.nav-left != "" ? 24px : 20px) * Theme.zoom;
                                 label: "Ngày trước";
                                 enabled: root.sheet.can-back;
-                                clicked => { root.step-day(-1); }
+                                clicked => { root.turn-dir = -1; root.step-day(-1); }
                             }
                         }
                         Text {
                             horizontal-stretch: 1;
+                            opacity: root.turn;
                             text: root.sheet.day;
                             font-family: Theme.serif;
                             font-size: Theme.display;
@@ -129,12 +168,14 @@ export component TearoffWindow inherits Window {
                             IconButton {
                                 width: 32px * Theme.zoom;
                                 height: 32px * Theme.zoom;
-                                icon-size: 20px * Theme.zoom;
-                                commands: Lucide.right;
+                                commands: Theme.art.nav-right != "" ? Theme.art.nav-right : Lucide.right;
+                                gilded: Theme.art.nav-right != "";
+                                icon-size: (Theme.art.nav-right != "" ? 24px : 20px) * Theme.zoom;
                                 label: "Ngày sau";
                                 enabled: root.sheet.can-forward;
-                                clicked => { root.step-day(1); }
+                                clicked => { root.turn-dir = 1; root.step-day(1); }
                             }
+                        }
                         }
                     }
                     for item[index] in root.observances: VerticalLayout {
@@ -191,20 +232,21 @@ export component TearoffWindow inherits Window {
                             font-size: Theme.meta;
                         }
                     }
-                    Rule {}
+                    Divider {}
                     VerticalLayout {
                         padding-top: 8px * Theme.zoom;
                         padding-bottom: 8px * Theme.zoom;
-                        Serif { text: root.sheet.lunar; horizontal-alignment: center; }
+                        Serif { text: root.sheet.lunar; horizontal-alignment: center; opacity: root.turn; }
                         Label {
                             text: root.sheet.can-chi;
+                            opacity: root.turn;
                             horizontal-alignment: center;
                             color: Theme.colors.muted;
                             font-size: Theme.meta;
                             height: Theme.meta-line;
                         }
                     }
-                    Rule {}
+                    Divider { cloud: true; }
                     VerticalLayout {
                         padding: 8px * Theme.zoom;
                         Text {
@@ -215,6 +257,9 @@ export component TearoffWindow inherits Window {
                             font-italic: true;
                             color: Theme.colors.muted;
                         }
+                    }
+                    }
+                    if root.framed: Frame { width: parent.width; height: parent.height; }
                     }
                     VerticalLayout {
                         padding-top: 4px * Theme.zoom;

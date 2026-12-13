@@ -90,6 +90,28 @@ pub fn tokens(face: Face, colors: &Colors) -> Tokens {
     }
 }
 
+/// Theme Thiền vẽ mặt "Theo theme" bằng Pháp luân với màu của theme; mặt chọn tay giữ màu riêng.
+pub fn styled(
+    face: Face,
+    skin: &str,
+    theme: lunar_core::config::Theme,
+    accent: &str,
+) -> (Face, Tokens) {
+    let colors = crate::theme::skin_colors(skin, theme, accent, None, None);
+    if skin == "zen" && face == Face::Minimal {
+        let tokens = Tokens {
+            dial: colors.paper,
+            rim: colors.gold,
+            ink: colors.ink,
+            accent: colors.accent,
+            second: colors.accent,
+            line: colors.line,
+        };
+        return (Face::Dharma, tokens);
+    }
+    (face, tokens(face, &colors))
+}
+
 fn round(value: f64) -> f64 {
     (value * 100.0).round() / 100.0
 }
@@ -327,6 +349,22 @@ pub fn render(svg: &str, pixels: u32) -> Result<slint::Image, String> {
 mod tests {
     use super::*;
     use crate::theme::colors;
+
+    #[test]
+    fn the_zen_theme_face_is_the_dharma_wheel_in_theme_colours() {
+        use lunar_core::config::Theme;
+        let (face, tokens) = styled(Face::Minimal, "zen", Theme::Light, "#9c3d63");
+        assert_eq!(face, Face::Dharma);
+        assert_eq!(tokens.dial, [0xfb, 0xf7, 0xec, 255]);
+        assert_eq!(
+            styled(Face::Minimal, "modern", Theme::Light, "#1e3a8a").0,
+            Face::Minimal
+        );
+        assert_eq!(
+            styled(Face::LuoPan, "zen", Theme::Light, "#9c3d63").0,
+            Face::LuoPan
+        );
+    }
     use chrono::NaiveDate;
     use lunar_core::config::Theme;
     use lunar_core::fengshui::clock_info;

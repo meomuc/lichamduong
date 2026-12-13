@@ -2,7 +2,7 @@
 //! ngừng vẽ (ADR 0004): chỉ còn đồng hồ canh mỗi giây xem đã được thấy lại chưa.
 
 use super::{color, push_theme, App, Shell};
-use crate::{face, theme, win, Choice, ClockWindow, InfoData, Theme};
+use crate::{face, win, Choice, ClockWindow, InfoData, Theme};
 use chrono::{Local, Timelike};
 use lunar_core::clock::{
     beat, hand_angles, info_plate, time_text, wheel_angle, wheel_moves, Face, FACE_CHOICES,
@@ -190,9 +190,20 @@ impl App {
         ((DIAL * zoom * scale).round() as u32).max(1)
     }
 
+    /// Mặt sẽ vẽ và màu của nó theo theme đang dùng.
+    fn styled_face(&self, face_kind: Face) -> (Face, face::Tokens) {
+        let session = self.session.borrow();
+        let look = session.look();
+        face::styled(
+            face_kind,
+            &session.config().appearance.skin,
+            look.theme,
+            &look.accent,
+        )
+    }
+
     fn draw_face(&self, clock: &Clock, face_kind: Face) {
-        let look = self.session.borrow().look();
-        let tokens = face::tokens(face_kind, &theme::colors(look.theme, &look.accent));
+        let (face_kind, tokens) = self.styled_face(face_kind);
         let now = Local::now().naive_local();
         let svg = face::face_svg(face_kind, &tokens, &clock_info(now), now.time());
         let window = &clock.shell.window;
@@ -285,9 +296,8 @@ impl App {
             self.refresh_clock();
             return;
         }
+        let (face_kind, tokens) = self.styled_face(face_kind);
         if face_kind == Face::Dharma {
-            let look = self.session.borrow().look();
-            let tokens = face::tokens(face_kind, &theme::colors(look.theme, &look.accent));
             self.draw_wheel(clock, face_kind, &tokens);
         }
         self.draw_hands(clock, second_hand);

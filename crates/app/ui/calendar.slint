@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { Lucide, Label, Serif, IconButton, TextButton, Rule, Card, HeaderBar, Icon, Focusable, GoodMark, BadMark, ReminderMark } from "parts.slint";
+import { Lucide, Label, Serif, IconButton, TextButton, Rule, Card, HeaderBar, Icon, Focusable, GoodMark, BadMark, ReminderMark, Divider, Watermark, Frame, Band } from "parts.slint";
 
 // Một ô ngày (Tháng) hoặc một hàng ngày (Tuần). `tier`: 0 không có, 1 rất đẹp, 2 tốt.
 export struct Day {
@@ -72,14 +72,15 @@ component MonthCell inherits Focusable {
             shape: Theme.marks.selected;
             tint: Theme.colors.accent;
             thickness: 2px;
-            visible: root.d.selected;
+            visible: root.d.selected && !Theme.flat;
         }
         Ring {
             width: min(parent.width, parent.height);
             height: min(parent.width, parent.height);
             shape: Theme.marks.today;
             tint: Theme.colors.gold;
-            visible: root.d.today && !root.d.selected;
+            thickness: Theme.ornaments ? Theme.art.today-width * 1px : 1.5px;
+            visible: root.d.today && (Theme.flat || !root.d.selected);
         }
         VerticalLayout {
             alignment: center;
@@ -87,18 +88,28 @@ component MonthCell inherits Focusable {
                 text: root.d.solar;
                 horizontal-alignment: center;
                 font-family: Theme.serif;
-                font-size: Theme.day;
+                property <bool> picked: Theme.flat && root.d.selected;
+                font-size: Theme.day + (self.picked ? 2px * Theme.zoom : 0px);
+                font-italic: self.picked;
                 font-weight: root.d.outside && !root.d.selected ? 400 : 700;
-                color: root.d.outside && !root.d.selected ? Theme.colors.muted : root.d.red ? Theme.colors.red : Theme.colors.ink;
+                color: self.picked ? Theme.colors.accent : root.d.outside && !root.d.selected ? Theme.colors.muted : root.d.red ? Theme.colors.red : Theme.colors.ink;
                 accessible-role: none;
+                if self.picked: Rectangle {
+                    x: (parent.width - self.width) / 2;
+                    y: parent.height - 2px * Theme.zoom;
+                    width: 20px * Theme.zoom;
+                    height: 2px * Theme.zoom;
+                    background: Theme.colors.accent;
+                }
             }
             Text {
                 text: root.d.lunar;
                 horizontal-alignment: center;
                 font-family: Theme.sans;
                 font-size: Theme.meta;
-                font-weight: root.d.marked ? 700 : 400;
-                color: root.d.marked ? Theme.colors.red : Theme.colors.muted;
+                font-weight: root.d.marked || (Theme.flat && root.d.selected) ? 700 : 400;
+                font-italic: Theme.flat && root.d.selected;
+                color: Theme.flat && root.d.selected ? Theme.colors.accent : root.d.marked ? Theme.colors.red : Theme.colors.muted;
                 accessible-role: none;
             }
         }
@@ -118,7 +129,7 @@ component WeekRow inherits Focusable {
     activated => { if (!root.d.blank) { root.picked(root.d.iso); } }
     if !root.d.blank: Rectangle {
         border-radius: Theme.radius-md;
-        border-width: 1px * Theme.zoom;
+        border-width: Theme.flat ? 0px : 1px * Theme.zoom;
         border-color: root.d.selected ? Theme.colors.accent : root.d.today ? Theme.colors.gold : root.has-hover ? Theme.colors.edge : transparent;
         HorizontalLayout {
             padding-left: 12px * Theme.zoom;
@@ -130,7 +141,8 @@ component WeekRow inherits Focusable {
                 vertical-alignment: center;
                 font-size: Theme.meta;
                 font-weight: 700;
-                color: root.d.red ? Theme.colors.red : Theme.colors.muted;
+                font-italic: Theme.flat && root.d.selected;
+                color: Theme.flat && root.d.selected ? Theme.colors.accent : root.d.red ? Theme.colors.red : Theme.flat && root.d.today ? Theme.colors.gold : Theme.colors.muted;
                 accessible-role: none;
             }
             Text {
@@ -141,15 +153,17 @@ component WeekRow inherits Focusable {
                 font-family: Theme.serif;
                 font-size: Theme.day;
                 font-weight: 700;
-                color: root.d.red ? Theme.colors.red : Theme.colors.ink;
+                font-italic: Theme.flat && root.d.selected;
+                color: Theme.flat && root.d.selected ? Theme.colors.accent : root.d.red ? Theme.colors.red : Theme.flat && root.d.today ? Theme.colors.gold : Theme.colors.ink;
                 accessible-role: none;
             }
             Text {
                 text: root.d.lunar-long;
                 vertical-alignment: center;
                 font-size: Theme.body;
-                font-weight: root.d.marked ? 700 : 400;
-                color: root.d.marked ? Theme.colors.red : Theme.colors.muted;
+                font-weight: root.d.marked || (Theme.flat && root.d.selected) ? 700 : 400;
+                font-italic: Theme.flat && root.d.selected;
+                color: Theme.flat && root.d.selected ? Theme.colors.accent : root.d.marked ? Theme.colors.red : Theme.colors.muted;
                 accessible-role: none;
             }
             Text {
@@ -183,7 +197,7 @@ component YearMonthButton inherits Focusable {
     activated => { root.opened(root.m.first); }
     Rectangle {
         border-radius: Theme.radius-md;
-        border-width: 1px * Theme.zoom;
+        border-width: Theme.flat ? 0px : 1px * Theme.zoom;
         border-color: root.has-hover ? Theme.colors.accent : Theme.colors.line;
         background: root.has-hover ? Theme.colors.surface : transparent;
         VerticalLayout {
@@ -204,7 +218,7 @@ component YearMonthButton inherits Focusable {
                     height: 14px * Theme.scale * Theme.zoom;
                     if !day.blank: Rectangle {
                         border-radius: 7px * Theme.zoom;
-                        border-width: day.today ? 1px * Theme.zoom : 0px;
+                        border-width: day.today && !Theme.flat ? 1px * Theme.zoom : 0px;
                         border-color: Theme.colors.accent;
                         Text {
                             text: day.text;
@@ -212,7 +226,7 @@ component YearMonthButton inherits Focusable {
                             vertical-alignment: center;
                             font-size: Theme.meta;
                             font-weight: day.today || day.reminder ? 700 : 400;
-                            color: day.today ? Theme.colors.accent : day.red ? Theme.colors.red : day.reminder ? Theme.colors.gold : Theme.colors.ink;
+                            color: day.today ? (Theme.flat ? Theme.colors.gold : Theme.colors.accent) : day.red ? Theme.colors.red : day.reminder ? Theme.colors.gold : Theme.colors.ink;
                             accessible-role: none;
                         }
                         if day.reminder: Rectangle {
@@ -265,7 +279,7 @@ export component CalendarWindow inherits Window {
     callback chosen(string);
 
     width: 372px * Theme.zoom;
-    height: min(body.preferred-height + 58px * Theme.zoom, root.screen-limit);
+    height: min(body.preferred-height + (Theme.art.header-band ? 70px : 58px) * Theme.zoom, root.screen-limit);
 
     Card {
         VerticalLayout {
@@ -301,6 +315,7 @@ export component CalendarWindow inherits Window {
                     }
                 }
             }
+            if Theme.art.header-band: Band {}
             Flickable {
                 content-height: body.preferred-height;
                 body := VerticalLayout {
@@ -312,7 +327,9 @@ export component CalendarWindow inherits Window {
                         VerticalLayout {
                             alignment: center;
                             IconButton {
-                                commands: Lucide.left;
+                                commands: Theme.art.nav-left != "" ? Theme.art.nav-left : Lucide.left;
+                                gilded: Theme.art.nav-left != "";
+                                icon-size: (Theme.art.nav-left != "" ? 20px : 16px) * Theme.zoom;
                                 label: "Lùi";
                                 enabled: root.head.can-back;
                                 clicked => { root.shift(-1); }
@@ -321,7 +338,9 @@ export component CalendarWindow inherits Window {
                         VerticalLayout {
                             alignment: center;
                             IconButton {
-                                commands: Lucide.right;
+                                commands: Theme.art.nav-right != "" ? Theme.art.nav-right : Lucide.right;
+                                gilded: Theme.art.nav-right != "";
+                                icon-size: (Theme.art.nav-right != "" ? 20px : 16px) * Theme.zoom;
                                 label: "Tiến";
                                 enabled: root.head.can-forward;
                                 clicked => { root.shift(1); }
@@ -340,30 +359,44 @@ export component CalendarWindow inherits Window {
                             TextButton { text: "Hôm nay"; framed: true; clicked => { root.today(); } }
                         }
                     }
-                    if root.head.mode == 1: VerticalLayout {
-                        spacing: 2px * Theme.zoom;
-                        HorizontalLayout {
-                            for name[i] in ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]: Text {
-                                horizontal-stretch: 1;
-                                text: name;
-                                horizontal-alignment: center;
-                                font-size: Theme.meta;
-                                font-weight: 700;
-                                color: i == 6 ? Theme.colors.red : Theme.colors.muted;
-                                height: Theme.meta-line;
-                                accessible-role: none;
+                    // Lưới tháng; theme có khung thì góc chạm ôm quanh.
+                    if root.head.mode == 1: Rectangle {
+                        VerticalLayout {
+                            padding: Theme.art.corner-tl != "" ? 8px * Theme.zoom : 0px;
+                            VerticalLayout {
+                                spacing: 2px * Theme.zoom;
+                                HorizontalLayout {
+                                    for name[i] in ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]: Text {
+                                        horizontal-stretch: 1;
+                                        text: name;
+                                        horizontal-alignment: center;
+                                        font-size: Theme.meta;
+                                        font-weight: 700;
+                                        color: i == 6 ? Theme.colors.red : Theme.colors.muted;
+                                        height: Theme.meta-line;
+                                        accessible-role: none;
+                                    }
+                                }
+                                Rule {}
+                                Rectangle {
+                                    if Theme.ornaments: Watermark {
+                                        width: min(parent.width, parent.height * Theme.art.watermark-box-w / Theme.art.watermark-box-h) * 0.9;
+                                        height: self.width * Theme.art.watermark-box-h / Theme.art.watermark-box-w;
+                                        opacity: Theme.art.grid-opacity;
+                                    }
+                                    GridLayout {
+                                        spacing: 2px * Theme.zoom;
+                                        for day[i] in root.days: MonthCell {
+                                            row: Math.floor(i / 7);
+                                            col: Math.mod(i, 7);
+                                            d: day;
+                                            picked(iso) => { root.pick(iso); }
+                                        }
+                                    }
+                                }
                             }
                         }
-                        Rule {}
-                        GridLayout {
-                            spacing: 2px * Theme.zoom;
-                            for day[i] in root.days: MonthCell {
-                                row: Math.floor(i / 7);
-                                col: Math.mod(i, 7);
-                                d: day;
-                                picked(iso) => { root.pick(iso); }
-                            }
-                        }
+                        if Theme.art.corner-tl != "": Frame { width: parent.width; height: parent.height; }
                     }
                     if root.head.mode == 0: VerticalLayout {
                         spacing: 2px * Theme.zoom;
@@ -426,7 +459,7 @@ export component CalendarWindow inherits Window {
                     }
                     if root.head.has-summary: VerticalLayout {
                         spacing: 0px;
-                        Rule {}
+                        Divider {}
                         VerticalLayout {
                             padding-top: 4px * Theme.zoom;
                             Label {

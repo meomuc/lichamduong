@@ -55,6 +55,8 @@ export component IconButton inherits Rectangle {
     in property <length> icon-size: 16px * Theme.zoom;
     in property <bool> active;
     in property <bool> enabled: true;
+    // Mũi tên lật ngày của theme có hoa văn: màu vàng.
+    in property <bool> gilded;
     callback clicked;
     public function focus-it() { focus.focus(); }
 
@@ -62,7 +64,7 @@ export component IconButton inherits Rectangle {
     width: 24px * Theme.zoom;
     height: 24px * Theme.zoom;
     border-radius: Theme.radius-md;
-    background: active ? Theme.colors.accent : touch.pressed ? Theme.colors.edge : touch.has-hover ? Theme.colors.line : transparent;
+    background: active && !Theme.flat ? Theme.colors.accent : touch.pressed ? Theme.colors.edge : touch.has-hover ? Theme.colors.line : transparent;
     accessible-role: button;
     accessible-label: root.label;
     accessible-enabled: root.enabled;
@@ -81,7 +83,7 @@ export component IconButton inherits Rectangle {
     Icon {
         commands: root.commands;
         size: root.icon-size;
-        tint: root.active ? Theme.colors.on-accent : touch.pressed ? Theme.colors.paper : touch.has-hover ? Theme.colors.ink : Theme.colors.muted;
+        tint: root.active ? (Theme.flat ? Theme.colors.accent : Theme.colors.on-accent) : touch.pressed ? Theme.colors.paper : touch.has-hover ? Theme.colors.ink : root.gilded ? Theme.colors.gold : Theme.colors.muted;
     }
     if focus.has-focus: Rectangle {
         border-width: 2px * Theme.zoom;
@@ -94,6 +96,8 @@ export component TextButton inherits Rectangle {
     in property <string> text;
     in property <bool> active;
     in property <bool> framed;
+    // Nút hành động của theme phẳng cần nền để nhận ra là bấm được.
+    in property <bool> filled;
     // Nút chọn một trong nhiều (tab): báo trạng thái chọn cho trình đọc màn hình.
     in property <bool> tab;
     // Nhãn đọc to khi chữ hiện ngắn hơn ý nghĩa (ví dụ "Ngày" thay cho "Hằng ngày").
@@ -106,9 +110,11 @@ export component TextButton inherits Rectangle {
     width: caption.preferred-width + 20px * Theme.zoom;
     height: 24px * Theme.zoom;
     border-radius: Theme.radius-md;
-    border-width: focus.has-focus ? 2px * Theme.zoom : framed ? 1px * Theme.zoom : 0px * Theme.zoom;
+    // Theme phẳng: đang chọn là chữ nghiêng đậm màu nhấn có gạch chân, không tô nền.
+    property <bool> picked: Theme.flat && root.active;
+    border-width: focus.has-focus ? 2px * Theme.zoom : framed && !Theme.flat ? 1px * Theme.zoom : 0px * Theme.zoom;
     border-color: focus.has-focus ? Theme.colors.accent : Theme.colors.edge;
-    background: active ? Theme.colors.accent : touch.has-hover ? (framed ? Theme.colors.surface : Theme.colors.line) : transparent;
+    background: active && !Theme.flat ? Theme.colors.accent : root.filled ? (touch.has-hover ? Theme.colors.line : Theme.colors.surface) : touch.has-hover && !root.picked ? (framed || Theme.flat ? Theme.colors.surface : Theme.colors.line) : transparent;
     accessible-role: button;
     accessible-label: root.spoken != "" ? root.spoken : root.text;
     accessible-checkable: root.tab;
@@ -127,16 +133,123 @@ export component TextButton inherits Rectangle {
     touch := TouchArea { clicked => { root.clicked(); } }
     caption := Text {
         text: root.text;
-        color: root.active ? Theme.colors.on-accent : root.framed || touch.has-hover ? Theme.colors.ink : Theme.colors.muted;
+        color: root.picked ? Theme.colors.accent : root.active ? Theme.colors.on-accent : (root.framed && !Theme.flat) || root.filled || touch.has-hover ? Theme.colors.ink : Theme.colors.muted;
         font-family: root.family;
         font-size: root.size;
-        font-weight: 700;
+        font-weight: !Theme.flat || root.active ? 700 : 400;
+        font-italic: root.picked;
+    }
+    if root.picked: Rectangle {
+        y: root.height - 3px * Theme.zoom;
+        width: caption.preferred-width;
+        height: 2px * Theme.zoom;
+        background: Theme.colors.accent;
     }
 }
 
 export component Rule inherits Rectangle {
     height: 1px * Theme.zoom;
-    background: Theme.colors.line;
+    // Theme phẳng không kẻ đường; chỗ vẫn giữ nguyên để bố cục không đổi.
+    background: Theme.flat ? transparent : Theme.colors.line;
+}
+
+// Đường chia có hoa sen (hoặc vân mây) ở giữa; theme không có hoa văn thì là đường kẻ thường.
+export component Divider inherits Rectangle {
+    in property <bool> cloud;
+    height: 1px * Theme.zoom;
+    background: Theme.ornaments ? transparent : Theme.colors.line;
+    property <float> art-width: root.cloud ? Theme.art.cloud-width : 48;
+    property <length> gap: (root.art-width + 16) * 1px * Theme.zoom;
+    if Theme.ornaments: Rectangle {
+        x: 0px;
+        width: (root.width - root.gap) / 2;
+        height: 1px * Theme.zoom;
+        background: Theme.colors.line;
+    }
+    if Theme.ornaments: Rectangle {
+        x: (root.width + root.gap) / 2;
+        width: (root.width - root.gap) / 2;
+        height: 1px * Theme.zoom;
+        background: Theme.colors.line;
+    }
+    if Theme.ornaments: Path {
+        x: (root.width - self.width) / 2;
+        y: -8px * Theme.zoom;
+        width: root.art-width * 1px * Theme.zoom;
+        height: 16px * Theme.zoom;
+        viewbox-width: root.art-width;
+        viewbox-height: 16;
+        commands: root.cloud ? Theme.art.cloud : Theme.art.divider;
+        stroke: !root.cloud ? Theme.colors.accent : Theme.art.cloud-gold ? Theme.colors.gold : Theme.colors.muted;
+        stroke-width: 1px * Theme.zoom;
+        fill: transparent;
+        stroke-line-cap: round;
+    }
+}
+
+// Hình chìm của theme (pháp luân, mái đình).
+export component Watermark inherits Path {
+    viewbox-width: Theme.art.watermark-box-w;
+    viewbox-height: Theme.art.watermark-box-h;
+    commands: Theme.art.watermark;
+    stroke: Theme.colors.gold;
+    stroke-width: 1px * Theme.zoom;
+    fill: transparent;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+}
+
+component Corner inherits Path {
+    width: 24px * Theme.zoom;
+    height: 24px * Theme.zoom;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    stroke: Theme.colors.gold;
+    stroke-width: 1px * Theme.zoom;
+    stroke-line-cap: round;
+    fill: transparent;
+}
+
+// Khung phủ lên một vùng: bốn góc chạm và bốn cạnh một nét. Không nhận chuột.
+export component Frame inherits Rectangle {
+    property <length> arm: 24px * Theme.zoom;
+    property <color> edge: Theme.colors.gold.with-alpha(0.55);
+    Rectangle { x: root.arm; y: 0px; width: root.width - 2 * root.arm; height: 1px * Theme.zoom; background: root.edge; }
+    Rectangle { x: root.arm; y: root.height - self.height; width: root.width - 2 * root.arm; height: 1px * Theme.zoom; background: root.edge; }
+    Rectangle { x: 0px; y: root.arm; width: 1px * Theme.zoom; height: root.height - 2 * root.arm; background: root.edge; }
+    Rectangle { x: root.width - self.width; y: root.arm; width: 1px * Theme.zoom; height: root.height - 2 * root.arm; background: root.edge; }
+    Corner { x: 0px; y: 0px; commands: Theme.art.corner-tl; }
+    Corner { x: root.width - self.width; y: 0px; commands: Theme.art.corner-tr; }
+    Corner { x: 0px; y: root.height - self.height; commands: Theme.art.corner-bl; }
+    Corner { x: root.width - self.width; y: root.height - self.height; commands: Theme.art.corner-br; }
+}
+
+// Dải gáy 12px: hoa văn của theme, hoặc tám chấm.
+export component Band inherits Rectangle {
+    height: 12px * Theme.zoom;
+    background: Theme.colors.band;
+    // Slint chừa lề bằng bề rộng nét khi co Path, nên Path phải rộng và cao hơn dải đúng một nét:
+    // nếu không, hoa văn bị thu còn 11/12 và dồn vào giữa.
+    if Theme.ornaments: Path {
+        x: -self.stroke-width / 2;
+        y: -self.stroke-width / 2;
+        width: parent.width + self.stroke-width;
+        height: parent.height + self.stroke-width;
+        viewbox-width: parent.width / (1px * Theme.zoom);
+        viewbox-height: 12;
+        clip: true;
+        commands: Theme.art.band;
+        stroke: Theme.art.band-ink;
+        stroke-width: 1px * Theme.zoom;
+        fill: transparent;
+    }
+    if !Theme.ornaments: HorizontalLayout {
+        alignment: space-around;
+        for i in 8: VerticalLayout {
+            alignment: center;
+            Rectangle { width: 4px * Theme.zoom; height: 4px * Theme.zoom; border-radius: 2px * Theme.zoom; background: Theme.colors.paper; }
+        }
+    }
 }
 
 // Khung Widget: lề 8px * Theme.zoom trong suốt, thẻ giấy.
@@ -267,10 +380,10 @@ export component Field inherits Rectangle {
     public function focus-field() { input.focus(); }
 
     min-height: 32px * Theme.zoom;
-    border-width: input.has-focus ? 2px * Theme.zoom : 1px * Theme.zoom;
+    border-width: input.has-focus ? 2px * Theme.zoom : Theme.flat ? 0px * Theme.zoom : 1px * Theme.zoom;
     border-color: input.has-focus ? Theme.colors.accent : Theme.colors.edge;
     border-radius: Theme.radius-md;
-    background: Theme.colors.paper;
+    background: Theme.flat ? Theme.colors.surface : Theme.colors.paper;
     touch := TouchArea {
         mouse-cursor: MouseCursor.text;
         clicked => { input.focus(); }

@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { Lucide, Label, Serif, IconButton, TextButton, Rule, Icon, Card, HeaderBar, Focusable, Field } from "parts.slint";
+import { Lucide, Label, Serif, IconButton, TextButton, Rule, Icon, Card, HeaderBar, Band, Focusable, Field } from "parts.slint";
 
 export struct ReminderItem {
     id: string,
@@ -48,10 +48,22 @@ component DoneBox inherits Focusable {
         width: 16px * Theme.zoom;
         height: 16px * Theme.zoom;
         border-radius: Theme.radius-sm;
-        border-width: 1.5px * Theme.zoom;
+        border-width: Theme.ornaments ? 0px : 1.5px * Theme.zoom;
         border-color: root.done ? Theme.colors.accent : Theme.colors.edge;
-        background: root.done ? Theme.colors.accent : parent.has-hover ? Theme.colors.line : transparent;
-        if root.done: Icon { commands: Lucide.check; size: 12px * Theme.zoom; tint: Theme.colors.on-accent; x: 2px * Theme.zoom; y: 2px * Theme.zoom; }
+        background: root.done && !Theme.ornaments ? Theme.colors.accent : parent.has-hover ? Theme.colors.line : transparent;
+        // Theme Thiền: vòng ensō hở thay ô vuông.
+        if Theme.ornaments: Path {
+            width: 16px * Theme.zoom;
+            height: 16px * Theme.zoom;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            commands: "M17 4.6A9 9 0 1 0 20.3 8.5";
+            stroke: root.done ? Theme.colors.accent : Theme.colors.edge;
+            stroke-width: 1.5px * Theme.zoom;
+            stroke-line-cap: round;
+            fill: transparent;
+        }
+        if root.done: Icon { commands: Lucide.check; size: 12px * Theme.zoom; tint: Theme.ornaments ? Theme.colors.accent : Theme.colors.on-accent; x: 2px * Theme.zoom; y: 2px * Theme.zoom; }
     }
 }
 
@@ -198,7 +210,7 @@ export component ReminderWindow inherits Window {
 
     width: 356px * Theme.zoom;
     // 8px lề trên dưới, 1px viền, 40px thanh tiêu đề, và hàng tab khi có nhiều hơn một tab.
-    height: min(body.preferred-height + 58px * Theme.zoom + (root.data.tabs.length > 1 ? 32px * Theme.scale * Theme.zoom : 0px), root.screen-limit);
+    height: min(body.preferred-height + (Theme.art.header-band ? 70px : 58px) * Theme.zoom + (root.data.tabs.length > 1 ? 32px * Theme.scale * Theme.zoom : 0px), root.screen-limit);
 
     Card {
         VerticalLayout {
@@ -224,6 +236,7 @@ export component ReminderWindow inherits Window {
                     }
                 }
             }
+            if Theme.art.header-band: Band {}
             if root.data.tabs.length > 1: Rectangle {
                 height: 32px * Theme.scale * Theme.zoom;
                 HorizontalLayout {
@@ -337,13 +350,22 @@ export component ReminderWindow inherits Window {
                             activated => { root.toggle-warning(w.value); }
                             Rectangle {
                                 border-radius: self.height / 2;
-                                border-width: 1px * Theme.zoom;
+                                property <bool> picked: Theme.flat && w.checked;
+                                border-width: Theme.flat ? 0px : 1px * Theme.zoom;
                                 border-color: w.checked ? Theme.colors.accent : Theme.colors.edge;
-                                background: w.checked ? Theme.colors.accent : parent.has-hover ? Theme.colors.line : transparent;
+                                background: w.checked && !Theme.flat ? Theme.colors.accent : parent.has-hover && !self.picked ? (Theme.flat ? Theme.colors.surface : Theme.colors.line) : transparent;
+                                if self.picked: Rectangle {
+                                    y: parent.height - 3px * Theme.zoom;
+                                    width: 32px * Theme.zoom;
+                                    height: 2px * Theme.zoom;
+                                    background: Theme.colors.accent;
+                                }
                                 Text {
                                     text: w.label;
                                     font-size: Theme.meta;
-                                    color: w.checked ? Theme.colors.on-accent : Theme.colors.muted;
+                                    font-weight: Theme.flat && w.checked ? 700 : 400;
+                                    font-italic: Theme.flat && w.checked;
+                                    color: w.checked ? (Theme.flat ? Theme.colors.accent : Theme.colors.on-accent) : Theme.colors.muted;
                                     horizontal-alignment: center;
                                     vertical-alignment: center;
                                     accessible-role: none;
@@ -434,7 +456,7 @@ export component ReminderWindow inherits Window {
                                     activated => { root.pick-date(h.iso); }
                                     Rectangle {
                                         border-radius: Theme.radius-md;
-                                        border-width: 1px * Theme.zoom;
+                                        border-width: Theme.flat ? 0px : 1px * Theme.zoom;
                                         border-color: h.selected ? Theme.colors.accent : transparent;
                                         background: parent.has-hover && !h.selected ? Theme.colors.surface : transparent;
                                         HorizontalLayout {
@@ -445,6 +467,7 @@ export component ReminderWindow inherits Window {
                                                 text: h.short-date;
                                                 font-family: Theme.serif;
                                                 font-weight: 700;
+                                                font-italic: Theme.flat && h.selected;
                                                 color: h.day-off ? Theme.colors.red : Theme.colors.accent;
                                                 accessible-role: none;
                                             }

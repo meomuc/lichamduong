@@ -1,9 +1,10 @@
 import { Theme } from "theme.slint";
-import { Lucide, Icon, IconButton, TextButton, Label, Serif, Rule, Field } from "parts.slint";
+import { TextButton, Label, Serif, Field, Focusable, Divider, Frame, Watermark, Band } from "parts.slint";
 import { Choice } from "clock.slint";
-import { AboutSlint } from "std-widgets.slint";
+import { AboutSlint, Palette } from "std-widgets.slint";
 
-// Một dòng của trang Cài đặt. Lõi dựng, giao diện chỉ vẽ: `kind` là heading, toggle, choice, slider, color, action, note.
+// Một dòng của trang Cài đặt. Lõi dựng, giao diện chỉ vẽ: `kind` là heading, toggle, choice, themes, slider, color, text, action, note.
+// Dòng heading dùng `value` làm thứ tự nhóm để xen kẽ đường chia sen và mây.
 export struct SettingRow {
     id: string,
     kind: string,
@@ -18,6 +19,102 @@ export struct SettingRow {
     selected: string,
     options: [Choice],
     error: string,
+}
+
+// Thẻ chọn theme: hình thu nhỏ vẽ bằng bảng màu theme đó đang nhớ.
+export struct ThemeCard {
+    id: string,
+    name: string,
+    blurb: string,
+    serif: string,
+    paper: color,
+    band: color,
+    ink: color,
+    muted: color,
+}
+
+component ThemeChoice inherits Focusable {
+    in property <ThemeCard> card;
+    label: "Chọn theme: " + root.card.name;
+    checkable: true;
+    height: body.preferred-height;
+    preferred-width: 0px;
+    horizontal-stretch: 1;
+    background: root.has-hover && !root.checked ? Theme.colors.surface : transparent;
+    if root.checked: Frame {}
+    body := VerticalLayout {
+        padding: 12px;
+        spacing: 2px;
+        Rectangle {
+            height: 96px;
+            border-radius: Theme.radius-md;
+            border-width: 1px;
+            border-color: Theme.colors.line;
+            background: root.card.paper;
+            clip: true;
+            VerticalLayout {
+                alignment: start;
+                Rectangle { height: 8px; background: root.card.band; }
+                Text { text: "12"; height: 64px; font-family: root.card.serif; font-size: 44px; font-weight: 700; color: root.card.ink; horizontal-alignment: center; vertical-alignment: center; accessible-role: none; }
+                Text { text: "4/11 âm · Thứ Bảy"; height: 16px; font-family: Theme.sans; font-size: 10px; color: root.card.muted; horizontal-alignment: center; accessible-role: none; }
+            }
+        }
+        VerticalLayout {
+            padding-top: 4px;
+            alignment: start;
+            name := Text { text: root.card.name; font-family: Theme.serif; font-size: Theme.body; font-weight: 700; font-italic: root.checked; color: root.checked ? Theme.colors.accent : Theme.colors.ink; horizontal-alignment: center; wrap: word-wrap; accessible-role: none; }
+            Rectangle {
+                height: 2px;
+                if root.checked: Rectangle { width: min(name.preferred-width, parent.width); height: 2px; background: Theme.colors.accent; }
+            }
+        }
+        Text { text: root.card.blurb; font-family: Theme.sans; font-size: Theme.meta; color: Theme.colors.muted; horizontal-alignment: center; wrap: word-wrap; accessible-role: none; }
+    }
+}
+
+// Mục thanh bên: ký hiệu màu vàng, đang chọn là chữ nghiêng đậm màu nhấn có gạch chân.
+component NavItem inherits Focusable {
+    in property <string> text;
+    in property <string> mark;
+    checkable: true;
+    label: root.text;
+    height: 32px;
+    border-radius: Theme.radius-md;
+    background: root.has-hover && !root.checked ? Theme.colors.line : transparent;
+    Path {
+        x: 8px;
+        y: 8px;
+        width: 16px;
+        height: 16px;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: root.mark;
+        stroke: Theme.colors.gold;
+        stroke-width: 1px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+    }
+    caption := Text {
+        x: 32px;
+        height: parent.height;
+        vertical-alignment: center;
+        text: root.text;
+        font-family: Theme.serif;
+        font-size: Theme.title;
+        font-weight: root.checked ? 700 : 400;
+        font-italic: root.checked;
+        color: root.checked ? Theme.colors.accent : root.has-hover ? Theme.colors.ink : Theme.colors.muted;
+        accessible-role: none;
+    }
+    if root.checked: Rectangle { x: 32px; y: 26px; width: caption.preferred-width; height: 2px; background: Theme.colors.accent; }
+}
+
+// Đường chia giữa hai nhóm, cao 16px.
+component Break inherits Rectangle {
+    in property <bool> cloud;
+    height: 16px;
+    Divider { y: 8px; width: parent.width; cloud: root.cloud; }
 }
 
 component Switch inherits Rectangle {
@@ -104,6 +201,7 @@ component Slider inherits Rectangle {
             }
             Rectangle {
                 y: (parent.height - self.height) / 2;
+                x: 0px;
                 height: 4px;
                 border-radius: 2px;
                 width: parent.width * (root.shown - root.lo) / Math.max(1, root.hi - root.lo);
@@ -147,8 +245,18 @@ component Swatch inherits Rectangle {
     height: 24px;
     border-radius: 12px;
     background: root.tint;
-    border-width: (chosen || focus.has-focus) ? 3px : 1px;
-    border-color: (chosen || focus.has-focus) ? Theme.colors.accent : Theme.colors.edge;
+    border-width: 1px;
+    border-color: Theme.colors.edge;
+    // Vòng ngoài cách chấm một khe giấy: thấy được cả khi chấm cùng màu nhấn.
+    if root.chosen || focus.has-focus: Rectangle {
+        x: -4px;
+        y: -4px;
+        width: 32px;
+        height: 32px;
+        border-radius: 16px;
+        border-width: 2px;
+        border-color: Theme.colors.accent;
+    }
     accessible-role: button;
     accessible-label: root.label;
     accessible-checkable: true;
@@ -168,15 +276,22 @@ component Swatch inherits Rectangle {
 
 component RowView inherits Rectangle {
     in property <SettingRow> data;
+    in property <[ThemeCard]> themes;
     callback changed(string, string);
-    background: data.kind == "heading" ? transparent : Theme.colors.surface;
     VerticalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
-        padding-top: data.kind == "heading" ? 16px : 8px;
-        padding-bottom: data.kind == "heading" ? 4px : 8px;
+        padding-top: data.kind == "heading" ? 8px : 6px;
+        padding-bottom: data.kind == "heading" ? 0px : 6px;
         spacing: 4px;
+        if data.kind == "heading" && data.value > 0: Break { cloud: Math.mod(data.value, 2) == 0; }
         if data.kind == "heading": Serif { text: data.label; accessible-role: text; }
+        if data.kind == "themes": HorizontalLayout {
+            spacing: 8px;
+            for card in root.themes: ThemeChoice {
+                card: card;
+                checked: card.id == data.selected;
+                activated => { root.changed(data.id, card.id); }
+            }
+        }
         if data.kind == "note": Text {
             text: data.label;
             color: Theme.colors.muted;
@@ -236,14 +351,14 @@ component RowView inherits Rectangle {
             HorizontalLayout {
                 spacing: 8px;
                 alignment: start;
-                TextButton { text: "Theo theme"; spoken: data.label + ": theo theme"; framed: true; tab: true; active: data.selected == ""; clicked => { root.changed(data.id, ""); } }
+                if data.id != "appearance.accent": TextButton { text: "Theo theme"; spoken: data.label + ": theo theme"; framed: true; tab: true; active: data.selected == ""; clicked => { root.changed(data.id, ""); } }
                 for option in data.options: Swatch {
                     tint: option.tint;
                     label: data.label + ": " + option.label;
                     chosen: option.id == data.selected;
                     clicked => { root.changed(data.id, option.id); }
                 }
-                TextButton { text: "Chọn…"; spoken: data.label + ": mở bảng chọn màu"; framed: true; clicked => { root.changed(data.id, "pick"); } }
+                TextButton { text: "Chọn…"; spoken: data.label + ": mở bảng chọn màu"; framed: true; filled: true; clicked => { root.changed(data.id, "pick"); } }
                 Field {
                     width: 96px;
                     label: data.label + ": mã màu";
@@ -269,12 +384,12 @@ component RowView inherits Rectangle {
                     accepted => { root.changed(data.id, self.text); }
                     blurred => { if (self.text != data.selected) { root.changed(data.id, self.text); } }
                 }
-                TextButton { text: "Xóa"; spoken: data.label + ": xóa"; framed: true; clicked => { root.changed(data.id, ""); } }
+                TextButton { text: "Xóa"; spoken: data.label + ": xóa"; framed: true; filled: true; clicked => { root.changed(data.id, ""); } }
             }
         }
         if data.kind == "action": HorizontalLayout {
             alignment: start;
-            TextButton { text: data.label; framed: true; clicked => { root.changed(data.id, ""); } }
+            TextButton { text: data.label; framed: true; filled: true; clicked => { root.changed(data.id, ""); } }
         }
         if data.error != "": Text { text: data.error; color: Theme.colors.red; font-family: Theme.sans; font-size: Theme.meta; wrap: word-wrap; accessible-role: text; accessible-live-region: assertive; }
     }
@@ -292,6 +407,7 @@ export component SettingsWindow inherits Window {
     in property <[Choice]> widgets;
     in property <string> widget;
     in property <[SettingRow]> rows;
+    in property <[ThemeCard]> themes;
     in property <string> message;
     in property <string> version;
     in-out property <bool> coffee;
@@ -299,32 +415,88 @@ export component SettingsWindow inherits Window {
     callback select-widget(string);
     callback changed(string, string);
 
-    HorizontalLayout {
-        Rectangle {
-            width: 176px;
-            background: Theme.colors.surface;
-            VerticalLayout {
-                padding: 8px;
-                spacing: 4px;
-                alignment: start;
-                accessible-role: tab-list;
-                accessible-label: "Nhóm cài đặt";
-                for t in root.tabs: TextButton {
-                    text: t.label;
-                    framed: true;
-                    tab: true;
-                    active: t.id == root.tab;
-                    clicked => { root.select-tab(t.id); }
-                }
+    // `AboutSlint` tô chữ theo bảng màu hệ thống: ép theo sáng hay tối của cửa sổ để không chìm vào nền.
+    function match-scheme() {
+        Palette.color-scheme = Theme.colors.paper.to-hsv().value < 0.5 ? ColorScheme.dark : ColorScheme.light;
+    }
+    property <color> paper: Theme.colors.paper;
+    changed paper => { root.match-scheme(); }
+    init => { root.match-scheme(); }
+
+    // Đổi trang thì nội dung trượt nhẹ vào (tắt khi Windows tắt hiệu ứng).
+    property <float> turn: 1;
+    property <bool> turning: true;
+    animate turn { duration: root.turning ? 240ms : 0ms; easing: ease-out; }
+    changed tab => {
+        page-list.content-y = 0px;
+        if (Theme.art.turn) {
+            root.turning = false;
+            root.turn = 0;
+            replay.running = true;
+        }
+    }
+    replay := Timer {
+        interval: 16ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.turning = true;
+            root.turn = 1;
+        }
+    }
+
+    Band { x: 0px; y: 0px; width: root.width; }
+
+    Rectangle {
+        x: 0px;
+        y: 12px;
+        width: 176px;
+        height: root.height - 12px;
+        background: Theme.colors.surface;
+        VerticalLayout {
+            padding: 8px;
+            padding-top: 12px;
+            spacing: 4px;
+            alignment: start;
+            accessible-role: tab-list;
+            accessible-label: "Nhóm cài đặt";
+            for t in root.tabs: NavItem {
+                text: t.label;
+                mark: t.id == "general" ? "M3 11C7 11 9 8 10 5H14C15 8 17 11 21 11 M3 11C3 13 5 13 6 13H18C19 13 21 13 21 11 M7 13V20 M17 13V20 M4 20H20 M12 5V3"
+                    : t.id == "widget" ? "M12 3C17 3 21 7 21 12C21 17 17 21 12 21C7 21 3 17 3 12C3 7 7 3 12 3Z M12 3C9 7 9 9 12 12C15 9 15 7 12 3Z M12 21C9 17 9 15 12 12C15 15 15 17 12 21Z M3 12C7 9 9 9 12 12C9 15 7 15 3 12Z M21 12C17 9 15 9 12 12C15 15 17 15 21 12Z"
+                    : t.id == "appearance" ? "M12 3C16 7 16 12 12 15C8 12 8 7 12 3Z M12 15C13 11 16 9 20 9C20 13 17 16 12 15Z M12 15C11 11 8 9 4 9C4 13 7 16 12 15Z M12 15V21"
+                    : "M7 17C8 14 7 8 12 6C17 8 16 14 17 17Z M12 6V3 M5 17H19 M10 20.5H14";
+                checked: t.id == root.tab;
+                activated => { root.select-tab(t.id); }
             }
         }
+    }
+
+    Rectangle {
+        x: 176px;
+        y: 12px;
+        width: root.width - 176px;
+        height: root.height - 12px;
+        // Mái đình chìm ở góc trên bên phải.
+        Watermark {
+            x: parent.width - self.width - 16px;
+            y: 8px;
+            width: 160px;
+            height: 64px;
+            opacity: 0.22;
+        }
+        Rectangle {
+            x: (1 - root.turn) * 12px;
+            width: parent.width;
+            height: parent.height;
+            opacity: root.turn;
         VerticalLayout {
             padding-left: 24px;
             padding-right: 24px;
             padding-top: 16px;
             spacing: 8px;
             horizontal-stretch: 1;
-            Serif { text: root.tab == "widget" ? "Từng widget" : root.tab == "appearance" ? "Giao diện" : root.tab == "about" ? "Giới thiệu" : "Chung"; font-size: Theme.day; accessible-role: text; }
+            Serif { text: root.tab == "widget" ? "Từng widget" : root.tab == "appearance" ? "Giao diện" : root.tab == "about" ? "Giới thiệu" : "Chung"; font-size: 22px; height: 32px; accessible-role: text; }
             if root.message != "": Text {
                 text: root.message;
                 color: Theme.colors.red;
@@ -352,16 +524,22 @@ export component SettingsWindow inherits Window {
                 about := VerticalLayout {
                     spacing: 12px;
                     padding-bottom: 16px;
-                    HorizontalLayout {
-                        spacing: 16px;
-                        alignment: start;
-                        Image { source: @image-url("../assets/icon.png"); width: 64px; height: 64px; accessible-role: none; }
-                        VerticalLayout {
-                            alignment: center;
-                            Serif { text: "Lịch Âm Dương"; font-size: Theme.day; accessible-role: text; }
-                            Text { text: (root.version != "" ? "Phiên bản " + root.version + " · " : "") + "Tác giả: Anh Tiên Sinh"; color: Theme.colors.muted; font-family: Theme.sans; font-size: Theme.body; accessible-role: text; }
+                    Rectangle {
+                        height: card.preferred-height;
+                        Frame {}
+                        card := HorizontalLayout {
+                            padding: 16px;
+                            spacing: 16px;
+                            alignment: start;
+                            Image { source: @image-url("../assets/icon.png"); width: 64px; height: 64px; accessible-role: none; }
+                            VerticalLayout {
+                                alignment: center;
+                                Serif { text: "Lịch Âm Dương"; font-size: Theme.day; accessible-role: text; }
+                                Text { text: (root.version != "" ? "Phiên bản " + root.version + " · " : "") + "Tác giả: Anh Tiên Sinh"; color: Theme.colors.muted; font-family: Theme.sans; font-size: Theme.body; accessible-role: text; }
+                            }
                         }
                     }
+                    Break {}
                     Serif { text: "Ủng hộ tác giả"; accessible-role: text; }
                     Text { text: "Phần mềm miễn phí, mọi tính năng dùng được ngay, không quảng cáo. Nếu thấy hữu ích, bạn có thể mời tác giả một ly cà phê."; wrap: word-wrap; color: Theme.colors.ink; font-family: Theme.sans; font-size: Theme.body; accessible-role: text; }
                     HorizontalLayout {
@@ -369,6 +547,7 @@ export component SettingsWindow inherits Window {
                         TextButton {
                             text: "Mời tác giả ly cà phê";
                             framed: true;
+                            filled: true;
                             clicked => { root.coffee = !root.coffee; }
                         }
                     }
@@ -378,22 +557,27 @@ export component SettingsWindow inherits Window {
                         Image { source: @image-url("../assets/donate-qr.png"); width: 224px; height: 224px; image-fit: contain; accessible-role: image; accessible-description: "Mã QR để mời tác giả ly cà phê"; }
                         Text { text: "Quét mã bằng điện thoại, kiểm tra tên người nhận trước khi chuyển."; color: Theme.colors.muted; font-family: Theme.sans; font-size: Theme.meta; wrap: word-wrap; accessible-role: text; }
                     }
+                    Break { cloud: true; }
                     Serif { text: "Dữ liệu và quyền riêng tư"; accessible-role: text; }
                     Text { text: "Nội dung ngày tốt xấu lấy từ xemngay.com, chỉ để tham khảo. Âm lịch tính theo thuật toán của Hồ Ngọc Đức. Nhắc nhở và cài đặt lưu trên máy này. Chỉ khi dùng “Xem ngày theo tuổi”, ngày sinh bạn nhập được gửi tới xemngay.com để lọc ngày."; wrap: word-wrap; color: Theme.colors.ink; font-family: Theme.sans; font-size: Theme.body; accessible-role: text; }
                     AboutSlint { height: 120px; }
                 }
             }
-            if root.tab != "about": Flickable {
-                vertical-stretch: 1;
+            page-list := Flickable {
+                visible: root.tab != "about";
+                vertical-stretch: root.tab != "about" ? 1 : 0;
+                max-height: root.tab != "about" ? 100000px : 0px;
                 content-height: list.preferred-height;
                 list := VerticalLayout {
                     padding-bottom: 16px;
                     for row in root.rows: RowView {
                         data: row;
+                        themes: root.themes;
                         changed(id, value) => { root.changed(id, value); }
                     }
                 }
             }
+        }
         }
     }
 }

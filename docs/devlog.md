@@ -1,5 +1,77 @@
 # Devlog
 
+### [13/12/2026 - 13:41] - Task: Cài đặt kiểu Đình Làng và chọn theme (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `crates/core`, `crates/app`
+  - File tạo/sửa: `settings_view.rs` (thẻ theme, màu nhấn theo theme), `config.rs` (`look_of`), `app.rs`, `app/settings.rs`, `ui/settings.slint`, `ui/parts.slint` (`filled`, dải gáy phủ hết bề ngang), `theme.rs` (dải dài 2560), `settings.e2e.mjs`, `docs/adr/0006-theme-la-du-lieu.md`
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** Cài đặt nhận bảng màu và hoa văn Đình Làng qua cùng `Theme` (ADR 0006). Slint chừa lề bằng bề rộng nét khi co `Path`, nên `Band` phải rộng và cao hơn đúng một nét.
+* **3. Kiểm chứng:** `npm run check` đạt (core 291, app 35); `npm run e2e` 124 PASS, 1 FAIL do `calendar.e2e.mjs` ghi cứng ngày hôm nay là 12/12/2026; chụp Cài đặt bốn trang sáng và tối; đo 60 giây rảnh, release opt-level 1, theme Đình Làng: 14,2 MB, CPU 1,46%.
+* **4. Rủi ro / cần review:** e2e còn ghi cứng ngày tháng; chưa đo trên cấu hình phát hành chuẩn (rustc crash); chưa thử Cài đặt ở cỡ tối thiểu 640×440; các lỗi review còn lại của theme Thiền (tự tắt widget, rê chuột chế độ Tuần, hôm nay ở chế độ Năm, màu riêng) chưa sửa.
+
+### [12/12/2026 - 19:14] - Task: Triển khai theme Đình Làng · Sen Gốm (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `crates/core`, `crates/app`
+  - File tạo/sửa: `config.rs` (mở id `bloc`, màu nhấn men lam), `theme.rs` (bảng màu, ký hiệu, `skin_art`), `app.rs` (`push_art`), `ui/theme.slint` (`Art`), `parts/tearoff/calendar/reminder/clock/sections.slint`
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** hoa văn là dữ liệu `Theme.art`, Thiền và Đình Làng dùng chung khung; dùng lại id `bloc` nên không sửa ba file Cài đặt.
+* **3. Kiểm chứng:** `cargo test` đạt (core 287, app 35), clippy sạch, `npm run e2e` 122 PASS; chụp app thật sáng và tối, bấm "Ngày sau" để kiểm hiệu ứng; đo 60 giây rảnh, bản release opt-level 1: 14,1 MB, CPU 1,22%.
+* **4. Rủi ro / cần review:** e2e chạy với theme Đơn giản, chưa chạy với Đình Làng; chưa đo trên cấu hình phát hành chuẩn (rustc crash); các lỗi review của theme Thiền (Cài đặt báo sai, tự tắt widget, rê chuột chế độ Tuần, hôm nay ở chế độ Năm, màu riêng) áp cả cho Đình Làng và chưa sửa.
+
+### [12/12/2026 - 16:30] - Task: Triển khai theme Thiền · Liên Hoa (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `crates/core`, `crates/app`
+  - File tạo/sửa: `config.rs`, `session.rs`, `tray_menu.rs`, `menu_action.rs` (chọn theme, chế độ tối); `theme.rs`, `app.rs`, `face.rs`, `app/clock.rs` (bảng màu, ký hiệu, mặt đồng hồ); các file `ui/*.slint` của bốn Widget và menu khay; `design-system/MASTER.md`, `docs/adr/0006`, `CHANGELOG.md`
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** theme là dữ liệu, Cài đặt giữ Đơn giản (ADR 0006).
+* **3. Kiểm chứng:** `npm run check` đạt; `npm run e2e` 122 PASS, 0 FAIL; chụp bốn cửa sổ theme zen sáng và tối; đo 60 giây rảnh trên bản release opt-level 1: Thiền 14,2 MB / CPU 2,03%, Đơn giản 13,4 MB / CPU 1,61%.
+* **4. Rủi ro / cần review:** rustc 1.99.1 crash (mã lỗi thay đổi mỗi lần) khi build release mức tối ưu chuẩn, mã gốc HEAD cũng bị nên chưa dựng được bộ cài và chưa đo trên đúng cấu hình phát hành; e2e chưa chạy với theme zen; viền ô nhập phẳng tương phản khoảng 1,1:1.
+
+### [12/12/2026 - 15:59] - Task: Theme zen — duyệt bản phẳng cho bốn widget (Cấp: S)
+* **1. Thay đổi:**
+  - Module/thư mục: `.scratch/specs/themes`
+  - File tạo/sửa: `zen.theme.json`, `zen.preview.html`, ghi chú, ảnh — ghi trạng thái đã duyệt, dấu hôm nay 12 chấm, ô tích ensō
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** thiết kế chốt, chưa triển khai.
+* **3. Kiểm chứng:** JSON parse được.
+* **4. Rủi ro / cần review:** như mục trước.
+
+### [12/12/2026 - 15:57] - Task: Theme zen — bỏ viền, ô nhập phẳng (Cấp: M)
+* **1. Thay đổi:**
+  - Module/thư mục: `.scratch/specs/themes`
+  - File tạo/sửa: hai trang preview, `zen.theme.json`, ghi chú, ảnh chụp
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** kiểu phẳng theo yêu cầu người dùng; `proposed.flat-style`.
+* **3. Kiểm chứng:** xem ảnh Chromium Nhắc nhở, Đồng hồ, Tờ lịch.
+* **4. Rủi ro / cần review:** ô nhập không đạt 3:1 về đường biên; `parts.slint` dùng chung với Cài đặt.
+
+### [12/12/2026 - 15:54] - Task: Theme zen — đang chọn bằng kiểu chữ, không tô nền (Cấp: M)
+* **1. Thay đổi:**
+  - Module/thư mục: `.scratch/specs/themes`
+  - File tạo/sửa: hai trang preview, `zen.theme.json`, ghi chú, ảnh chụp
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** đang chọn = accent, đậm, nghiêng, gạch chân; `proposed.selected-style`.
+* **3. Kiểm chứng:** xem ảnh Chromium Lịch tổng quan và Nhắc nhở (Sáng); JSON parse được.
+* **4. Rủi ro / cần review:** `TextButton` dùng chung với Cài đặt, cần làm theo dữ liệu theme.
+
+### [12/12/2026 - 15:50] - Task: Thiết kế theme zen cho ba widget còn lại, chờ duyệt (Cấp: M)
+* **1. Thay đổi:**
+  - Module/thư mục: `.scratch/specs/themes`
+  - File tạo/sửa: `zen.widgets.preview.html`, `zen.widgets.notes.md`, ảnh chụp — Lịch tổng quan, Nhắc nhở, Đồng hồ
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** dùng lại token đã duyệt; đề xuất đổi ký hiệu hôm nay và thêm ô tích ensō.
+* **3. Kiểm chứng:** chụp Chromium 1440px, 375px, Lịch tổng quan zoom 75/150%; console không lỗi ở trang Lịch tổng quan.
+* **4. Rủi ro / cần review:** chưa thử trên Slint; `theme.json` chưa cập nhật hai đề xuất.
+
+### [12/12/2026 - 15:46] - Task: Thiết kế theme zen cho Tờ lịch, chờ duyệt (Cấp: M)
+* **1. Thay đổi:**
+  - Module/thư mục: `.scratch/specs/themes`
+  - File tạo/sửa: `zen.theme.json`, `zen.preview.html`, `zen.notes.md`, ảnh chụp — bản thiết kế, chưa đụng mã app
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** dùng skin `zen` sẵn có; họa tiết là đường SVG một màu, đề xuất khóa `proposed`.
+* **3. Kiểm chứng:** script tương phản WCAG (chữ đạt 4.5:1); chụp Chromium 1440px, 375px, zoom 75/150%; console không lỗi.
+* **4. Rủi ro / cần review:** `proposed` cần mở rộng engine; chưa thử trên Slint.
+
 ### [12/12/2026 - 01:07] - Task: Ticket 01 — bản chuẩn âm lịch, workspace, lõi giữ âm lịch (Cấp: L)
 * **1. Thay đổi:**
   - Module/thư mục: gốc repo, `crates/core`, `src-tauri`

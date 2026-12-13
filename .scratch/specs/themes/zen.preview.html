@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Theme zen · Tờ lịch</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:13px/20px var(--sans);background:#777;--sans:"Segoe UI Variable Text","Segoe UI",sans-serif;--serif:"Palatino Linotype",Cambria,serif}
+.stage{padding:8px 0 24px;display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:flex-start}
+.cap{width:100%;text-align:center;font-weight:700;color:#000;background:#fffd;padding:4px}
+.checker{background:conic-gradient(#ccc 25%,#eee 0 50%,#ccc 0 75%,#eee 0) 0 0/24px 24px}
+.wall-light{background:linear-gradient(135deg,#fff,#f6d9a8 40%,#bfe3f2)}
+.wall-dark{background:linear-gradient(135deg,#05070d,#23324d 50%,#3b1f33)}
+.win{width:356px;padding:8px;color:var(--ink);font-family:var(--sans)}
+.card{background:var(--paper);border:1px solid var(--ring);border-radius:var(--radius-lg);box-shadow:0 2px 8px #14201c52;overflow:hidden}
+header{height:40px;background:var(--surface);display:flex;align-items:center;gap:4px;padding:0 8px 0 12px}
+header h2{flex:1;font:700 15px/40px var(--serif)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:var(--radius-md)}
+button:focus-visible,.is-focus{outline:2px solid var(--accent);outline-offset:-2px}
+button:disabled{opacity:.35;cursor:default}
+.ib{width:24px;height:24px;display:grid;place-items:center;color:var(--muted)}
+.ib:hover,.is-hover{background:var(--line);color:var(--ink)}
+.ib:active,.is-active{background:var(--edge);color:var(--paper)}
+.ib.big{width:32px;height:32px}
+.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.big .ic{width:20px;height:20px}
+.band{display:block;width:100%;height:12px;background:var(--band);color:var(--paper)}
+.pad{padding:0 12px 12px}
+.weekday{font:700 15px/28px var(--serif);text-align:center;color:var(--accent)}
+.day{height:100px;display:flex;align-items:center;position:relative;isolation:isolate}
+.day b{flex:1;text-align:center;font:700 96px/100px var(--serif);color:var(--accent)}
+.red .weekday,.red .day b{color:var(--red)}
+.halo,.wheel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:-1;pointer-events:none}
+.halo{width:128px;height:128px;background:radial-gradient(closest-side,color-mix(in srgb,var(--gold) 8%,transparent),transparent)}
+.wheel{width:96px;height:96px;color:var(--gold);opacity:.07}
+.orn{height:16px;margin:-8px 0;display:flex;align-items:center;gap:8px;position:relative}
+.orn::before,.orn::after{content:"";flex:1;height:1px;background:var(--line)}
+.orn svg{width:48px;height:16px;color:var(--accent)}
+.orn.cloud svg{color:var(--muted)}
+.obs{display:flex;justify-content:center;align-items:center;gap:4px;margin-bottom:8px}
+.obs button{height:24px;padding:0 8px;font-weight:700;color:var(--red);border-radius:var(--radius-sm)}
+.obs button:hover{background:var(--surface)}
+.lunar{padding:8px 0;text-align:center}
+.lunar p{font:700 15px/20px var(--serif)}
+.meta{font-size:11px;line-height:16px;color:var(--muted)}
+.quote{padding:8px;text-align:center;font:italic 13px/20px var(--serif);color:var(--muted)}
+.fold{display:flex;align-items:center;gap:8px;width:100%;height:28px;text-align:left;font:700 15px/28px var(--serif)}
+.fold span{flex:1}
+.fold:hover{background:var(--surface)}
+.fold .mk{color:var(--gold)}
+.mark{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:12px;height:12px;flex:none}
+.tag{display:flex;align-items:center;gap:6px;font:700 13px/20px var(--serif)}
+.good{color:var(--green)}.bad{color:var(--red)}.gold{color:var(--gold)}
+.txt{font-size:11px;line-height:16px;margin-bottom:8px}
+.facts{display:grid;grid-template-columns:96px 1fr;gap:4px 8px;font-size:11px;line-height:16px;margin-bottom:8px}
+.facts dt{color:var(--muted)}
+.row{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:4px 8px;border:1px solid transparent}
+.row:hover{background:var(--surface)}
+.row.sel{border-color:var(--accent)}
+.row strong{font:700 17px/20px var(--serif);width:32px}
+.row div{flex:1}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
+.chip{position:relative;height:32px;padding:0 10px;border:1px solid var(--red);color:var(--red);display:flex;align-items:center;gap:4px;font-size:11px;font-weight:600;border-radius:var(--radius-md)}
+.chip.sel{box-shadow:0 0 0 2px var(--accent)}
+.skel{display:grid;gap:8px;padding:8px 0}.skel i{height:12px;background:var(--line);border-radius:var(--radius-sm)}.skel i:last-child{width:60%}
+.err{display:flex;align-items:center;gap:8px;color:var(--red);padding:4px 0}.err span{flex:1}
+.tb{height:24px;padding:0 10px;border:1px solid var(--edge)}
+.tb:hover{background:var(--surface)}
+.box{background:var(--surface);border-radius:var(--radius-md);padding:8px}
+.legend{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;font-size:11px;line-height:16px;gap:8px}
+.legend svg{width:40px;height:40px;fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;display:block;margin:0 auto}
+.legend svg.s24{width:24px;height:24px;margin:8px auto}
+.accents{display:flex;gap:8px;justify-content:center;margin-top:12px}
+.accents button{width:24px;height:24px;border-radius:50%}
+
+/* đang chọn: không tô nền, không viền nhấn; chỉ kiểu chữ và màu chữ */
+.tabs button,.tb.sm,.pill{font-weight:400}
+.tabs button[aria-selected=true],.tb.on,.pill[aria-pressed=true]{background:none;color:var(--accent);font-weight:700;font-style:italic;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.tb.on,.pill[aria-pressed=true]{border-color:var(--edge)}
+.cell[aria-pressed=true] b{color:var(--accent);font:italic 700 19px/20px var(--serif);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.cell[aria-pressed=true] small{color:var(--accent);font-weight:700;font-style:italic}
+.ring:not(.now){display:none}
+.week.sel,.row.sel{border-color:transparent}
+.week.sel :is(b,strong,em,span,.meta),.row.sel :is(b,strong,.meta){color:var(--accent);font-style:italic;font-weight:700}
+.week.sel>b,.row.sel>strong{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.chip.sel{box-shadow:none;color:var(--accent);font-weight:700;font-style:italic;text-decoration:underline;text-underline-offset:3px}
+.pick{font:italic 700 19px/40px var(--serif);color:var(--accent);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;display:block}
+
+/* phẳng: không viền khối; chỉ giữ viền ngoài rất mờ của thẻ để tách khỏi hình nền */
+.tb,.tb.sm,.tb.sm.on,.pill,.chip,.chip.sel,.add,.mo,.week,.row,.plate,.field,.box,.tb.on,.pill[aria-pressed=true],.week.now,.week.sel,.row.sel,.mo:hover,.week:hover{border:0}
+.tabs.bar,.wd,.item,.hex{border:0}
+.field{background:var(--surface)}
+.field.err{box-shadow:inset 0 -2px var(--red)}
+.tb:hover,.pill:hover,.chip:hover,.add:hover{background:var(--surface);color:var(--ink)}
+.week.now :is(em,b,.meta){color:var(--gold);font-weight:700}
+.mo .today{border:0;color:var(--gold);font-weight:700}
+.legend svg:has(path[d^="M20.00 1.50h"]){stroke-width:3}
+</style>
+</head>
+<body>
+<main></main>
+<script>
+const T = {
+ "id": "zen",
+ "name": "Thiền · Liên Hoa",
+ "feel": "Đầm sen lúc bình minh: giấy ngà, mực rêu, sóng nước và pháp luân chìm; tĩnh và sáng.",
+ "fonts": {
+  "serif": "Palatino Linotype",
+  "sans": "Segoe UI Variable Text"
+ },
+ "shape": {
+  "radius-sm": 8,
+  "radius-md": 12,
+  "radius-lg": 16,
+  "border-width": 1,
+  "shadow": {
+   "x": 0,
+   "y": 2,
+   "blur": 8,
+   "color": "#14201C52"
+  },
+  "texture-opacity": 0.07,
+  "header-style": "surface"
+ },
+ "modes": {
+  "light": {
+   "paper": "#FBF7EC",
+   "surface": "#F2ECDB",
+   "line": "#DDD4BA",
+   "edge": "#7E775B",
+   "ink": "#23291F",
+   "muted": "#525D4C",
+   "on-accent": "#FFFFFF",
+   "gold": "#7A5205",
+   "red": "#A4262C",
+   "green": "#2C6640",
+   "band": "#7E3552",
+   "ring": "#23291F52"
+  },
+  "dark": {
+   "paper": "#141B1C",
+   "surface": "#1C2527",
+   "line": "#324245",
+   "edge": "#7F9396",
+   "ink": "#ECEBE0",
+   "muted": "#ABBBB6",
+   "on-accent": "#141B1C",
+   "gold": "#E3B45C",
+   "red": "#FF968C",
+   "green": "#7CCB97",
+   "band": "#5E2A43",
+   "ring": "#FFFFFF47"
+  }
+ },
+ "accents": [
+  "#9C3D63",
+  "#4A5D4E",
+  "#7A5205",
+  "#2C5A78"
+ ],
+ "marks": {
+  "selected": "M20 1C23 5 27 6 31 5C31 9 34 12 39 13C37 17 37 23 39 27C34 28 31 31 31 35C27 34 23 35 20 39C17 35 13 34 9 35C9 31 6 28 1 27C3 23 3 17 1 13C6 12 9 9 9 5C13 6 17 5 20 1Z",
+  "today": "M20.00 1.50h.01M29.25 3.98h.01M36.02 10.75h.01M38.50 20.00h.01M36.02 29.25h.01M29.25 36.02h.01M20.00 38.50h.01M10.75 36.02h.01M3.98 29.25h.01M1.50 20.00h.01M3.98 10.75h.01M10.75 3.98h.01",
+  "good": "M12 4C15 7 15 12 12 16C9 12 9 7 12 4Z M12 16C13 11 17 9 21 9C21 14 17 17 12 16Z M12 16C11 11 7 9 3 9C3 14 7 17 12 16Z M4 20H20",
+  "bad": "M3 9C6 6 9 6 12 9C15 12 18 12 21 9 M3 16C6 13 9 13 12 16C15 19 18 19 21 16",
+  "reminder": "M6 17V11C6 7 9 5 12 5C15 5 18 7 18 11V17Z M4 17H20 M12 5V3 M10 20C11 21.5 13 21.5 14 20"
+ },
+ "proposed": {
+  "_note": "Ngoài hợp đồng §3 của brief, chỉ nạp khi được duyệt. Toàn bộ là đường một màu, không animation.",
+  "band-pattern": {
+   "viewbox": [
+    40,
+    12
+   ],
+   "repeat-x": true,
+   "stroke": "paper",
+   "d": "M0 6C5 2 15 2 20 6C25 10 35 10 40 6 M0 10C5 6 15 6 20 10C25 14 35 14 40 10"
+  },
+  "watermark": {
+   "name": "pháp luân",
+   "viewbox": [
+    96,
+    96
+   ],
+   "tint": "gold",
+   "opacity": 0.07,
+   "d": "M48 4A44 44 0 1 1 47.9 4Z M48 14A34 34 0 1 1 47.9 14Z M48 40A8 8 0 1 1 47.9 40Z M48 4V40 M48 56V92 M4 48H40 M56 48H92 M16.9 16.9L42.3 42.3 M53.7 53.7L79.1 79.1 M79.1 16.9L53.7 42.3 M42.3 53.7L16.9 79.1"
+  },
+  "halo": {
+   "type": "radial-gradient",
+   "tint": "gold",
+   "center-opacity": 0.08,
+   "edge-opacity": 0
+  },
+  "divider-lotus": {
+   "viewbox": [
+    48,
+    16
+   ],
+   "tint": "accent",
+   "d": "M24 2C28 5 28 10 24 14C20 10 20 5 24 2Z M24 14C25 9 30 6 35 6C35 11 30 15 24 14Z M24 14C23 9 18 6 13 6C13 11 18 15 24 14Z M2 14H10 M38 14H46"
+  },
+  "divider-cloud": {
+   "viewbox": [
+    48,
+    16
+   ],
+   "tint": "muted",
+   "d": "M6 12H16C10 12 10 4 17 6C18 1 27 1 28 6C34 3 37 12 30 12H42"
+  },
+  "section-mark": {
+   "viewbox": [
+    24,
+    24
+   ],
+   "tint": "gold",
+   "d": "M12 3A9 9 0 1 1 11.9 3Z M12 9.5A2.5 2.5 0 1 1 11.9 9.5Z M12 3V9.5 M12 14.5V21 M3 12H9.5 M14.5 12H21 M5.6 5.6L10.2 10.2 M13.8 13.8L18.4 18.4 M18.4 5.6L13.8 10.2 M10.2 13.8L5.6 18.4"
+  }
+ }
+};
+const P = T.proposed, M = T.marks;
+const path = (d, vb, cls, extra="") => `<svg class="${cls}" viewBox="0 0 ${vb} ${vb}" ${extra} aria-hidden="true"><path d="${d}"/></svg>`;
+const icon = d => path(d, 24, "ic");
+const L = { pin:"M12 17v5 M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z", minus:"M5 12h14", left:"M15 18l-6-6 6-6", right:"M9 18l6-6-6-6", down:"M6 9l6 6 6-6", refresh:"M3 12a9 9 0 0 1 15-6.7L21 8 M21 3v5h-5 M21 12a9 9 0 0 1-15 6.7L3 16 M3 21v-5h5" };
+const ib = (name, label, big="", attr="") => `<button class="ib ${big}" aria-label="${label}" title="${label}" ${attr}>${icon(L[name])}</button>`;
+const orn = (k, cls="") => `<div class="orn ${cls}"><svg viewBox="0 0 48 16" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" aria-hidden="true"><path d="${P[k].d}"/></svg></div>`;
+const band = `<svg class="band" aria-hidden="true"><defs><pattern id="w" width="40" height="12" patternUnits="userSpaceOnUse"><path d="${P["band-pattern"].d}" fill="none" stroke="currentColor" stroke-width="1"/></pattern></defs><rect width="100%" height="12" fill="url(#w)"/></svg>`;
+const good = (solid, cls="gold") => `<svg class="mark ${cls}" viewBox="0 0 24 24" style="${solid?'fill:currentColor':''}" aria-hidden="true"><path d="${M.good}"/></svg>`;
+const fold = (t, open=true, extra="") => `<div style="display:flex;align-items:center"><button class="fold" aria-expanded="${open}">${path(P["section-mark"].d,24,"ic mk")}<span>${t}</span>${icon(open?L.down:L.right)}</button>${extra}</div>`;
+const row = (d, tier, title, sub, sel="") => `<button class="row ${sel}"><strong>${d}</strong><div><b class="gold" style="font-size:11px">${title}</b><div class="meta">${sub}</div></div>${good(tier==1)}</button>`;
+
+function sheetTop(holiday) {
+  return `<header><h2>${holiday?'Tháng 1 · 2027':'Tháng 12 · 2026'}</h2>${ib("pin","Ghim trên cùng")}${ib("minus","Ẩn widget")}</header>${band}
+  <div class="pad ${holiday?'red':''}">
+  <div class="weekday">${holiday?'Thứ Sáu':'Thứ Bảy'}</div>
+  <div class="day"><span class="halo"></span>${path(P.watermark.d,96,"wheel",'fill="none" stroke="currentColor" stroke-width="1.5"')}
+    ${ib("left","Ngày trước","big")}<b>${holiday?'1':'12'}</b>${ib("right","Ngày sau","big")}</div>
+  ${holiday?`<div class="obs"><button aria-expanded="false">NGHỈ LỄ · Tết Dương lịch</button></div>`:''}
+  ${orn("divider-lotus")}
+  <div class="lunar"><p>${holiday?'Ngày 24 tháng 11 âm lịch':'Ngày 4 tháng 11 âm lịch'}</p><div class="meta">Ngày ${holiday?'Canh Thìn':'Canh Thân'} · Tháng Canh Tý · Năm Bính Ngọ</div></div>
+  ${orn("divider-cloud","cloud")}
+  <div class="quote">“Tâm an thì ngày nào cũng lành.”</div>`;
+}
+const full = `${fold("Phong thủy",true,ib("refresh","Tải lại dữ liệu"))}
+  <p class="gold" style="font-weight:700">Ngày Hoàng Đạo</p><p class="meta" style="margin-bottom:8px">Dữ liệu mẫu để xem bố cục.</p>
+  <div class="tag good">${good(true,"good")}Nên làm</div><p class="txt">Cúng lễ, xuất hành, thăm hỏi người thân.</p>
+  <div class="tag bad">${path(M.bad,24,"mark bad")}Nên tránh</div><p class="txt">Động thổ, tranh tụng.</p>
+  <dl class="facts"><dt>Giờ hoàng đạo</dt><dd>Tý, Sửu, Thìn, Tỵ, Mùi, Tuất</dd><dt>Tuổi xung</dt><dd>Giáp Dần, Mậu Dần</dd></dl>
+  ${fold("Điểm từng việc (thang 5)",false)}${fold("Sao tốt / sao xấu",false)}
+  ${fold("Ngày tốt nhất tháng")}
+  ${row("15",1,"Rất đẹp","Thứ Ba · 7/11 âm","sel")}${row("21",2,"Tốt","Thứ Hai · 13/11 âm")}
+  ${fold("Xem ngày theo tuổi")}
+  <p class="meta">Ngày xung tuổi, nên tránh</p>
+  <div class="chips">${["14/12","26/12"].map((d,i)=>`<button class="chip ${i?'':'sel'}">${path(M.bad,24,"mark")}${d}</button>`).join("")}</div>`;
+const states = `${fold("Đang tải")}<div class="skel" role="status" aria-label="Đang tải"><i></i><i></i><i></i></div>
+  ${fold("Lỗi")}<div class="err" role="alert"><span>Không tải được dữ liệu.</span><button class="tb">Thử lại</button></div><p class="box">Âm lịch vẫn xem được khi không có mạng.</p>
+  ${fold("Trống")}<p class="meta" style="margin:4px 0 8px">Tháng này không có ngày xung.</p>
+  ${fold("Thành công",false)}
+  <p class="meta" style="margin-top:8px">Nút: thường, hover, focus, active, disabled</p>
+  <div style="display:flex;gap:8px">${ib("pin","Thường")}<button class="ib is-hover" aria-label="Hover">${icon(L.pin)}</button><button class="ib is-focus" aria-label="Focus">${icon(L.pin)}</button><button class="ib is-active" aria-label="Active">${icon(L.pin)}</button>${ib("pin","Disabled","","disabled")}</div>`;
+const marks = `<div class="pad" style="padding-top:12px"><div class="legend">${[["selected",40,"Đang chọn"],["today",40,"Hôm nay"],["good",24,"Ngày tốt"],["bad",24,"Ngày xấu"],["reminder",24,"Nhắc nhở"]].map(([k,v,n])=>`<div>${k=="selected"?'<span class="pick">15</span>':path(M[k],v,v==24?"s24":"")}${n}</div>`).join("")}</div>
+  <div class="accents">${T.accents.map(c=>`<button style="background:${c}" aria-label="Màu nhấn ${c}" title="${c}" data-accent="${c}"></button>`).join("")}</div></div>`;
+
+// accent trong chế độ Tối: engine kéo về trắng tới khi đạt 4.5:1; bản xem trước dùng đúng cách đó
+const hex = c => [1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+const lum = c => { const [r,g,b]=hex(c).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}); return .2126*r+.7152*g+.0722*b };
+const cr = (a,b) => { const x=lum(a),y=lum(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05) };
+const fit = (a, mode) => { const m=T.modes[mode], pole=mode==="light"?"#000000":"#ffffff";
+  for (let s=0;s<=20;s++) { const c="#"+hex(a).map((v,i)=>Math.round(v+(hex(pole)[i]-v)*s/20).toString(16).padStart(2,"0")).join("");
+    if (cr(c,m.paper)>=4.5 && cr(c,m.surface)>=4.5) return c; } return pole };
+const vars = (mode, accent=T.accents[0]) => Object.entries({...T.modes[mode], accent: fit(accent,mode),
+  "radius-sm":T.shape["radius-sm"]+"px","radius-md":T.shape["radius-md"]+"px","radius-lg":T.shape["radius-lg"]+"px"}).map(([k,v])=>`--${k}:${v}`).join(";");
+
+const q = new URLSearchParams(location.search), zoom = q.get("zoom") || 1;
+const win = (mode, body) => `<section class="win" style="${vars(mode)};zoom:${zoom}" data-mode="${mode}"><div class="card">${body}</div></section>`;
+const names = { light: "Sáng", dark: "Tối" };
+document.querySelector("main").innerHTML = ["checker","wall-light","wall-dark"].map((bg,i) =>
+  `<div class="stage ${bg}"><div class="cap">${["Nền caro","Hình nền sáng","Hình nền tối"][i]}</div>` +
+  ["light","dark"].map(m => win(m, sheetTop(false) + full + "</div>") + (i ? "" : win(m, sheetTop(true) + states + "</div>") + win(m, `<header><h2>Bộ ký hiệu · ${names[m]}</h2></header>${marks}`))).join("") + "</div>").join("");
+document.querySelectorAll("[data-accent]").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".win").forEach(w => w.style.setProperty("--accent", fit(b.dataset.accent, w.dataset.mode)));
+});
+</script>
+</body>
+</html>

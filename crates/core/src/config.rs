@@ -9,6 +9,17 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// Theme chọn được, cái đầu là mặc định; theme mới phải thêm vào đây.
+/// Theme đã dựng cho bản native: (mã trong `SKINS`, tên hiện trên menu khay).
+pub const BUILT_SKINS: [(&str, &str); 3] = [
+    ("modern", "Đơn giản"),
+    ("zen", "Thiền · Liên Hoa"),
+    ("bloc", "Đình Làng · Sen Gốm"),
+];
+
+pub fn is_built(skin: &str) -> bool {
+    BUILT_SKINS.iter().any(|(id, _)| *id == skin)
+}
+
 pub const SKINS: [&str; 7] = [
     "modern",
     "bloc",
@@ -105,12 +116,12 @@ pub struct Look {
 /// trong `src/shared/themes` (test giao diện kiểm hai bên khớp nhau).
 pub fn default_look(skin: &str) -> Look {
     let (theme, accent) = match skin {
-        "bloc" => (Theme::Light, "#a62c21"),
+        "bloc" => (Theme::Light, "#1f4e79"),
         "inkwash" => (Theme::Light, "#080808"),
         "taoist" => (Theme::Dark, "#644806"),
         "vajrayana" => (Theme::Light, "#6d4b06"),
         "yinyang" => (Theme::Light, "#a82119"),
-        "zen" => (Theme::Light, "#4a5d4e"),
+        "zen" => (Theme::Light, "#9c3d63"),
         _ => (Theme::Light, "#1e3a8a"),
     };
     Look {
@@ -120,12 +131,26 @@ pub fn default_look(skin: &str) -> Look {
 }
 
 impl Config {
-    /// Vẻ đang hiển thị. Bản đầu chỉ có theme Đơn giản: theme khác hiện như Đơn giản,
-    /// dùng lựa chọn đã nhớ của Đơn giản; `appearance.skin` giữ nguyên trong file.
+    /// Vẻ của widget: theme đã dựng dùng lựa chọn của chính nó, theme chưa dựng hiện như Đơn giản.
+    pub fn shown_look(&self) -> Look {
+        if is_built(&self.appearance.skin) {
+            return Look {
+                theme: self.appearance.theme,
+                accent: self.appearance.accent.clone(),
+            };
+        }
+        self.simple_look()
+    }
+
+    /// Vẻ của theme Đơn giản. Cửa sổ báo luôn dùng vẻ này.
     pub fn simple_look(&self) -> Look {
-        let simple = SKINS[0];
+        self.look_of(SKINS[0])
+    }
+
+    /// Vẻ của một theme: đang dùng thì là chế độ và màu hiện tại, không thì lựa chọn đã nhớ.
+    pub fn look_of(&self, skin: &str) -> Look {
         let appearance = &self.appearance;
-        if appearance.skin == simple {
+        if appearance.skin == skin {
             return Look {
                 theme: appearance.theme,
                 accent: appearance.accent.clone(),
@@ -133,9 +158,9 @@ impl Config {
         }
         appearance
             .looks
-            .get(simple)
+            .get(skin)
             .cloned()
-            .unwrap_or_else(|| default_look(simple))
+            .unwrap_or_else(|| default_look(skin))
     }
 }
 
@@ -623,6 +648,23 @@ mod tests {
     }
 
     #[test]
+    fn each_theme_keeps_its_own_look_and_an_unused_one_shows_its_default() {
+        let mut config = Config::default();
+        config.appearance.skin = "bloc".into();
+        config.appearance.theme = Theme::Dark;
+        config.appearance.accent = "#6b3e1f".into();
+        let zen = Look {
+            theme: Theme::Glass,
+            accent: "#4a5d4e".into(),
+        };
+        config.appearance.looks.insert("zen".into(), zen.clone());
+        assert_eq!(config.look_of("bloc").accent, "#6b3e1f");
+        assert_eq!(config.look_of("bloc").theme, Theme::Dark);
+        assert_eq!(config.look_of("zen"), zen);
+        assert_eq!(config.look_of("modern"), default_look("modern"));
+    }
+
+    #[test]
     fn each_theme_remembers_its_own_mode_and_accent() {
         let (_dir, mut s) = store(None);
         s.update(json!({ "appearance": { "theme": "dark", "accent": "#b91c1c" } }))
@@ -670,7 +712,7 @@ mod tests {
             (Theme::Dark, "#644806")
         );
         assert_eq!(taoist.looks["modern"].accent, "#b91c1c");
-        assert_eq!(old("bloc").accent, "#a62c21");
+        assert_eq!(old("bloc").accent, "#1f4e79");
         let modern = old("modern");
         assert_eq!(
             (modern.theme, modern.accent.as_str()),
@@ -685,7 +727,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(c.appearance.looks.len(), 1);
-        assert_eq!(c.appearance.looks["bloc"].accent, "#a62c21");
+        assert_eq!(c.appearance.looks["bloc"].accent, "#1f4e79");
     }
 
     #[test]

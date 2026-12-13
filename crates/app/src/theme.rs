@@ -428,3 +428,427 @@ mod mark_tests {
         assert_eq!(m.selected.matches('M').count(), 1);
     }
 }
+
+/// Bảng màu gốc của theme Thiền (`.scratch/specs/themes/zen.theme.json`); `accent` được kéo riêng.
+fn zen_colors(theme: Theme, accent: &str) -> Colors {
+    let (base, pole) = match theme {
+        Theme::Dark => (
+            Colors {
+                paper: rgb(0x141b1c),
+                surface: rgb(0x1c2527),
+                line: rgb(0x324245),
+                edge: rgb(0x7f9396),
+                ink: rgb(0xecebe0),
+                muted: rgb(0xabbbb6),
+                accent: rgb(0),
+                on_accent: rgb(0x141b1c),
+                gold: rgb(0xe3b45c),
+                red: rgb(0xff968c),
+                green: rgb(0x7ccb97),
+                band: rgb(0x5e2a43),
+                ring: with_alpha(rgb(0xffffff), 0x47),
+            },
+            rgb(0xffffff),
+        ),
+        Theme::Light | Theme::Glass => (
+            Colors {
+                paper: rgb(0xfbf7ec),
+                surface: rgb(0xf2ecdb),
+                line: rgb(0xddd4ba),
+                edge: rgb(0x7e775b),
+                ink: rgb(0x23291f),
+                muted: rgb(0x525d4c),
+                accent: rgb(0),
+                on_accent: rgb(0xffffff),
+                gold: rgb(0x7a5205),
+                red: rgb(0xa4262c),
+                green: rgb(0x2c6640),
+                band: rgb(0x7e3552),
+                ring: with_alpha(rgb(0x23291f), 0x52),
+            },
+            rgb(0x000000),
+        ),
+    };
+    finish(base, pole, theme, accent, [0x9c, 0x3d, 0x63])
+}
+
+/// Bảng màu của một widget theo theme. Màu nền hay màu chữ riêng vẫn được ưu tiên.
+pub fn skin_colors(
+    skin: &str,
+    theme: Theme,
+    accent: &str,
+    background: Option<&str>,
+    text: Option<&str>,
+) -> Colors {
+    if background.is_none() && text.is_none() {
+        match skin {
+            "zen" => return zen_colors(theme, accent),
+            "bloc" => return dinh_colors(theme, accent),
+            _ => {}
+        }
+    }
+    colors_for(theme, accent, background, text)
+}
+
+pub fn skin_marks(skin: &str) -> MarkPaths {
+    if skin == "bloc" {
+        return MarkPaths {
+            selected: simple_marks().selected,
+            today: "M20 2C30 2 38 10 38 20C38 30 30 38 20 38C10 38 2 30 2 20C2 10 10 2 20 2Z M20 5.5C28 5.5 34.5 12 34.5 20C34.5 28 28 34.5 20 34.5C12 34.5 5.5 28 5.5 20C5.5 12 12 5.5 20 5.5Z".into(),
+            good: "M12 3C16 7 16 12 12 16C8 12 8 7 12 3Z M12 16C13 12 16 10 21 10C21 14 17 17 12 16Z M12 16C11 12 8 10 3 10C3 14 7 17 12 16Z M5 20H19".into(),
+            bad: "M5 11C2 11 2 6 7 7C7 2 15 2 16 6C20 4 23 11 18 11Z M12 13L9 17H14L11 22".into(),
+            reminder: "M7 17C8 14 7 8 12 6C17 8 16 14 17 17Z M12 6V3 M5 17H19 M10 20.5H14".into(),
+        };
+    }
+    if skin != "zen" {
+        return simple_marks();
+    }
+    MarkPaths {
+        selected: "M20 1C23 5 27 6 31 5C31 9 34 12 39 13C37 17 37 23 39 27C34 28 31 31 31 35C27 34 23 35 20 39C17 35 13 34 9 35C9 31 6 28 1 27C3 23 3 17 1 13C6 12 9 9 9 5C13 6 17 5 20 1Z".into(),
+        today: "M20.00 1.50h.01M29.25 3.98h.01M36.02 10.75h.01M38.50 20.00h.01M36.02 29.25h.01M29.25 36.02h.01M20.00 38.50h.01M10.75 36.02h.01M3.98 29.25h.01M1.50 20.00h.01M3.98 10.75h.01M10.75 3.98h.01".into(),
+        good: "M12 4C15 7 15 12 12 16C9 12 9 7 12 4Z M12 16C13 11 17 9 21 9C21 14 17 17 12 16Z M12 16C11 11 7 9 3 9C3 14 7 17 12 16Z M4 20H20".into(),
+        bad: "M3 9C6 6 9 6 12 9C15 12 18 12 21 9 M3 16C6 13 9 13 12 16C15 19 18 19 21 16".into(),
+        reminder: "M6 17V11C6 7 9 5 12 5C15 5 18 7 18 11V17Z M4 17H20 M12 5V3 M10 20C11 21.5 13 21.5 14 20".into(),
+    }
+}
+
+#[cfg(test)]
+mod zen_tests {
+    use super::*;
+
+    const ACCENTS: [&str; 4] = ["#9c3d63", "#4a5d4e", "#7a5205", "#2c5a78"];
+
+    #[test]
+    fn every_zen_text_pair_is_readable_over_any_wallpaper() {
+        for mode in [Theme::Light, Theme::Dark, Theme::Glass] {
+            for accent in ACCENTS {
+                let c = skin_colors("zen", mode, accent, None, None);
+                let texts = [c.ink, c.muted, c.accent, c.gold, c.red, c.green];
+                for text in texts {
+                    assert!(
+                        readable_on(text, &[c.paper, c.surface]),
+                        "{mode:?} {accent} {text:?}"
+                    );
+                }
+                assert!(readable_on(c.on_accent, &[c.accent]), "{mode:?} {accent}");
+            }
+        }
+    }
+
+    #[test]
+    fn zen_has_its_own_palette_and_marks_while_other_skins_stay_simple() {
+        let zen = skin_colors("zen", Theme::Light, "#9c3d63", None, None);
+        let simple = colors(Theme::Light, "#9c3d63");
+        assert_ne!(zen.paper, simple.paper);
+        assert_eq!(
+            skin_colors("modern", Theme::Light, "#9c3d63", None, None),
+            simple
+        );
+        assert_eq!(
+            skin_colors("taoist", Theme::Light, "#9c3d63", None, None),
+            simple
+        );
+        let marks = skin_marks("zen");
+        let shapes = [
+            &marks.selected,
+            &marks.today,
+            &marks.good,
+            &marks.bad,
+            &marks.reminder,
+        ];
+        for (i, a) in shapes.iter().enumerate() {
+            assert!(shapes.iter().skip(i + 1).all(|b| a != b));
+        }
+        assert_ne!(marks.good, simple_marks().good);
+    }
+
+    #[test]
+    fn a_custom_widget_colour_still_wins_over_the_skin() {
+        assert_eq!(
+            skin_colors("zen", Theme::Light, "#9c3d63", Some("#172554"), None),
+            colors_for(Theme::Light, "#9c3d63", Some("#172554"), None)
+        );
+    }
+}
+
+/// Bảng màu gốc của theme Đình Làng (`.scratch/specs/themes/dinh.theme.json`).
+fn dinh_colors(theme: Theme, accent: &str) -> Colors {
+    let (base, pole) = match theme {
+        Theme::Dark => (
+            Colors {
+                paper: rgb(0x1a1210),
+                surface: rgb(0x271b17),
+                line: rgb(0x48332a),
+                edge: rgb(0x9c806a),
+                ink: rgb(0xf3e7d0),
+                muted: rgb(0xc4ae92),
+                accent: rgb(0),
+                on_accent: rgb(0x1a1210),
+                gold: rgb(0xe2b04e),
+                red: rgb(0xff9384),
+                green: rgb(0x8cc98a),
+                band: rgb(0x521a13),
+                ring: with_alpha(rgb(0xffffff), 0x47),
+            },
+            rgb(0xffffff),
+        ),
+        Theme::Light | Theme::Glass => (
+            Colors {
+                paper: rgb(0xf9f1de),
+                surface: rgb(0xf0e3c6),
+                line: rgb(0xd9c39a),
+                edge: rgb(0x86704a),
+                ink: rgb(0x2b1d14),
+                muted: rgb(0x5e4b38),
+                accent: rgb(0),
+                on_accent: rgb(0xffffff),
+                gold: rgb(0x795100),
+                red: rgb(0xa3221b),
+                green: rgb(0x2f6434),
+                band: rgb(0x7a2618),
+                ring: with_alpha(rgb(0x2b1d14), 0x52),
+            },
+            rgb(0x000000),
+        ),
+    };
+    finish(base, pole, theme, accent, [0x1f, 0x4e, 0x79])
+}
+
+/// Kéo màu nhấn cho đọc được và làm trong nền ở chế độ Glass.
+fn finish(base: Colors, pole: Rgba, theme: Theme, accent: &str, fallback: [u8; 3]) -> Colors {
+    let wanted = parse_hex(accent).unwrap_or(fallback);
+    let mut colors = Colors {
+        accent: fitted_accent(wanted, pole, &[base.paper, base.surface]),
+        ..base
+    };
+    if theme == Theme::Glass {
+        colors.paper = with_alpha(colors.paper, 230);
+        colors.surface = with_alpha(colors.surface, 240);
+    }
+    colors
+}
+
+/// Hình dạng và hoa văn của một theme. Chuỗi rỗng nghĩa là theme không dùng họa tiết đó.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Art {
+    /// Không viền khối, ô nhập chỉ có nền, đang chọn hiện bằng kiểu chữ.
+    pub flat: bool,
+    pub ornaments: bool,
+    pub serif: &'static str,
+    pub radius: [f32; 3],
+    /// Dải gáy, khung 340×12.
+    pub band: String,
+    /// Chế độ Tối vẽ hoa văn gáy bằng màu vàng thay màu giấy.
+    pub band_gold_in_dark: bool,
+    /// Theme vẽ dải gáy cả ở Lịch tổng quan và Nhắc nhở.
+    pub header_band: bool,
+    pub watermark: String,
+    pub watermark_box: [f32; 2],
+    pub watermark_size: [f32; 2],
+    pub watermark_opacity: f32,
+    pub grid_opacity: f32,
+    pub halo: bool,
+    pub divider: String,
+    pub cloud: String,
+    /// Bề ngang vân mây ở giữa đường chia (khung cao 16).
+    pub cloud_width: f32,
+    pub cloud_gold: bool,
+    /// Mũi tên lùi, tiến; rỗng thì dùng mũi tên Lucide.
+    pub nav_left: String,
+    pub nav_right: String,
+    /// Dấu đầu mục: Phong thủy, Ngày tốt nhất, Xem ngày theo tuổi.
+    pub section_marks: [String; 3],
+    pub section_box: f32,
+    /// Bốn góc khung: trên trái, trên phải, dưới trái, dưới phải; khung 24×24.
+    pub corners: [String; 4],
+    pub today_width: f32,
+    /// Trượt nhẹ khi đổi ngày trên Tờ lịch.
+    pub turn: bool,
+}
+
+/// Đổi tọa độ của một đường chỉ gồm lệnh tuyệt đối M, L, C, H, V, Z.
+fn map_path(path: &str, x: impl Fn(f64) -> f64, y: impl Fn(f64) -> f64) -> String {
+    let mut out = String::new();
+    let mut command = ' ';
+    let mut index = 0;
+    let mut number = String::new();
+    let flush = |number: &mut String, command: char, index: &mut usize, out: &mut String| {
+        if number.is_empty() {
+            return;
+        }
+        let value: f64 = number.parse().unwrap_or_default();
+        let is_x = command == 'H' || (command != 'V' && index.is_multiple_of(2));
+        let mapped = if is_x { x(value) } else { y(value) };
+        if !out.ends_with(|c: char| c.is_ascii_alphabetic()) {
+            out.push(' ');
+        }
+        out.push_str(&mapped.to_string());
+        *index += 1;
+        number.clear();
+    };
+    for c in path.chars() {
+        if c.is_ascii_digit() || c == '.' || c == '-' {
+            number.push(c);
+            continue;
+        }
+        flush(&mut number, command, &mut index, &mut out);
+        if c.is_ascii_alphabetic() {
+            command = c;
+            index = 0;
+            out.push(c);
+        }
+    }
+    flush(&mut number, command, &mut index, &mut out);
+    out
+}
+
+/// Dải gáy dài hơn mọi cửa sổ; `Band` cắt theo bề ngang thật.
+const BAND_SPAN: f64 = 2560.0;
+
+/// Lặp một đoạn hoa văn rộng `step` cho đủ `BAND_SPAN`.
+fn tiled(tile: &str, step: f64) -> String {
+    (0..)
+        .map(|i| f64::from(i) * step)
+        .take_while(|offset| *offset < BAND_SPAN)
+        .map(|offset| map_path(tile, |x| x + offset, |y| y))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn corners(top_left: &str) -> [String; 4] {
+    let flip = |v: f64| 24.0 - v;
+    let keep = |v: f64| v;
+    [
+        top_left.to_string(),
+        map_path(top_left, flip, keep),
+        map_path(top_left, keep, flip),
+        map_path(top_left, flip, flip),
+    ]
+}
+
+const ZEN_WHEEL: &str = "M48 4A44 44 0 1 1 47.9 4Z M48 14A34 34 0 1 1 47.9 14Z M48 40A8 8 0 1 1 47.9 40Z M48 4V40 M48 56V92 M4 48H40 M56 48H92 M16.9 16.9L42.3 42.3 M53.7 53.7L79.1 79.1 M79.1 16.9L53.7 42.3 M42.3 53.7L16.9 79.1";
+
+pub fn skin_art(skin: &str) -> Art {
+    let plain = Art {
+        flat: false,
+        ornaments: false,
+        serif: "Cambria",
+        radius: [4.0, 8.0, 12.0],
+        band: String::new(),
+        band_gold_in_dark: false,
+        header_band: false,
+        watermark: String::new(),
+        watermark_box: [96.0, 96.0],
+        watermark_size: [96.0, 96.0],
+        watermark_opacity: 0.0,
+        grid_opacity: 0.0,
+        halo: false,
+        divider: String::new(),
+        cloud: String::new(),
+        cloud_width: 48.0,
+        cloud_gold: false,
+        nav_left: String::new(),
+        nav_right: String::new(),
+        section_marks: Default::default(),
+        section_box: 24.0,
+        corners: Default::default(),
+        today_width: 1.5,
+        turn: false,
+    };
+    match skin {
+        "zen" => Art {
+            flat: true,
+            ornaments: true,
+            serif: "Palatino Linotype",
+            radius: [8.0, 12.0, 16.0],
+            band: tiled("M0 4C5 0 15 0 20 4C25 8 35 8 40 4 M0 8C5 4 15 4 20 8C25 12 35 12 40 8", 40.0),
+            watermark: ZEN_WHEEL.into(),
+            watermark_opacity: 0.07,
+            grid_opacity: 0.07,
+            halo: true,
+            divider: "M24 2C28 5 28 10 24 14C20 10 20 5 24 2Z M24 14C25 9 30 6 35 6C35 11 30 15 24 14Z M24 14C23 9 18 6 13 6C13 11 18 15 24 14Z M2 14H10 M38 14H46".into(),
+            cloud: "M6 12H16C10 12 10 4 17 6C18 1 27 1 28 6C34 3 37 12 30 12H42".into(),
+            section_marks: std::array::from_fn(|_| ZEN_WHEEL.to_string()),
+            section_box: 96.0,
+            today_width: 3.0,
+            ..plain
+        },
+        "bloc" => Art {
+            flat: true,
+            ornaments: true,
+            serif: "Times New Roman",
+            radius: [4.0, 4.0, 8.0],
+            band: tiled("M0 1C0 5 3 6 8 6C13 6 16 5 16 1 M0 6C0 10 3 11 8 11C13 11 16 10 16 6 M8 6V11", 16.0),
+            band_gold_in_dark: true,
+            header_band: true,
+            watermark: "M58 22C90 28 150 28 182 22 M58 22C51 21 48 14 53 11C58 9 62 15 57 17 M182 22C189 21 192 14 187 11C182 9 178 15 183 17 M120 11C124 11 127 14 127 18C127 22 124 25 120 25C116 25 113 22 113 18C113 14 116 11 120 11Z M106 25C107 19 113 18 113 24 M134 25C133 19 127 18 127 24 M58 22C50 40 36 52 14 53C9 53 5 50 4 44C9 57 22 64 40 62C90 57 150 57 200 62C218 64 231 57 236 44C235 50 231 53 226 53C204 52 190 40 182 22 M52 63V88 M80 60V88 M160 60V88 M188 63V88 M52 70H188 M34 88H206 M24 94H216".into(),
+            watermark_box: [240.0, 96.0],
+            watermark_size: [240.0, 96.0],
+            watermark_opacity: 0.18,
+            grid_opacity: 0.11,
+            divider: "M24 2C28 6 28 10 24 13C20 10 20 6 24 2Z M24 13C24 9 28 6 33 6C33 10 29 13 24 13Z M24 13C24 9 20 6 15 6C15 10 19 13 24 13Z M24 13C28 10 33 10 38 11C34 15 28 15 24 13Z M24 13C20 10 15 10 10 11C14 15 20 15 24 13Z".into(),
+            cloud: "M2 13H18C13 13 13 6 19 7C19 2 28 1 30 6C32 2 41 2 41 8C47 6 50 13 44 13H62 M24 10C23 7 28 6 28 9C28 11 25 11 25.5 9.5 M35 10C34 7.5 39 7 38.5 10C38 11.5 35.5 11 36 9.8".into(),
+            cloud_width: 64.0,
+            cloud_gold: true,
+            nav_left: "M13 5L6 12L13 19 M12 12C13.5 8.5 19 9 19 12.2C19 15.3 15 15.3 15 13".into(),
+            nav_right: "M11 5L18 12L11 19 M12 12C10.5 8.5 5 9 5 12.2C5 15.3 9 15.3 9 13".into(),
+            section_marks: [
+                "M3 11C7 11 9 8 10 5H14C15 8 17 11 21 11 M3 11C3 13 5 13 6 13H18C19 13 21 13 21 11 M7 13V20 M17 13V20 M4 20H20 M12 5V3".into(),
+                "M12 3C16 7 16 12 12 15C8 12 8 7 12 3Z M12 15C13 11 16 9 20 9C20 13 17 16 12 15Z M12 15C11 11 8 9 4 9C4 13 7 16 12 15Z M12 15V21".into(),
+                "M12 3C17 3 21 7 21 12C21 17 17 21 12 21C7 21 3 17 3 12C3 7 7 3 12 3Z M12 3C9 7 9 9 12 12C15 9 15 7 12 3Z M12 21C9 17 9 15 12 12C15 15 15 17 12 21Z M3 12C7 9 9 9 12 12C9 15 7 15 3 12Z M21 12C17 9 15 9 12 12C15 15 17 15 21 12Z".into(),
+            ],
+            corners: corners("M0.5 24V13C0.5 9 3 6.5 6.5 6.5C6.5 3 9 0.5 13 0.5H24 M6.5 6.5C10 6 12.5 9 11 11.5C9.5 14 5.5 13 6 10.5C6.3 9 8.5 9 8.5 10.5"),
+            turn: true,
+            ..plain
+        },
+        _ => plain,
+    }
+}
+
+#[cfg(test)]
+mod dinh_tests {
+    use super::*;
+
+    const ACCENTS: [&str; 4] = ["#1f4e79", "#6b3e1f", "#2d6355", "#45382c"];
+
+    #[test]
+    fn every_dinh_text_pair_is_readable_over_any_wallpaper() {
+        for mode in [Theme::Light, Theme::Dark, Theme::Glass] {
+            for accent in ACCENTS {
+                let c = skin_colors("bloc", mode, accent, None, None);
+                for text in [c.ink, c.muted, c.accent, c.gold, c.red, c.green] {
+                    assert!(
+                        readable_on(text, &[c.paper, c.surface]),
+                        "{mode:?} {accent} {text:?}"
+                    );
+                }
+                assert!(readable_on(c.on_accent, &[c.accent]), "{mode:?} {accent}");
+            }
+        }
+    }
+
+    #[test]
+    fn each_built_skin_has_its_own_art_and_the_simple_one_has_none() {
+        let simple = skin_art("modern");
+        assert!(!simple.flat && !simple.ornaments && simple.corners[0].is_empty());
+        assert_eq!(skin_art("taoist"), simple);
+        let dinh = skin_art("bloc");
+        assert!(dinh.flat && dinh.header_band && dinh.turn);
+        assert_ne!(dinh.watermark, skin_art("zen").watermark);
+        assert_ne!(skin_marks("bloc"), skin_marks("zen"));
+        assert_ne!(skin_marks("bloc"), simple_marks());
+    }
+
+    #[test]
+    fn paths_are_mirrored_and_repeated_by_coordinate() {
+        assert_eq!(
+            map_path("M1 2C3 4 5 6 7 8H9V10Z", |x| 24.0 - x, |y| y),
+            "M23 2C21 4 19 6 17 8H15V10Z"
+        );
+        assert_eq!(map_path("M.5 24", |x| x, |y| 24.0 - y), "M0.5 0");
+        let band = tiled("M0 1H16", 170.0);
+        assert!(band.starts_with("M0 1H16 M170 1H186 "), "{band}");
+        // Đủ dài cho cửa sổ rộng nhất; `Band` cắt phần thừa.
+        assert!(band.ends_with("M2550 1H2566"), "{band}");
+    }
+}

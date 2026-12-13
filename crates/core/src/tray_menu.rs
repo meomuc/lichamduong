@@ -1,7 +1,7 @@
 //! Nội dung menu và chú thích của biểu tượng khay, viết sẵn chữ và mã mục menu.
 //! Mã mục menu đọc lại bằng `menu_action::parse_action`.
 
-use crate::config::WIDGET_KEYS;
+use crate::config::{BUILT_SKINS, WIDGET_KEYS};
 use crate::summary::{menu_text, tooltip, Summary};
 
 /// Tên widget trong menu, cùng thứ tự với `WIDGET_KEYS`.
@@ -25,6 +25,9 @@ pub struct TrayMenu {
     pub new_reminder: TrayItem,
     /// Mỗi widget một mục có dấu chọn, thứ tự như `WIDGET_KEYS`.
     pub widgets: Vec<TrayItem>,
+    /// Mỗi theme đã dựng một mục, đánh dấu theme đang chọn.
+    pub skins: Vec<TrayItem>,
+    pub dark: TrayItem,
     pub show_all: TrayItem,
     pub hide_all: TrayItem,
     pub click_through: TrayItem,
@@ -41,6 +44,8 @@ pub struct TrayState<'a> {
     pub visible: [bool; WIDGET_KEYS.len()],
     pub click_through: bool,
     pub autostart: bool,
+    pub skin: &'a str,
+    pub dark: bool,
 }
 
 fn item(id: &str, title: &str, checked: bool, enabled: bool) -> TrayItem {
@@ -77,6 +82,11 @@ pub fn tray_menu(state: &TrayState) -> TrayMenu {
             .zip(state.visible)
             .map(|((key, name), visible)| item(&format!("tray:toggle:{key}"), name, visible, true))
             .collect(),
+        skins: BUILT_SKINS
+            .iter()
+            .map(|(id, name)| item(&format!("skin:{id}"), name, *id == state.skin, true))
+            .collect(),
+        dark: item("tray:dark", "Chế độ tối", state.dark, true),
         show_all: item("tray:show-all", "Hiện tất cả", false, true),
         hide_all: item("tray:hide-all", "Ẩn tất cả", false, any),
         click_through: item(
@@ -109,7 +119,28 @@ mod tests {
             visible,
             click_through: false,
             autostart: false,
+            skin: "modern",
+            dark: false,
         }
+    }
+
+    #[test]
+    fn the_look_menu_lists_built_skins_and_offers_dark_mode() {
+        let summary = Summary::default();
+        let menu = tray_menu(&TrayState {
+            skin: "zen",
+            dark: true,
+            ..state(&summary, [true; 4])
+        });
+        let titles: Vec<&str> = menu.skins.iter().map(|s| s.title.as_str()).collect();
+        assert_eq!(
+            titles,
+            ["Đơn giản", "Thiền · Liên Hoa", "Đình Làng · Sen Gốm"]
+        );
+        assert!(!menu.skins[0].checked && menu.skins[1].checked);
+        assert_eq!(parse_action(&menu.skins[1].id), Some(Action::Skin("zen")));
+        assert!(menu.dark.checked);
+        assert_eq!(parse_action(&menu.dark.id), Some(Action::ToggleDark));
     }
 
     #[test]

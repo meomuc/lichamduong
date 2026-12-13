@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Theme dinh · Tờ lịch</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:13px/20px var(--sans);background:#777;--sans:"Segoe UI Variable Text","Segoe UI",sans-serif;--serif:"Times New Roman",Cambria,serif}
+.stage{padding:8px 0 24px;display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:flex-start}
+.cap{width:100%;text-align:center;font-weight:700;color:#000;background:#fffd;padding:4px}
+.wall-light{background:linear-gradient(135deg,#fff,#cfe3d4 40%,#bfd6ee)}
+.wall-dark{background:linear-gradient(135deg,#05070d,#22303f 50%,#2d2033)}
+.checker{background:conic-gradient(#ccc 25%,#eee 0 50%,#ccc 0 75%,#eee 0) 0 0/24px 24px}
+.win{width:356px;padding:8px;color:var(--ink);font-family:var(--sans)}
+.card{background:var(--paper);border:1px solid var(--ring);border-radius:8px;box-shadow:0 2px 8px #2b1d1452;overflow:hidden}
+header{height:40px;background:var(--surface);display:flex;align-items:center;gap:4px;padding:0 8px 0 12px}
+header h2{flex:1;font:700 16px/40px var(--serif)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:4px}
+button:focus-visible,.is-focus{outline:2px solid var(--accent);outline-offset:-2px}
+button:disabled{opacity:.35;cursor:default}
+.ib{width:24px;height:24px;display:grid;place-items:center;color:var(--muted);flex:none}
+.ib:hover,.is-hover{background:var(--line);color:var(--ink)}
+.ib:active,.is-active{background:var(--edge);color:var(--paper)}
+.ib.big{width:32px;height:32px;color:var(--gold)}
+.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ib.big .ic{width:24px;height:24px;stroke-width:1.5}
+.band{display:block;width:100%;height:12px;background:var(--band);color:var(--band-stroke)}
+.pad{padding:8px 12px 12px}
+
+/* khung tờ: bốn góc mây cổ, bốn cạnh một nét mảnh */
+.leaf{position:relative;padding:8px 8px 4px}
+.leaf>.corner{position:absolute;width:24px;height:24px;color:var(--gold);fill:none;stroke:currentColor;stroke-width:1;stroke-linecap:round;pointer-events:none}
+.corner.tl{left:0;top:0}.corner.tr{right:0;top:0;transform:scaleX(-1)}
+.corner.bl{left:0;bottom:0;transform:scaleY(-1)}.corner.br{right:0;bottom:0;transform:scale(-1)}
+.leaf>i{position:absolute;background:var(--gold);opacity:.55;pointer-events:none}
+.leaf>i.t,.leaf>i.b{left:24px;right:24px;height:1px}
+.leaf>i.l,.leaf>i.r{top:24px;bottom:24px;width:1px}
+.leaf>i.t{top:0}.leaf>i.b{bottom:0}.leaf>i.l{left:0}.leaf>i.r{right:0}
+
+.weekday{font:700 16px/28px var(--serif);text-align:center;color:var(--accent)}
+.day{height:100px;display:flex;align-items:center;position:relative;isolation:isolate}
+.day b{flex:1;text-align:center;font:700 96px/100px var(--serif);color:var(--accent)}
+.red .weekday,.red .day b{color:var(--red)}
+.roof{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:240px;height:96px;z-index:-1;fill:none;stroke:var(--gold);stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round;opacity:.18;pointer-events:none}
+.orn{height:16px;display:flex;align-items:center;gap:8px}
+.orn::before,.orn::after{content:"";flex:1;height:1px;background:var(--line)}
+.orn svg{width:48px;height:16px;fill:none;stroke:var(--accent);stroke-width:1;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.orn.cloud svg{width:64px;stroke:var(--gold)}
+.obs{display:flex;justify-content:center;margin-bottom:4px}
+.obs button{height:24px;padding:0 8px;font-weight:700;color:var(--red)}
+.obs button:hover{background:var(--surface)}
+.lunar{padding:4px 0;text-align:center}
+.lunar p{font:700 16px/20px var(--serif)}
+.meta{font-size:11px;line-height:16px;color:var(--muted)}
+.quote{padding:8px 8px 4px;text-align:center;font:italic 14px/20px var(--serif);color:var(--muted)}
+
+/* chuyển ngày: trượt nhẹ một lần, không lặp */
+.turn{animation:turn .24s ease-out}
+.turn.back{animation-name:turn-back}
+@keyframes turn{from{opacity:0;transform:translateX(12px)}}
+@keyframes turn-back{from{opacity:0;transform:translateX(-12px)}}
+@media (prefers-reduced-motion:reduce){.turn{animation:none}}
+
+.fold{display:flex;align-items:center;gap:8px;width:100%;height:28px;text-align:left;font:700 16px/28px var(--serif)}
+.fold span{flex:1}
+.fold:hover{background:var(--surface)}
+.fold .mk{color:var(--gold);stroke-width:1.5}
+.mark{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:12px;height:12px;flex:none}
+.tag{display:flex;align-items:center;gap:6px;font:700 14px/20px var(--serif)}
+.good{color:var(--green)}.bad{color:var(--red)}.gold{color:var(--gold)}
+.txt{font-size:11px;line-height:16px;margin-bottom:8px}
+.facts{display:grid;grid-template-columns:96px 1fr;gap:4px 8px;font-size:11px;line-height:16px;margin-bottom:8px}
+.facts dt{color:var(--muted)}
+.row{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:4px 8px}
+.row:hover{background:var(--surface)}
+.row strong{font:700 18px/20px var(--serif);width:32px}
+.row div{flex:1}
+.row.sel :is(b,strong,.meta){color:var(--accent);font-style:italic;font-weight:700}
+.row.sel>strong{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
+.chip{height:32px;padding:0 8px;color:var(--red);display:flex;align-items:center;gap:4px;font-size:11px;font-weight:600}
+.chip:hover{background:var(--surface)}
+.chip.sel{color:var(--accent);font-weight:700;font-style:italic;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.skel{display:grid;gap:8px;padding:8px 0}.skel i{height:12px;background:var(--line);border-radius:4px}.skel i:last-child{width:60%}
+.err{display:flex;align-items:center;gap:8px;color:var(--red);padding:4px 0}.err span{flex:1}
+.tb{height:24px;padding:0 8px;background:var(--surface)}
+.tb:hover{background:var(--line)}
+.box{background:var(--surface);border-radius:4px;padding:8px}
+.legend{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-size:11px;line-height:16px;gap:16px 8px}
+.legend svg{width:24px;height:24px;margin:8px auto;display:block;fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.legend svg.wide{width:96px;height:40px;margin:0 auto}
+.accents{display:flex;gap:8px;justify-content:center;margin-top:16px}
+.accents button{width:24px;height:24px;border-radius:50%}
+</style>
+</head>
+<body>
+<main></main>
+<script>
+const T = {
+ "id": "dinh",
+ "name": "Đình Làng · Sen Gốm",
+ "feel": "Tờ lịch treo trong nếp nhà xưa: giấy dó, sơn son, mái ngói cong và nét chạm mây; ấm, trang nghiêm mà thoáng.",
+ "fonts": { "serif": "Times New Roman", "sans": "Segoe UI Variable Text" },
+ "shape": { "radius-sm": 4, "radius-md": 4, "radius-lg": 8, "border-width": 1,
+            "shadow": { "x": 0, "y": 2, "blur": 8, "color": "#2B1D1452" },
+            "texture-opacity": 0.18, "header-style": "surface" },
+ "modes": {
+  "light": { "paper": "#F9F1DE", "surface": "#F0E3C6", "line": "#D9C39A", "edge": "#86704A",
+             "ink": "#2B1D14", "muted": "#5E4B38", "on-accent": "#FFFFFF",
+             "gold": "#795100", "red": "#A3221B", "green": "#2F6434",
+             "band": "#7A2618", "ring": "#2B1D1452" },
+  "dark":  { "paper": "#1A1210", "surface": "#271B17", "line": "#48332A", "edge": "#9C806A",
+             "ink": "#F3E7D0", "muted": "#C4AE92", "on-accent": "#1A1210",
+             "gold": "#E2B04E", "red": "#FF9384", "green": "#8CC98A",
+             "band": "#521A13", "ring": "#FFFFFF47" }
+ },
+ "accents": ["#1F4E79", "#6B3E1F", "#2D6355", "#45382C"],
+ "accent-names": ["Men lam", "Gỗ lim", "Men ngọc", "Mực nho"],
+ "marks": {
+  "selected": "",
+  "today": "M20 2A18 18 0 1 1 19.9 2Z M20 5.5A14.5 14.5 0 1 1 19.9 5.5Z",
+  "good": "M12 3C16 7 16 12 12 16C8 12 8 7 12 3Z M12 16C13 12 16 10 21 10C21 14 17 17 12 16Z M12 16C11 12 8 10 3 10C3 14 7 17 12 16Z M5 20H19",
+  "bad": "M5 11C2 11 2 6 7 7C7 2 15 2 16 6C20 4 23 11 18 11Z M12 13L9 17H14L11 22",
+  "reminder": "M7 17C8 14 7 8 12 6C17 8 16 14 17 17Z M12 6V3 M5 17H19 M10 20.5H14"
+ },
+ "proposed": {
+  "_note": "Ngoài hợp đồng §3 của brief, chỉ nạp khi được duyệt. Toàn bộ là đường một màu vẽ bằng Path.",
+  "band-pattern": { "name": "ngói mũi hài", "viewbox": [16, 12], "repeat-x": true, "stroke": { "light": "paper", "dark": "gold" },
+    "d": "M0 1C0 5 3 6 8 6C13 6 16 5 16 1 M0 6C0 10 3 11 8 11C13 11 16 10 16 6 M8 6V11" },
+  "watermark": { "name": "mái đình", "viewbox": [240, 96], "tint": "gold", "opacity": 0.18,
+    "d": "M58 22C90 28 150 28 182 22 M58 22C51 21 48 14 53 11C58 9 62 15 57 17 M182 22C189 21 192 14 187 11C182 9 178 15 183 17 M120 11A7 7 0 1 1 119.9 11Z M106 25C107 19 113 18 113 24 M134 25C133 19 127 18 127 24 M58 22C50 40 36 52 14 53C9 53 5 50 4 44C9 57 22 64 40 62C90 57 150 57 200 62C218 64 231 57 236 44C235 50 231 53 226 53C204 52 190 40 182 22 M52 63V88 M80 60V88 M160 60V88 M188 63V88 M52 70H188 M34 88H206 M24 94H216" },
+  "frame-corner": { "name": "góc mây cổ", "viewbox": [24, 24], "tint": "gold",
+    "d": "M.5 24V13C.5 9 3 6.5 6.5 6.5C6.5 3 9 .5 13 .5H24 M6.5 6.5C10 6 12.5 9 11 11.5C9.5 14 5.5 13 6 10.5C6.3 9 8.5 9 8.5 10.5" },
+  "divider-lotus": { "viewbox": [48, 16], "tint": "accent",
+    "d": "M24 2C28 6 28 10 24 13C20 10 20 6 24 2Z M24 13C24 9 28 6 33 6C33 10 29 13 24 13Z M24 13C24 9 20 6 15 6C15 10 19 13 24 13Z M24 13C28 10 33 10 38 11C34 15 28 15 24 13Z M24 13C20 10 15 10 10 11C14 15 20 15 24 13Z" },
+  "divider-cloud": { "viewbox": [64, 16], "tint": "gold",
+    "d": "M2 13H18C13 13 13 6 19 7C19 2 28 1 30 6C32 2 41 2 41 8C47 6 50 13 44 13H62 M24 10C23 7 28 6 28 9C28 11 25 11 25.5 9.5 M35 10C34 7.5 39 7 38.5 10C38 11.5 35.5 11 36 9.8" },
+  "nav-left": { "viewbox": [24, 24], "tint": "gold", "d": "M13 5L6 12L13 19 M12 12C13.5 8.5 19 9 19 12.2C19 15.3 15 15.3 15 13" },
+  "nav-right": { "viewbox": [24, 24], "tint": "gold", "d": "M11 5L18 12L11 19 M12 12C10.5 8.5 5 9 5 12.2C5 15.3 9 15.3 9 13" },
+  "section-marks": { "viewbox": [24, 24], "tint": "gold",
+    "phong-thuy": "M3 11C7 11 9 8 10 5H14C15 8 17 11 21 11 M3 11C3 13 5 13 6 13H18C19 13 21 13 21 11 M7 13V20 M17 13V20 M4 20H20 M12 5V3",
+    "ngay-tot": "M12 3C16 7 16 12 12 15C8 12 8 7 12 3Z M12 15C13 11 16 9 20 9C20 13 17 16 12 15Z M12 15C11 11 8 9 4 9C4 13 7 16 12 15Z M12 15V21",
+    "theo-tuoi": "M12 3A9 9 0 1 1 11.9 3Z M12 3C9 7 9 9 12 12C15 9 15 7 12 3Z M12 21C9 17 9 15 12 12C15 15 15 17 12 21Z M3 12C7 9 9 9 12 12C9 15 7 15 3 12Z M21 12C17 9 15 9 12 12C15 15 17 15 21 12Z" },
+  "day-transition": { "duration-ms": 240, "easing": "ease-out", "offset-px": 12, "fade": true, "repeat": false }
+ }
+};
+const P = T.proposed, M = T.marks;
+const svg = (d, vb, cls, extra="") => `<svg class="${cls}" viewBox="0 0 ${vb}" ${extra} aria-hidden="true"><path d="${d}"/></svg>`;
+const L = { pin:"M12 17v5 M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z", minus:"M5 12h14", down:"M6 9l6 6 6-6", right:"M9 18l6-6-6-6", refresh:"M3 12a9 9 0 0 1 15-6.7L21 8 M21 3v5h-5 M21 12a9 9 0 0 1-15 6.7L3 16 M3 21v-5h5", left:P["nav-left"].d, next:P["nav-right"].d };
+const icon = (d, cls="ic") => svg(d, "24 24", cls);
+const ib = (name, label, big="", attr="") => `<button class="ib ${big}" aria-label="${label}" title="${label}" ${attr}>${icon(L[name])}</button>`;
+const orn = (k, cls="") => `<div class="orn ${cls}">${svg(P[k].d, P[k].viewbox.join(" "), "")}</div>`;
+const band = id => `<svg class="band" aria-hidden="true"><defs><pattern id="${id}" width="16" height="12" patternUnits="userSpaceOnUse"><path d="${P["band-pattern"].d}" fill="none" stroke="currentColor" stroke-width="1"/></pattern></defs><rect width="100%" height="12" fill="url(#${id})"/></svg>`;
+const frame = ["tl","tr","bl","br"].map(c => svg(P["frame-corner"].d, "24 24", `corner ${c}`)).join("") + ["t","b","l","r"].map(c => `<i class="${c}"></i>`).join("");
+const S = P["section-marks"];
+const fold = (t, mk, open=true, extra="") => `<div style="display:flex;align-items:center"><button class="fold" aria-expanded="${open}">${icon(S[mk], "ic mk")}<span>${t}</span>${icon(open?L.down:L.right)}</button>${extra}</div>`;
+const row = (d, solid, title, sub, sel="") => `<button class="row ${sel}"><strong>${d}</strong><div><b class="gold" style="font-size:11px">${title}</b><div class="meta">${sub}</div></div>${svg(M.good,"24 24","mark gold",solid?'style="fill:currentColor"':'')}</button>`;
+
+// dữ liệu mẫu cho phần lật ngày
+const DAYS = [
+  { wd:"Thứ Sáu", d:"11", lunar:"Ngày 3 tháng 11 âm lịch", cc:"Kỷ Mùi", red:false },
+  { wd:"Thứ Bảy", d:"12", lunar:"Ngày 4 tháng 11 âm lịch", cc:"Canh Thân", red:false },
+  { wd:"Chủ Nhật", d:"13", lunar:"Ngày 5 tháng 11 âm lịch", cc:"Tân Dậu", red:true },
+  { wd:"Thứ Hai", d:"14", lunar:"Ngày 6 tháng 11 âm lịch", cc:"Nhâm Tuất", red:false },
+];
+const HOLIDAY = { wd:"Thứ Sáu", d:"1", lunar:"Ngày 24 tháng 11 âm lịch", cc:"Canh Thìn", red:true, obs:"NGHỈ LỄ · Tết Dương lịch" };
+
+const leafInner = x => `<div class="weekday">${x.wd}</div>
+  <div class="day">${svg(P.watermark.d, "240 96", "roof")}${ib("left","Ngày trước","big",'data-step="-1"')}<b aria-live="polite">${x.d}</b>${ib("next","Ngày sau","big",'data-step="1"')}</div>
+  ${x.obs?`<div class="obs"><button aria-expanded="false">${x.obs}</button></div>`:""}
+  ${orn("divider-lotus")}
+  <div class="lunar"><p>${x.lunar}</p><div class="meta">Ngày ${x.cc} · Tháng Canh Tý · Năm Bính Ngọ</div></div>`;
+const leaf = x => `<div class="leaf ${x.red?'red':''}">${frame}<div class="body">${leafInner(x)}</div>${orn("divider-cloud","cloud")}<div class="quote">“Uống nước thì nhớ lấy nguồn.”</div></div>`;
+let uid = 0;
+const sheetTop = (month, x) => `<header><h2>${month}</h2>${ib("pin","Ghim trên cùng")}${ib("minus","Ẩn widget")}</header>${band("ngoi"+(uid++))}<div class="pad">${leaf(x)}`;
+const full = `<div style="margin-top:8px">${fold("Phong thủy","phong-thuy",true,ib("refresh","Tải lại dữ liệu"))}</div>
+  <p class="gold" style="font-weight:700">Ngày Hoàng Đạo</p><p class="meta" style="margin-bottom:8px">Dữ liệu mẫu để xem bố cục.</p>
+  <div class="tag good">${svg(M.good,"24 24","mark",'style="fill:currentColor"')}Nên làm</div><p class="txt">Cúng lễ, xuất hành, thăm hỏi người thân.</p>
+  <div class="tag bad">${icon(M.bad,"mark")}Nên tránh</div><p class="txt">Động thổ, tranh tụng.</p>
+  <dl class="facts"><dt>Giờ hoàng đạo</dt><dd>Tý, Sửu, Thìn, Tỵ, Mùi, Tuất</dd><dt>Tuổi xung</dt><dd>Giáp Dần, Mậu Dần</dd></dl>
+  ${fold("Ngày tốt nhất tháng","ngay-tot")}
+  ${row("15",true,"Rất đẹp","Thứ Ba · 7/11 âm","sel")}${row("21",false,"Tốt","Thứ Hai · 13/11 âm")}
+  ${fold("Xem ngày theo tuổi","theo-tuoi")}
+  <p class="meta">Ngày xung tuổi, nên tránh</p>
+  <div class="chips">${["14/12","26/12"].map((d,i)=>`<button class="chip ${i?'':'sel'}">${icon(M.bad,"mark")}${d}</button>`).join("")}</div></div>`;
+const states = `<div style="margin-top:8px">${fold("Đang tải","phong-thuy")}</div><div class="skel" role="status" aria-label="Đang tải"><i></i><i></i><i></i></div>
+  ${fold("Lỗi","ngay-tot")}<div class="err" role="alert"><span>Không tải được dữ liệu.</span><button class="tb">Thử lại</button></div><p class="box">Âm lịch vẫn xem được khi không có mạng.</p>
+  ${fold("Trống","theo-tuoi")}<p class="meta" style="margin:4px 0 8px">Tháng này không có ngày xung.</p>
+  <p class="meta">Nút: thường, hover, focus, active, disabled</p>
+  <div style="display:flex;gap:8px">${ib("pin","Thường")}<button class="ib is-hover" aria-label="Hover">${icon(L.pin)}</button><button class="ib is-focus" aria-label="Focus">${icon(L.pin)}</button><button class="ib is-active" aria-label="Active">${icon(L.pin)}</button>${ib("pin","Disabled","","disabled")}</div></div>`;
+const item = (inner, name) => `<div>${inner}${name}</div>`;
+const marks = () => `<div class="pad" style="padding-top:16px"><div class="legend">
+  ${item(svg(P.watermark.d,"240 96","wide"),"Mái đình")}
+  ${item(svg(P["divider-lotus"].d,"48 16","wide"),"Sen chia mục")}
+  ${item(svg(P["divider-cloud"].d,"64 16","wide"),"Mây chia mục")}
+  ${item(svg(P["frame-corner"].d,"24 24",""),"Góc khung")}
+  ${item(icon(L.left,""),"Ngày trước")}
+  ${item(icon(L.next,""),"Ngày sau")}
+  ${item(icon(S["phong-thuy"],""),"Phong thủy")}
+  ${item(icon(S["ngay-tot"],""),"Ngày tốt nhất")}
+  ${item(icon(S["theo-tuoi"],""),"Theo tuổi")}
+  ${item(icon(M.good,""),"Ngày tốt")}
+  ${item(icon(M.bad,""),"Ngày xấu")}
+  ${item(icon(M.reminder,""),"Nhắc nhở")}
+  </div><div class="accents">${T.accents.map((c,i)=>`<button style="background:${c}" aria-label="Màu nhấn ${T['accent-names'][i]}" title="${T['accent-names'][i]}" data-accent="${c}"></button>`).join("")}</div></div>`;
+
+// màu nhấn được kéo về đen hoặc trắng tới khi đạt 4.5:1, giống fitted_accent trong theme.rs
+const hex = c => [1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+const lum = c => { const [r,g,b]=hex(c).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}); return .2126*r+.7152*g+.0722*b };
+const cr = (a,b) => { const x=lum(a),y=lum(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05) };
+const fit = (a, mode) => { const m=T.modes[mode], pole=mode==="light"?"#000000":"#ffffff";
+  for (let s=0;s<=20;s++) { const c="#"+hex(a).map((v,i)=>Math.round(v+(hex(pole)[i]-v)*s/20).toString(16).padStart(2,"0")).join("");
+    if (cr(c,m.paper)>=4.5 && cr(c,m.surface)>=4.5) return c; } return pole };
+const vars = (mode, accent=T.accents[0]) => Object.entries({...T.modes[mode], accent: fit(accent,mode),
+  "band-stroke": T.modes[mode][P["band-pattern"].stroke[mode]]}).map(([k,v])=>`--${k}:${v}`).join(";");
+
+const q = new URLSearchParams(location.search), zoom = q.get("zoom") || 1;
+const win = (mode, body) => `<section class="win" style="${vars(mode)};zoom:${zoom}" data-mode="${mode}"><div class="card">${body}</div></section>`;
+const names = { light: "Sáng", dark: "Tối" };
+const stage = (bg, cap, html) => `<div class="stage ${bg}"><div class="cap">${cap}</div>${html}</div>`;
+const both = f => ["light","dark"].map(f).join("");
+document.querySelector("main").innerHTML =
+  stage("wall-light","Tờ lịch đầy đủ · mũi tên lật ngày được", both(m => win(m, sheetTop("Tháng 12 · 2026", DAYS[1]) + full + "</div>"))) +
+  stage("wall-dark","Ngày lễ và các trạng thái", both(m => win(m, sheetTop("Tháng 1 · 2027", HOLIDAY) + states + "</div>"))) +
+  stage("checker","Bộ họa tiết · bấm chấm màu để đổi màu nhấn", both(m => win(m, `<header><h2>Họa tiết · ${names[m]}</h2></header>${band("ngoi"+(uid++))}${marks()}`)));
+
+document.querySelectorAll("[data-accent]").forEach(b => b.onclick = () =>
+  document.querySelectorAll(".win").forEach(w => w.style.setProperty("--accent", fit(b.dataset.accent, w.dataset.mode))));
+
+document.querySelector("main").addEventListener("click", e => {
+  const b = e.target.closest("[data-step]"); if (!b) return;
+  const lf = b.closest(".leaf"), body = lf.querySelector(".body"), step = +b.dataset.step;
+  const now = lf.dataset.i === undefined ? 1 : +lf.dataset.i;
+  const i = Math.min(DAYS.length-1, Math.max(0, now + step));
+  if (i === now) return;
+  lf.dataset.i = i; lf.classList.toggle("red", DAYS[i].red);
+  body.innerHTML = leafInner(DAYS[i]);
+  body.classList.remove("turn","back"); void body.offsetWidth;
+  body.classList.add("turn"); if (step < 0) body.classList.add("back");
+  body.querySelector(`[data-step="${step}"]`).focus();
+});
+</script>
+</body>
+</html>

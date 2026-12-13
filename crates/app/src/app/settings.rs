@@ -1,8 +1,9 @@
 //! Cửa sổ Cài đặt: lõi dựng các dòng, đây chỉ chuyển sang giao diện và nhận lại thay đổi.
 //! Đóng cửa sổ thì giải phóng hẳn.
 
-use super::{push_theme, App};
-use crate::{theme, win, Choice, SettingRow, SettingsWindow, Theme};
+use super::{push_theme, App, SETTINGS_THEME};
+use crate::{theme, win, Choice, SettingRow, SettingsWindow, Theme, ThemeCard};
+use lunar_core::config::{Config, BUILT_SKINS};
 use lunar_core::settings_view::{Effect, Group, Kind, Tab, WIDGETS};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use std::cell::RefCell;
@@ -19,6 +20,7 @@ fn kind_name(kind: Kind) -> &'static str {
     match kind {
         Kind::Toggle => "toggle",
         Kind::Choice => "choice",
+        Kind::Themes => "themes",
         Kind::Slider => "slider",
         Kind::Color => "color",
         Kind::Action => "action",
@@ -39,11 +41,41 @@ fn choices(list: &[(&str, &str)]) -> ModelRc<Choice> {
     ))
 }
 
+/// Thẻ của các theme đã dựng, mỗi thẻ tô bằng vẻ theme đó đang nhớ.
+fn theme_cards(config: &Config) -> ModelRc<ThemeCard> {
+    let color = |[r, g, b, a]: theme::Rgba| slint::Color::from_argb_u8(a, r, g, b);
+    ModelRc::new(VecModel::from(
+        BUILT_SKINS
+            .iter()
+            .map(|&(id, name)| {
+                let look = config.look_of(id);
+                let c = theme::skin_colors(id, look.theme, &look.accent, None, None);
+                let blurb = match id {
+                    "zen" => "Hoa sen, pháp luân, sóng nước.",
+                    "bloc" => "Mái ngói, mây cổ, giấy dó.",
+                    _ => "Giấy lịch ấm, gọn nhẹ.",
+                };
+                ThemeCard {
+                    id: id.into(),
+                    name: name.into(),
+                    blurb: blurb.into(),
+                    serif: theme::skin_art(id).serif.into(),
+                    paper: color(c.paper),
+                    band: color(c.band),
+                    ink: color(c.accent),
+                    muted: color(c.muted),
+                }
+            })
+            .collect::<Vec<_>>(),
+    ))
+}
+
 /// Phẳng hóa các nhóm: mỗi nhóm mở bằng một dòng tiêu đề, để cập nhật tại chỗ khi kéo thanh trượt.
 fn flatten(groups: &[Group]) -> Vec<SettingRow> {
     let mut rows = Vec::new();
-    for group in groups {
+    for (index, group) in groups.iter().enumerate() {
         rows.push(SettingRow {
+            value: index as i32,
             id: format!("heading:{}", group.title).into(),
             kind: "heading".into(),
             label: group.title.as_str().into(),
@@ -113,7 +145,11 @@ impl App {
 
     fn build_settings(self: &Rc<Self>) -> Result<Settings, slint::PlatformError> {
         let window = SettingsWindow::new()?;
-        push_theme(&window.global::<Theme>(), &self.session.borrow(), "");
+        push_theme(
+            &window.global::<Theme>(),
+            &self.session.borrow(),
+            SETTINGS_THEME,
+        );
         window.set_tabs(choices(&[
             ("general", "Chung"),
             ("appearance", "Giao diện"),
@@ -204,6 +240,9 @@ impl App {
         } else {
             settings.rows.set_vec(next);
         }
+        settings
+            .window
+            .set_themes(theme_cards(self.session.borrow().config()));
         settings.window.set_tab(
             match tab {
                 Tab::General => "general",

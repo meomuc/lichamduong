@@ -6,7 +6,7 @@
 use crate::alarm_queue::{AlarmItem, Queue};
 use crate::calendar::{self, CalendarView, Context, Mode, View};
 use crate::clock::Face;
-use crate::config::{Config, ConfigStore, Layer, Look, WIDGET_KEYS};
+use crate::config::{Config, ConfigStore, Layer, Look, Theme, WIDGET_KEYS};
 use crate::data::{AgeKey, Done, Job};
 use crate::detail_view::{
     age_view, detail_view, good_row, offline_text, AgeView, DetailView, GoodRow,
@@ -327,10 +327,30 @@ impl Session {
         self.config.error()
     }
 
-    /// Vẻ đang hiển thị. Bản đầu chỉ có theme Đơn giản: theme khác được hiển thị như Đơn giản,
-    /// dùng lựa chọn đã nhớ của Đơn giản; `appearance.skin` giữ nguyên trong file.
+    /// Vẻ của widget, xem `Config::shown_look`.
     pub fn look(&self) -> Look {
-        self.config().simple_look()
+        self.config().shown_look()
+    }
+
+    /// Đổi theme từ menu khay; chỉ nhận theme đã dựng.
+    pub fn set_skin(&mut self, skin: &str) -> Result<Changes, String> {
+        if !crate::config::is_built(skin) {
+            return Err(format!("Theme chưa có: {skin}"));
+        }
+        self.change_appearance(json!({ "skin": skin }))
+    }
+
+    /// Bật, tắt chế độ tối của theme đang hiện.
+    pub fn toggle_dark(&mut self) -> Result<Changes, String> {
+        let dark = self.look().theme == Theme::Dark;
+        let theme = if dark { "light" } else { "dark" };
+        self.change_appearance(json!({ "theme": theme }))
+    }
+
+    fn change_appearance(&mut self, appearance: Value) -> Result<Changes, String> {
+        let before = self.config().clone();
+        self.config.update(json!({ "appearance": appearance }))?;
+        Ok(diff(&before, self.config()))
     }
 
     /// Chọn một ngày; ngoài khoảng hỗ trợ hay không đổi thì không có gì thay đổi.
@@ -514,6 +534,8 @@ impl Session {
             summary: &summary,
             visible: WIDGET_KEYS.map(|key| config.widget(key).is_some_and(|w| w.visible)),
             click_through: config.any_click_through(),
+            skin: &config.appearance.skin,
+            dark: self.look().theme == Theme::Dark,
             autostart,
         })
     }
@@ -1405,13 +1427,13 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("settings.json"),
-            r##"{"version":1,"appearance":{"theme":"dark","accent":"#4a5d4e","skin":"zen","looks":{"modern":{"theme":"dark","accent":"#166534"}}}}"##,
+            r##"{"version":1,"appearance":{"theme":"dark","accent":"#4a5d4e","skin":"taoist","looks":{"modern":{"theme":"dark","accent":"#166534"}}}}"##,
         )
         .unwrap();
         let session = open(&dir);
         let look = session.look();
         assert_eq!((look.theme, look.accent.as_str()), (Theme::Dark, "#166534"));
-        assert_eq!(session.config().appearance.skin, "zen");
+        assert_eq!(session.config().appearance.skin, "taoist");
     }
 
     #[test]
@@ -1419,7 +1441,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("settings.json"),
-            r##"{"version":1,"appearance":{"theme":"dark","accent":"#4a5d4e","skin":"zen"},"widgets":{"clock":{"visible":true},"reminder":{"visible":true}}}"##,
+            r##"{"version":1,"appearance":{"theme":"dark","accent":"#4a5d4e","skin":"vajrayana"},"widgets":{"clock":{"visible":true},"reminder":{"visible":true}}}"##,
         )
         .unwrap();
         let mut session = open(&dir);
@@ -1428,8 +1450,8 @@ mod tests {
             .unwrap();
         assert!(changes.look);
         assert_eq!(session.look().theme, Theme::Glass);
-        assert_eq!(session.config().appearance.skin, "zen");
-        // Vẻ của theme đang chọn (zen) không bị đụng tới; chỉ lựa chọn của Đơn giản đổi.
+        assert_eq!(session.config().appearance.skin, "vajrayana");
+        // Vẻ của theme đang chọn (vajrayana) không bị đụng tới; chỉ lựa chọn của Đơn giản đổi.
         assert_eq!(session.config().appearance.theme, Theme::Light);
         assert_eq!(
             session.config().appearance.looks["modern"].theme,
@@ -1441,6 +1463,42 @@ mod tests {
             .settings_change("calendar", "appearance.accent", "#A62C21")
             .unwrap();
         assert_eq!(session.look().accent, "#a62c21");
+    }
+
+    #[test]
+    fn a_built_theme_shows_its_own_look_while_settings_stays_simple() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("settings.json"),
+            r##"{"version":1,"appearance":{"theme":"dark","accent":"#4a5d4e","skin":"zen","looks":{"modern":{"theme":"light","accent":"#166534"}}}}"##,
+        )
+        .unwrap();
+        let session = open(&dir);
+        let look = session.look();
+        assert_eq!((look.theme, look.accent.as_str()), (Theme::Dark, "#4a5d4e"));
+        let simple = session.config().simple_look();
+        assert_eq!(
+            (simple.theme, simple.accent.as_str()),
+            (Theme::Light, "#166534")
+        );
+    }
+
+    #[test]
+    fn the_tray_switches_the_theme_and_its_dark_mode() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        assert!(session.set_skin("zen").unwrap().look);
+        assert_eq!(session.config().appearance.skin, "zen");
+        assert_eq!(session.look().accent, "#9c3d63");
+        assert!(session.toggle_dark().unwrap().look);
+        assert_eq!(session.look().theme, Theme::Dark);
+        assert!(session.set_skin("taoist").is_err());
+        assert!(session.set_skin("bloc").unwrap().look);
+        assert_eq!(session.look().accent, "#1f4e79");
+        session.set_skin("modern").unwrap();
+        assert_eq!(session.look().theme, Theme::Light);
+        session.set_skin("zen").unwrap();
+        assert_eq!(session.look().theme, Theme::Dark);
     }
 
     #[test]

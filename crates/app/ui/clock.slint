@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { Lucide, Icon, IconButton, TextButton, Label, Serif, Rule } from "parts.slint";
+import { Lucide, Icon, IconButton, TextButton, Label, Serif, Rule, Frame } from "parts.slint";
 
 export struct Choice { id: string, label: string, tint: color }
 
@@ -81,11 +81,12 @@ component InfoPlate inherits Rectangle {
     in property <InfoData> data;
     height: 136px * Theme.zoom;
     border-radius: Theme.radius-lg;
-    border-width: 1px * Theme.zoom;
+    border-width: Theme.flat ? 0px : 1px * Theme.zoom;
     border-color: Theme.colors.edge;
     background: Theme.colors.paper;
     accessible-role: groupbox;
     accessible-label: "Thông tin phong thủy";
+    if Theme.art.corner-tl != "": Frame { width: parent.width; height: parent.height; }
     VerticalLayout {
         padding-left: 12px * Theme.zoom;
         padding-right: 12px * Theme.zoom;
@@ -156,7 +157,7 @@ component QuickDrawer inherits Rectangle {
     property <[Choice]> on-off: [{ id: "on", label: "Bật" }, { id: "off", label: "Tắt" }];
     height: body.preferred-height + 12px * Theme.zoom;
     border-radius: Theme.radius-lg;
-    border-width: 1px * Theme.zoom;
+    border-width: Theme.flat ? 0px : 1px * Theme.zoom;
     border-color: Theme.colors.edge;
     background: Theme.colors.paper;
     accessible-role: groupbox;

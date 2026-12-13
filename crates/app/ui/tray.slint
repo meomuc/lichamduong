@@ -11,6 +11,8 @@ export component AppTray inherits SystemTrayIcon {
     in property <[TrayItem]> today;
     in property <TrayItem> new-reminder;
     in property <[TrayItem]> widgets;
+    in property <[TrayItem]> skins;
+    in property <TrayItem> dark;
     in property <TrayItem> show-all;
     in property <TrayItem> hide-all;
     in property <TrayItem> click-through;
@@ -34,6 +36,12 @@ export component AppTray inherits SystemTrayIcon {
         MenuItem { title: root.show-all.title; activated => { root.chosen(root.show-all.id); } }
         MenuItem { title: root.hide-all.title; enabled: root.hide-all.enabled; activated => { root.chosen(root.hide-all.id); } }
         MenuSeparator {}
+        Menu {
+            title: "Giao diện";
+            for item in root.skins: MenuItem { title: item.title; checked: item.checked; activated => { root.chosen(item.id); } }
+            MenuSeparator {}
+            MenuItem { title: root.dark.title; checked: root.dark.checked; activated => { root.chosen(root.dark.id); } }
+        }
         MenuItem { title: root.click-through.title; checked: root.click-through.checked; activated => { root.chosen(root.click-through.id); } }
         MenuItem { title: root.autostart.title; checked: root.autostart.checked; activated => { root.chosen(root.autostart.id); } }
         MenuItem { title: root.settings.title; activated => { root.chosen(root.settings.id); } }

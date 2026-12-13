@@ -3,17 +3,18 @@
 use crate::theme;
 use crate::win;
 use crate::{
-    AppTray, CalendarWindow, Marks, Observance, Palette, ReminderWindow, Sheet, TearoffWindow,
+    AppTray, Art, CalendarWindow, Marks, Observance, Palette, ReminderWindow, Sheet, TearoffWindow,
     Theme, TrayItem,
 };
 use chrono::Local;
+use lunar_core::config::Theme as ConfigTheme;
 use lunar_core::menu_action::{parse_action, Action};
 use lunar_core::session::{Changes, Session};
 use lunar_core::sheet::SheetView;
 use lunar_core::snap::Rect;
 use lunar_core::tray_menu::{TrayItem as CoreItem, TrayMenu};
 use slint::winit_030::{winit::event::WindowEvent, EventResult, WinitWindowAccessor};
-use slint::{ComponentHandle, ModelRc, VecModel};
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
@@ -120,11 +121,28 @@ fn tray_items(items: &[CoreItem]) -> ModelRc<TrayItem> {
     ))
 }
 
+/// Khóa của cửa sổ Cài đặt khi đẩy theme.
+const SETTINGS_THEME: &str = "settings";
+
 /// Đẩy bảng màu, Kích thước và Cỡ chữ của widget `key` (rỗng là cửa sổ không có màu riêng) vào `Theme`.
 fn push_theme(theme: &Theme<'_>, session: &Session, key: &str) {
-    let look = session.look();
+    // Cài đặt luôn theo Đình Làng, sáng hay tối theo theme đang chọn; Cửa sổ báo (khóa rỗng) giữ Đơn giản.
     let custom = session.config().widget(key);
-    let c = theme::colors_for(
+    let (skin, look) = if custom.is_some() {
+        (session.config().appearance.skin.as_str(), session.look())
+    } else if key == SETTINGS_THEME {
+        let mut look = session.config().look_of("bloc");
+        // Trong mờ không dùng cho cửa sổ thường: hiện như sáng.
+        look.theme = match session.look().theme {
+            ConfigTheme::Dark => ConfigTheme::Dark,
+            _ => ConfigTheme::Light,
+        };
+        ("bloc", look)
+    } else {
+        ("modern", session.config().simple_look())
+    };
+    let c = theme::skin_colors(
+        skin,
         look.theme,
         &look.accent,
         custom.and_then(|w| w.background.as_deref()),
@@ -134,7 +152,8 @@ fn push_theme(theme: &Theme<'_>, session: &Session, key: &str) {
         theme.set_scale(session.font_scale(key) as f32);
         theme.set_zoom(session.zoom(key) as f32);
     }
-    let marks = theme::simple_marks();
+    push_art(theme, skin, look.theme, &c);
+    let marks = theme::skin_marks(skin);
     theme.set_marks(Marks {
         selected: marks.selected.as_str().into(),
         today: marks.today.as_str().into(),
@@ -156,6 +175,50 @@ fn push_theme(theme: &Theme<'_>, session: &Session, key: &str) {
         green: color(c.green),
         band: color(c.band),
         ring: color(c.ring),
+    });
+}
+
+/// Hình dạng và hoa văn của theme; màu nét gáy lấy từ bảng màu đang dùng.
+fn push_art(theme: &Theme<'_>, skin: &str, mode: ConfigTheme, colors: &theme::Colors) {
+    let art = theme::skin_art(skin);
+    theme.set_flat(art.flat);
+    theme.set_ornaments(art.ornaments);
+    theme.set_serif(art.serif.into());
+    let [sm, md, lg] = art.radius;
+    theme.set_radius_base_sm(sm);
+    theme.set_radius_base_md(md);
+    theme.set_radius_base_lg(lg);
+    let gold = art.band_gold_in_dark && mode == ConfigTheme::Dark;
+    let [mark_detail, mark_best, mark_age] = art.section_marks.map(SharedString::from);
+    let [corner_tl, corner_tr, corner_bl, corner_br] = art.corners.map(SharedString::from);
+    theme.set_art(Art {
+        band: art.band.into(),
+        band_ink: color(if gold { colors.gold } else { colors.paper }),
+        header_band: art.header_band,
+        watermark: art.watermark.into(),
+        watermark_box_w: art.watermark_box[0],
+        watermark_box_h: art.watermark_box[1],
+        watermark_w: art.watermark_size[0],
+        watermark_h: art.watermark_size[1],
+        watermark_opacity: art.watermark_opacity,
+        grid_opacity: art.grid_opacity,
+        halo: art.halo,
+        divider: art.divider.into(),
+        cloud: art.cloud.into(),
+        cloud_width: art.cloud_width,
+        cloud_gold: art.cloud_gold,
+        nav_left: art.nav_left.into(),
+        nav_right: art.nav_right.into(),
+        mark_detail,
+        mark_best,
+        mark_age,
+        section_box: art.section_box,
+        corner_tl,
+        corner_tr,
+        corner_bl,
+        corner_br,
+        today_width: art.today_width,
+        turn: art.turn && crate::win::animations_enabled(),
     });
 }
 
@@ -470,7 +533,7 @@ impl App {
             push_theme(&clock.shell.window.global::<Theme>(), &session, "clock");
         }
         if let Some(settings) = &*self.settings.borrow() {
-            push_theme(&settings.window.global::<Theme>(), &session, "");
+            push_theme(&settings.window.global::<Theme>(), &session, SETTINGS_THEME);
         }
     }
 
@@ -500,6 +563,8 @@ impl App {
         tray.set_today(tray_items(&menu.today));
         tray.set_new_reminder(tray_item(&menu.new_reminder));
         tray.set_widgets(tray_items(&menu.widgets));
+        tray.set_skins(tray_items(&menu.skins));
+        tray.set_dark(tray_item(&menu.dark));
         tray.set_show_all(tray_item(&menu.show_all));
         tray.set_hide_all(tray_item(&menu.hide_all));
         tray.set_click_through(tray_item(&menu.click_through));
@@ -549,7 +614,8 @@ impl App {
                 self.open_settings(focus);
                 return;
             }
-            Action::Skin(_) => return,
+            Action::Skin(id) => self.session.borrow_mut().set_skin(id),
+            Action::ToggleDark => self.session.borrow_mut().toggle_dark(),
         };
         match result {
             Ok(changes) => self.apply(changes),

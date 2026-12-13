@@ -42,10 +42,20 @@ export default async function settings(_ui, shared) {
     ui.invoke("Giao diện");
     await sleep(900);
     check("tab Giao diện: có chế độ màu và mặt đồng hồ", ["Chế độ màu: Sáng", "Chế độ màu: Tối", "Chế độ màu: Trong mờ", "Mặt đồng hồ: La Kinh"].every((n) => ui.has(n)) && ui.checked("Chế độ màu: Sáng"));
-    check("không có chỗ chọn theme", !ui.names().some((n) => /theme/i.test(n) && n.startsWith("Chọn theme")));
+    check("có ba thẻ theme, Đơn giản đang chọn", ["Đơn giản", "Thiền · Liên Hoa", "Đình Làng · Sen Gốm"].every((n) => ui.has(`Chọn theme: ${n}`)) && ui.checked("Chọn theme: Đơn giản"));
     ui.invoke("Chế độ màu: Tối");
     await sleep(900);
     check("chọn Tối: ghi file, nút báo đang chọn", saved().appearance.theme === "dark" && ui.checked("Chế độ màu: Tối"));
+
+    ui.invoke("Chọn theme: Đình Làng · Sen Gốm");
+    await sleep(1500);
+    check("chọn Đình Làng: ghi file, thẻ báo đang chọn, chế độ màu của theme đó", saved().appearance.skin === "bloc" && ui.checked("Chọn theme: Đình Làng · Sen Gốm") && ui.checked("Chế độ màu: Sáng"));
+    ui.invoke("Màu nhấn: Gỗ lim");
+    await sleep(900);
+    check("đổi màu nhấn của Đình Làng", saved().appearance.accent === "#6b3e1f" && ui.checked("Màu nhấn: Gỗ lim"));
+    ui.invoke("Chọn theme: Đơn giản");
+    await sleep(1500);
+    check("về Đơn giản: nhớ chế độ Tối, cất màu của Đình Làng, tắt Đồng hồ và Nhắc nhở", saved().appearance.theme === "dark" && saved().appearance.looks.bloc.accent === "#6b3e1f" && saved().widgets.clock.visible === false && saved().widgets.reminder.visible === false);
 
     send("tray:donate");
     await sleep(1500);

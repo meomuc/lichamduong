@@ -15,6 +15,7 @@ pub enum Action<'a> {
     NewAppointment,
     ToggleAutostart,
     Skin(&'a str),
+    ToggleDark,
     Quit,
 }
 
@@ -24,6 +25,7 @@ pub fn parse_action(id: &str) -> Option<Action<'_>> {
     let parts = [parts.next(), parts.next(), parts.next()];
     match parts {
         [Some("skin"), Some(id), None] if SKINS.contains(&id) => Some(Action::Skin(id)),
+        [Some("tray"), Some("dark"), None] => Some(Action::ToggleDark),
         [Some("tray"), Some("quit"), None] => Some(Action::Quit),
         [Some("tray"), Some("show-all"), None] => Some(Action::ShowAll),
         [Some("tray"), Some("hide-all"), None] => Some(Action::HideAll),
@@ -56,6 +58,7 @@ mod tests {
     #[test]
     fn menu_ids_map_to_actions() {
         assert_eq!(parse_action("tray:quit"), Some(Action::Quit));
+        assert_eq!(parse_action("tray:dark"), Some(Action::ToggleDark));
         assert_eq!(parse_action("tray:show-all"), Some(Action::ShowAll));
         assert_eq!(parse_action("tray:hide-all"), Some(Action::HideAll));
         assert_eq!(parse_action("tray:settings"), Some(Action::Settings(None)));
