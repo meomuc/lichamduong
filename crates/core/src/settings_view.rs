@@ -431,8 +431,14 @@ fn widget_page(config: &Config, key: &str) -> Vec<Group> {
         ));
     }
     shown.push(
-        slider("w.scale", "Kích thước", w.scale, (75, 150, 5), "%")
-            .hint("Phóng to hay thu nhỏ toàn bộ widget."),
+        slider(
+            "w.scale",
+            "Kích thước",
+            w.scale,
+            (if is_clock { 50 } else { 75 }, 150, 5),
+            "%",
+        )
+        .hint("Phóng to hay thu nhỏ toàn bộ widget."),
     );
     let mut groups = vec![
         Group {
@@ -460,7 +466,7 @@ fn widget_page(config: &Config, key: &str) -> Vec<Group> {
             rows: vec![
                 toggle("w.autoHeight", "Chiều cao theo nội dung", w.auto_height).hint(
                     if w.auto_height {
-                        "Chỉ kéo được bề ngang; nội dung dài quá màn hình thì cuộn."
+                        "Kéo mép trên hoặc dưới sẽ tắt mục này; nội dung dài quá thì cuộn."
                     } else {
                         "Kéo mép widget để đổi cả cao lẫn rộng."
                     },
@@ -647,6 +653,20 @@ mod tests {
             .into_iter()
             .find(|r| r.id == id)
             .unwrap_or_else(|| panic!("thiếu {id}"))
+    }
+
+    #[test]
+    fn the_size_slider_reaches_fifty_percent_only_for_the_clock() {
+        let config = Config::default();
+        let min = |key| {
+            find(
+                &page(&config, Tab::Widget, key, &Context::default()),
+                "w.scale",
+            )
+            .min
+        };
+        assert_eq!(min("clock"), 50);
+        assert_eq!(min("tearoff"), 75);
     }
 
     #[test]

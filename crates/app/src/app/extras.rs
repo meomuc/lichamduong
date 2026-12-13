@@ -102,7 +102,7 @@ fn convert(data: &CoreExtras) -> Extras {
                     .iter()
                     .map(|s| Score {
                         name: s.name.as_str().into(),
-                        score: s.score.as_str().into(),
+                        stars: s.stars,
                         good: s.good,
                     })
                     .collect(),

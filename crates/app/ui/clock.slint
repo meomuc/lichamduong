@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { Lucide, Icon, IconButton, TextButton, Label, Serif, Rule, Frame } from "parts.slint";
+import { Lucide, Icon, IconButton, TextButton, Label, Serif, Rule, Frame, ResizeHandles } from "parts.slint";
 
 export struct Choice { id: string, label: string, tint: color }
 
@@ -234,6 +234,7 @@ export component ClockWindow inherits Window {
     callback drag;
     callback pin;
     callback hide-widget;
+    callback resize(int);
     callback set-second-hand(bool);
     callback set-info(bool);
     callback set-face(string);
@@ -300,7 +301,14 @@ export component ClockWindow inherits Window {
                     }
                 }
             }
-            // Góc ngoài mặt tròn.
+            // Hai góc ngoài mặt tròn: ẩn ở góc trái, cài đặt nhanh ở góc phải.
+            IconButton {
+                x: 0px;
+                y: 0px;
+                commands: Lucide.minus;
+                label: "Ẩn widget";
+                clicked => { root.hide-widget(); }
+            }
             gear := IconButton {
                 x: parent.width - self.width;
                 y: 0px;
@@ -335,4 +343,5 @@ export component ClockWindow inherits Window {
             MenuItem { title: "Ẩn widget"; activated => { root.hide-widget(); } }
         }
     }
+    ResizeHandles { locked: root.locked; resize(edge) => { root.resize(edge); } }
 }

@@ -6,6 +6,9 @@
 - Bản đầu của giao diện mới có theme Đơn giản, Thiền · Liên Hoa, Đình Làng · Sen Gốm và ba mặt đồng hồ Tối giản, La Kinh, Pháp luân. Theme hoặc mặt khác đã chọn vẫn được giữ trong cài đặt, tạm hiện bằng Đơn giản hoặc Tối giản.
 
 ### Added
+- Kéo cạnh hoặc góc widget để đổi cỡ; Đồng hồ thu nhỏ được tới 50% và có nút ẩn ngay trên mặt.
+- Mục **Đánh giá** trên Tờ lịch chấm từng việc bằng sao. Tờ lịch cao tối đa gấp đôi cỡ thu gọn, dài hơn thì cuộn.
+- Ba widget lịch cùng Kích thước thì rộng bằng nhau; mục đang chọn không còn gạch chân.
 - Cửa sổ Cài đặt theo kiểu **Đình Làng**, sáng hay tối theo theme đang chọn. Trang Giao diện có ba thẻ xem trước để đổi theme, mỗi theme nhớ chế độ màu và màu nhấn riêng.
 - Theme **Đình Làng · Sen Gốm** cho cả bốn Widget, theo truyền thống Việt: mái ngói, góc chạm mây, hoa sen, mái đình; số ngày trượt nhẹ khi lật tờ lịch; có chế độ sáng và tối. Chọn ở menu khay, mục **Giao diện**.
 - Theme **Thiền · Liên Hoa** cho cả bốn Widget: hoa sen, bánh xe Pháp, sóng nước, vân mây; phong cách phẳng, mục đang chọn làm nổi bằng kiểu chữ và màu chữ; có chế độ sáng và tối. Chọn ở menu khay, mục **Giao diện**, cùng công tắc **Chế độ tối**. Cửa sổ báo giữ theme Đơn giản.

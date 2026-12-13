@@ -56,6 +56,7 @@ export default async function clock(_ui, shared) {
     await sleep(2000);
     check("La Kinh mở được cùng bảng thông tin phong thủy", ui.windowOpen(TITLE) && ui.has("Thông tin phong thủy"));
     check("bảng nêu giờ Hoàng/Hắc Đạo và quẻ", ui.names().some((n) => /^Giờ .+ · (Hoàng|Hắc) Đạo$/.test(n)) && ui.names().some((n) => n.startsWith("Quẻ ")));
+    check("mặt đồng hồ có nút Ẩn widget", ui.has("Ẩn widget"));
     check("ngăn cài đặt nhanh đóng sẵn, có nút nhãn rõ", ui.has("Cài đặt nhanh") && !ui.has("Đóng cài đặt nhanh"));
 
     ui.invoke("Cài đặt nhanh");

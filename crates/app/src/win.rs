@@ -23,7 +23,9 @@ use windows_sys::Win32::System::Threading::CreateMutexW;
 use windows_sys::Win32::UI::Controls::Dialogs::{
     ChooseColorW, CC_FULLOPEN, CC_RGBINIT, CHOOSECOLORW,
 };
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_MENU};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+    GetAsyncKeyState, VK_LBUTTON, VK_MENU, VK_RBUTTON,
+};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, FindWindowW, GetClassNameW, GetCursorPos, GetForegroundWindow,
     GetWindowLongPtrW, GetWindowLongW, GetWindowRect, GetWindowThreadProcessId, IsIconic,
@@ -162,6 +164,14 @@ pub fn cursor() -> (i32, i32) {
     // SAFETY: `point` là biến cục bộ nhận kết quả.
     unsafe { GetCursorPos(&mut point) };
     (point.x, point.y)
+}
+
+/// Nút chuột chính đang giữ (xét cả hai nút vì người thuận tay trái đổi chỗ chúng).
+pub fn mouse_down() -> bool {
+    // SAFETY: hàm chỉ đọc trạng thái nút chuột.
+    unsafe {
+        GetAsyncKeyState(i32::from(VK_LBUTTON)) < 0 || GetAsyncKeyState(i32::from(VK_RBUTTON)) < 0
+    }
 }
 
 /// Phím Alt đang giữ.

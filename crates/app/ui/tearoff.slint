@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { Lucide, Label, Serif, IconButton, Rule, Divider, Watermark, Frame, Band, Card, HeaderBar } from "parts.slint";
+import { Lucide, Label, Serif, IconButton, Rule, Divider, Watermark, Frame, Band, Card, HeaderBar, ResizeHandles } from "parts.slint";
 import { Extras, DetailSection, BestSection, AgeSection } from "sections.slint";
 
 export struct Observance { short: string, full: string, off: bool }
@@ -35,6 +35,7 @@ export component TearoffWindow inherits Window {
     callback drag;
     callback pin;
     callback hide-widget;
+    callback resize(int);
     // Gập hoặc mở một mục: 0 Phong thủy, 1 Ngày tốt nhất, 2 Xem ngày theo tuổi.
     callback toggle-section(int);
     callback refresh;
@@ -70,9 +71,12 @@ export component TearoffWindow inherits Window {
         }
     }
 
-    width: 356px * Theme.zoom;
+    width: max(356px, Theme.user-width * 1px) * Theme.zoom;
     // 8px lề trên dưới, 1px viền trên dưới, 40px thanh tiêu đề.
-    height: min(body.preferred-height + 58px * Theme.zoom, root.screen-limit);
+    property <length> wanted: Theme.user-height > 0 ? Theme.user-height * 1px * Theme.zoom : body.preferred-height + 58px * Theme.zoom;
+    // Mở rộng tối đa gấp đôi cỡ thu gọn (ba mục đều gập); nội dung dài hơn thì cuộn.
+    property <length> folded: body.preferred-height - folds.preferred-height + (3 * 28px * Theme.scale + 4px) * Theme.zoom + 58px * Theme.zoom;
+    height: min(root.wanted, 2 * root.folded, root.screen-limit);
 
     Card {
         VerticalLayout {
@@ -261,7 +265,7 @@ export component TearoffWindow inherits Window {
                     }
                     if root.framed: Frame { width: parent.width; height: parent.height; }
                     }
-                    VerticalLayout {
+                    folds := VerticalLayout {
                         padding-top: 4px * Theme.zoom;
                         DetailSection {
                             data: root.extras;
@@ -296,4 +300,5 @@ export component TearoffWindow inherits Window {
             MenuItem { title: "Ẩn widget"; activated => { root.chosen("ctx:tearoff:hide"); } }
         }
     }
+    ResizeHandles { locked: root.locked; resize(edge) => { root.resize(edge); } }
 }

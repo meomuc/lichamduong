@@ -79,6 +79,12 @@ if ($o -ne [IntPtr]::Zero) { [Flags]::GetClassName($o, $sb, 256) | Out-Null }
 @{ ex = [Flags]::GetWindowLong($h, -20); alpha = [int]$a; owner = $sb.ToString() } | ConvertTo-Json -Compress`,
         ),
       ),
+    /** Lăn chuột tại (x, y): `notches` dương là cuộn xuống. */
+    wheel: (x, y, notches) =>
+      run0(
+        pid,
+        `${MOUSE} [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(${x}, ${y}); Start-Sleep -Milliseconds 300; for ($i = 0; $i -lt ${Math.abs(notches)}; $i++) { [Mouse]::mouse_event(0x800,0,0,[uint32]${notches > 0 ? 4294967176 : 120},0); Start-Sleep -Milliseconds 30 }`,
+      ),
     /** Kéo chuột trái từ (x, y) một đoạn (dx, dy), như người dùng kéo thanh tiêu đề. */
     drag: (x, y, dx, dy) =>
       run0(

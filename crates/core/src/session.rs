@@ -119,6 +119,9 @@ fn diff(before: &Config, after: &Config) -> Changes {
                     w.font_scale,
                     w.text_color.clone(),
                     w.background.clone(),
+                    w.user_width,
+                    w.user_height,
+                    w.auto_height,
                 )
             })
         })
@@ -613,6 +616,33 @@ impl Session {
             self.patch_widgets(&[key], json!({ "x": x, "y": y }))?;
         }
         Ok((x, y))
+    }
+
+    /// Kéo cạnh xong: ghi chỗ và cỡ mới. Đã kéo chiều cao thì thôi bám theo nội dung.
+    pub fn finish_resize(
+        &mut self,
+        key: &str,
+        position: (i32, i32),
+        width: Option<u32>,
+        height: Option<u32>,
+        scale: Option<u32>,
+    ) -> Result<Changes, String> {
+        let mut change = Map::new();
+        change.insert("x".into(), json!(position.0));
+        change.insert("y".into(), json!(position.1));
+        if let Some(width) = width {
+            change.insert("userWidth".into(), json!(width));
+        }
+        if let Some(height) = height {
+            change.insert("userHeight".into(), json!(height));
+            change.insert("autoHeight".into(), json!(false));
+        }
+        if let Some(scale) = scale {
+            change.insert("scale".into(), json!(scale));
+        }
+        let before = self.config().clone();
+        self.patch_widgets(&[key], Value::Object(change))?;
+        Ok(diff(&before, self.config()))
     }
 
     /// Chuột đang ở đâu so với widget và các cờ cửa sổ mong muốn lúc này.
@@ -1719,6 +1749,32 @@ mod tests {
             session.restore_position("tearoff", (356, 400), &[screen()]),
             Some((40, 40))
         );
+    }
+
+    #[test]
+    fn a_finished_resize_is_saved_and_a_dragged_height_stops_following_the_content() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = open(&dir);
+        let changes = session
+            .finish_resize("tearoff", (10, 20), Some(500), None, None)
+            .unwrap();
+        assert!(changes.look);
+        let w = session.config().widget("tearoff").unwrap().clone();
+        assert_eq!(
+            (w.x, w.y, w.user_width, w.user_height),
+            (10, 20, Some(500), None)
+        );
+        assert!(w.auto_height);
+        session
+            .finish_resize("tearoff", (10, 20), None, Some(700), None)
+            .unwrap();
+        let w = session.config().widget("tearoff").unwrap().clone();
+        assert_eq!((w.user_width, w.user_height), (Some(500), Some(700)));
+        assert!(!w.auto_height);
+        session
+            .finish_resize("clock", (0, 0), None, None, Some(50))
+            .unwrap();
+        assert_eq!(session.zoom("clock"), 0.5);
     }
 
     #[test]

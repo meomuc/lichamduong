@@ -70,6 +70,9 @@ export global Theme {
     // Cỡ chữ (85–130%) và Kích thước cả widget (75–150%) là hai mức độc lập.
     in property <float> scale: 1;
     in property <float> zoom: 1;
+    // Cỡ kéo tay của widget, pixel logic ở scale 100%; 0 là cỡ chuẩn.
+    in property <float> user-width;
+    in property <float> user-height;
 
     out property <length> meta: 11px * scale * zoom;
     out property <length> body: 13px * scale * zoom;

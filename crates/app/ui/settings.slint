@@ -63,16 +63,12 @@ component ThemeChoice inherits Focusable {
             padding-top: 4px;
             alignment: start;
             name := Text { text: root.card.name; font-family: Theme.serif; font-size: Theme.body; font-weight: 700; font-italic: root.checked; color: root.checked ? Theme.colors.accent : Theme.colors.ink; horizontal-alignment: center; wrap: word-wrap; accessible-role: none; }
-            Rectangle {
-                height: 2px;
-                if root.checked: Rectangle { width: min(name.preferred-width, parent.width); height: 2px; background: Theme.colors.accent; }
-            }
         }
         Text { text: root.card.blurb; font-family: Theme.sans; font-size: Theme.meta; color: Theme.colors.muted; horizontal-alignment: center; wrap: word-wrap; accessible-role: none; }
     }
 }
 
-// Mục thanh bên: ký hiệu màu vàng, đang chọn là chữ nghiêng đậm màu nhấn có gạch chân.
+// Mục thanh bên: ký hiệu màu vàng, đang chọn là chữ nghiêng đậm màu nhấn.
 component NavItem inherits Focusable {
     in property <string> text;
     in property <string> mark;
@@ -107,7 +103,6 @@ component NavItem inherits Focusable {
         color: root.checked ? Theme.colors.accent : root.has-hover ? Theme.colors.ink : Theme.colors.muted;
         accessible-role: none;
     }
-    if root.checked: Rectangle { x: 32px; y: 26px; width: caption.preferred-width; height: 2px; background: Theme.colors.accent; }
 }
 
 // Đường chia giữa hai nhóm, cao 16px.

@@ -2,7 +2,7 @@ import { Theme } from "theme.slint";
 import { Lucide, Label, Serif, IconButton, TextButton, Rule, Icon, Focusable, GoodMark, BadMark } from "parts.slint";
 
 export struct Line { label: string, value: string }
-export struct Score { name: string, score: string, good: bool }
+export struct Score { name: string, stars: float, good: bool }
 export struct GoodItem { iso: string, day: string, rating: string, sub: string, tier: int, selected: bool, stars: string, label: string }
 export struct Chip { iso: string, text: string, selected: bool }
 
@@ -41,6 +41,53 @@ export struct Extras {
 }
 
 // Dòng tiêu đề của mục gập được. Dấu mũi tên là ký hiệu "Dấu mục" của theme Đơn giản.
+// Một ngôi sao trong ô `size`×`size`, tô từ trái sang theo `part` (0–1).
+component Star inherits Rectangle {
+    in property <float> part;
+    in property <color> tint;
+    property <length> size: 11px * Theme.scale * Theme.zoom;
+    property <string> shape: "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z";
+    width: root.size;
+    height: root.size;
+    Path {
+        width: root.size;
+        height: root.size;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: root.shape;
+        stroke: root.tint;
+        stroke-width: 1px * Theme.zoom;
+        fill: transparent;
+    }
+    Rectangle {
+        x: 0px;
+        width: root.size * root.part;
+        clip: true;
+        Path {
+            x: 0px;
+            width: root.size;
+            height: root.size;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            commands: root.shape;
+            stroke: root.tint;
+            stroke-width: 1px * Theme.zoom;
+            fill: root.tint;
+        }
+    }
+}
+
+// Năm ngôi sao theo số sao (có nửa sao).
+component Stars inherits HorizontalLayout {
+    in property <float> value;
+    in property <color> tint;
+    spacing: 2px * Theme.zoom;
+    for i in 5: VerticalLayout {
+        alignment: center;
+        Star { part: clamp(root.value - i, 0, 1); tint: root.tint; }
+    }
+}
+
 component FoldHeader inherits Rectangle {
     in property <string> title;
     in property <bool> open;
@@ -281,13 +328,21 @@ export component DetailSection inherits VerticalLayout {
         }
         Facts { items: root.data.rows; }
         VerticalLayout {
-            FoldHeader { mark: Theme.art.mark-detail; title: "Điểm từng việc (thang 5)"; open: root.scores-open; toggled => { root.scores-open = !root.scores-open; } }
+            FoldHeader { mark: Theme.art.mark-detail; title: "Đánh giá"; open: root.scores-open; toggled => { root.scores-open = !root.scores-open; } }
             if root.scores-open: VerticalLayout {
                 for s in root.data.scores: VerticalLayout {
                     Rule {}
                     HorizontalLayout {
                         Text { horizontal-stretch: 1; text: s.name; font-size: Theme.meta; color: Theme.colors.ink; }
-                        Text { text: s.score; font-size: Theme.meta; font-weight: 700; color: s.good ? Theme.colors.green : Theme.colors.red; }
+                        Stars {
+                            value: s.stars;
+                            tint: s.good ? Theme.colors.green : Theme.colors.red;
+                        }
+                        Rectangle {
+                            width: 0px;
+                            accessible-role: text;
+                            accessible-label: s.name + ": " + s.stars + " trên 5 sao";
+                        }
                     }
                 }
             }

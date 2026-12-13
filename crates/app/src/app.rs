@@ -8,6 +8,7 @@ use crate::{
 };
 use chrono::Local;
 use lunar_core::config::Theme as ConfigTheme;
+use lunar_core::layout::{dragged, dragged_scale, Edge};
 use lunar_core::menu_action::{parse_action, Action};
 use lunar_core::session::{Changes, Session};
 use lunar_core::sheet::SheetView;
@@ -52,6 +53,29 @@ macro_rules! wire_frame {
                 }
             }
         });
+        $window.on_resize({
+            let (weak, app) = ($window.as_weak(), Rc::downgrade($app));
+            move |edge| {
+                let (Some(window), Some(app)) = (weak.upgrade(), app.upgrade()) else {
+                    return;
+                };
+                let weak = weak.clone();
+                app.start_resize($key, window.window(), edge, move |preview| {
+                    let Some(window) = weak.upgrade() else { return };
+                    let theme = window.global::<Theme>();
+                    if let Some(width) = preview.width {
+                        theme.set_user_width(width);
+                    }
+                    if let Some(height) = preview.height {
+                        theme.set_user_height(height);
+                    }
+                    if let Some(zoom) = preview.zoom {
+                        theme.set_zoom(zoom);
+                    }
+                    crate::win::move_to(window.window(), preview.position.0, preview.position.1);
+                });
+            }
+        });
         $window.on_chosen({
             let app = Rc::downgrade($app);
             move |id| {
@@ -74,11 +98,25 @@ mod settings;
 /// Cửa sổ đứng yên bao lâu thì coi như kéo xong.
 const SETTLE: Duration = Duration::from_millis(300);
 
+/// Bề ngang chuẩn của ba widget lịch ở 100%, kể cả lề trong suốt.
+const BASE_WIDTH: f64 = 356.0;
+const MIN_HEIGHT: f64 = 200.0;
+
+/// Cỡ đang kéo, đẩy vào cửa sổ trước khi ghi.
+pub struct Preview {
+    pub position: (i32, i32),
+    pub width: Option<f32>,
+    pub height: Option<f32>,
+    pub zoom: Option<f32>,
+}
+
 /// Việc của khung widget đang chờ làm khi vòng lặp rảnh.
 #[derive(Default)]
 struct Pending {
     moved_at: Cell<Option<Instant>>,
     rescale: Cell<bool>,
+    /// Đã đặt vào chỗ lưu lúc mở.
+    placed: Cell<bool>,
     applied: RefCell<win::Applied>,
 }
 
@@ -98,6 +136,8 @@ pub struct App {
     settings: RefCell<Option<settings::Settings>>,
     /// Lần đổi chữ biểu mẫu mà ô nhập đã nhận.
     reminder_epoch: Cell<u64>,
+    /// Hẹn giờ theo con trỏ khi đang kéo cạnh một widget.
+    resizing: RefCell<Option<slint::Timer>>,
     fetcher: jobs::Fetcher,
     tray: AppTray,
 }
@@ -148,9 +188,12 @@ fn push_theme(theme: &Theme<'_>, session: &Session, key: &str) {
         custom.and_then(|w| w.background.as_deref()),
         custom.and_then(|w| w.text_color.as_deref()),
     );
-    if custom.is_some() {
+    if let Some(widget) = custom {
         theme.set_scale(session.font_scale(key) as f32);
         theme.set_zoom(session.zoom(key) as f32);
+        theme.set_user_width(widget.user_width.unwrap_or(0) as f32);
+        let height = widget.user_height.filter(|_| !widget.auto_height);
+        theme.set_user_height(height.unwrap_or(0) as f32);
     }
     let custom_background = custom.is_some_and(|w| w.background.is_some());
     push_art(theme, skin, look.theme, &c, custom_background);
@@ -268,6 +311,7 @@ impl App {
             alarm: RefCell::new(None),
             settings: RefCell::new(None),
             reminder_epoch: Cell::new(0),
+            resizing: RefCell::new(None),
             fetcher: jobs::Fetcher::default(),
             tray: AppTray::new()?,
         });
@@ -392,9 +436,22 @@ impl App {
                     return;
                 }
                 app.poll_flags(key, window.window(), &mut pending.applied.borrow_mut());
-                if pending.rescale.replace(false) {
-                    // Mở ra, hoặc sang màn hình khác mức phóng: đặt lại chỗ và chiều cao tối đa.
+                let settled = pending
+                    .moved_at
+                    .get()
+                    .is_some_and(|at| at.elapsed() >= SETTLE);
+                let rescaled = pending.rescale.replace(false);
+                // Chỉ đưa về chỗ đã lưu lúc mở. Sang màn hình khác mức phóng khi đang kéo mà đặt lại
+                // thì cửa sổ bị giật về màn hình cũ.
+                if rescaled && !pending.placed.replace(true) {
                     app.place(key, window.window());
+                }
+                if settled {
+                    pending.moved_at.set(None);
+                    app.settle(key, window.window());
+                }
+                // Màn hình khác có chiều cao khác.
+                if rescaled || settled {
                     if let Some(rect) = win::outer_rect(window.window()) {
                         let area = win::work_area_at(&rect);
                         limit_height(
@@ -402,14 +459,6 @@ impl App {
                             (f64::from(area.h) / win::dpi(window.window())) as f32,
                         );
                     }
-                }
-                if pending
-                    .moved_at
-                    .get()
-                    .is_some_and(|at| at.elapsed() >= SETTLE)
-                {
-                    pending.moved_at.set(None);
-                    app.settle(key, window.window());
                 }
             }
         });
@@ -451,6 +500,104 @@ impl App {
             Ok(_) => {}
             Err(e) => eprintln!("{e}"),
         }
+    }
+
+    /// Kéo cạnh hay góc: theo con trỏ tới khi nhả chuột rồi ghi cỡ mới. Đồng hồ chỉ đổi tỷ lệ.
+    fn start_resize(
+        self: &Rc<Self>,
+        key: &'static str,
+        window: &slint::Window,
+        edge: i32,
+        preview: impl Fn(Preview) + 'static,
+    ) {
+        let Some(start) = win::outer_rect(window) else {
+            return;
+        };
+        let session = self.session.borrow();
+        if session.is_locked(key) {
+            return;
+        }
+        let zoom = session.zoom(key);
+        let scale = (zoom * 100.0).round() as u32;
+        drop(session);
+        let edge = Edge::from_bits(edge);
+        let dpi = win::dpi(window);
+        // Pixel vật lý trên một đơn vị cỡ ở 100%.
+        let unit = dpi * zoom;
+        let physical = move |logical: f64| (logical * unit).round() as i32;
+        let area = win::work_area_at(&start);
+        let min = (physical(BASE_WIDTH), physical(MIN_HEIGHT));
+        let max = (physical(2.0 * BASE_WIDTH), area.h);
+        let pressed = win::cursor();
+        let last = Cell::new((0, 0));
+        let app = Rc::downgrade(self);
+        let timer = slint::Timer::default();
+        timer.start(
+            slint::TimerMode::Repeated,
+            Duration::from_millis(16),
+            move || {
+                let Some(app) = app.upgrade() else { return };
+                let down = win::mouse_down();
+                let cursor = if down { win::cursor() } else { (0, 0) };
+                let delta = if down {
+                    (cursor.0 - pressed.0, cursor.1 - pressed.1)
+                } else {
+                    last.get()
+                };
+                last.set(delta);
+                let logical = |px: i32| (f64::from(px) / unit).round() as u32;
+                let (rect, new_scale) = if key == "clock" {
+                    let new = dragged_scale(scale, start.w, edge, delta);
+                    let side =
+                        |from: i32| (f64::from(from) * f64::from(new) / f64::from(scale)) as i32;
+                    let (w, h) = (side(start.w), side(start.h));
+                    let rect = Rect {
+                        x: if edge.left {
+                            start.x + start.w - w
+                        } else {
+                            start.x
+                        },
+                        y: if edge.top {
+                            start.y + start.h - h
+                        } else {
+                            start.y
+                        },
+                        w,
+                        h,
+                    };
+                    (rect, Some(new))
+                } else {
+                    (dragged(start, edge, delta, min, max), None)
+                };
+                let width = (new_scale.is_none() && edge.horizontal()).then(|| logical(rect.w));
+                let height = (new_scale.is_none() && edge.vertical()).then(|| logical(rect.h));
+                if down {
+                    preview(Preview {
+                        position: (rect.x, rect.y),
+                        width: width.map(|v| v as f32),
+                        height: height.map(|v| v as f32),
+                        zoom: new_scale.map(|v| v as f32 / 100.0),
+                    });
+                    return;
+                }
+                if let Some(timer) = &*app.resizing.borrow() {
+                    timer.stop();
+                }
+                // Bấm vào cạnh rồi nhả, không kéo: không đổi gì.
+                if delta == (0, 0) {
+                    return;
+                }
+                let result = app.session.borrow_mut().finish_resize(
+                    key,
+                    (rect.x, rect.y),
+                    width,
+                    height,
+                    new_scale,
+                );
+                app.finish(result);
+            },
+        );
+        *self.resizing.borrow_mut() = Some(timer);
     }
 
     /// Trạng thái ghim và khóa hiện trên nút và menu chuột phải.

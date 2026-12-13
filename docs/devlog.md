@@ -1,5 +1,14 @@
 # Devlog
 
+### [13/12/2026 - 15:59] - Task: Ẩn, di chuyển, đổi cỡ, tỷ lệ, Đánh giá (Cấp: L)
+* **1. Thay đổi:**
+  - Module/thư mục: `crates/app`, `crates/core`, `tests/e2e/native`
+  - File tạo/sửa: `layout.rs` (`dragged`, `dragged_scale`), `config.rs` (`user_width`, `user_height`, đồng hồ 50%), `session.rs` (`finish_resize`), `app.rs` (kéo cạnh, không giật về khi đổi màn hình), `win.rs`, `ui/parts.slint` (`ResizeHandles`, bỏ gạch dưới), `ui/sections.slint` (sao), bốn file widget
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** kéo cạnh tính theo con trỏ trong app vì cửa sổ khóa cỡ theo nội dung; cỡ kéo tay lưu ở trường mới, trường `width`, `height` cũ để nguyên.
+* **3. Kiểm chứng:** `npm run check` đạt (core 296, app 37); đo cửa sổ 75%: ba widget lịch 333px, đồng hồ 50% còn 197px; mỗi nút Ẩn chỉ ẩn widget của nó. `npm run e2e` chưa sạch do phiên khác chạy test cùng lúc.
+* **4. Rủi ro / cần review:** người dùng đã thử kéo cạnh, kéo qua màn hình phụ, đồng hồ và Tờ lịch trên bản release: ổn; Đồng hồ thêm nút Ẩn; `npm run e2e` chưa chạy lại sạch; chưa đo lại bộ nhớ.
+
 ### [13/12/2026 - 15:03] - Task: Sửa các lỗi review của theme (Cấp: M)
 * **1. Thay đổi:**
   - Module/thư mục: `crates/app`, `crates/core`

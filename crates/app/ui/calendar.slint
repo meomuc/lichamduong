@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { Lucide, Label, Serif, IconButton, TextButton, Rule, Card, HeaderBar, Icon, Focusable, GoodMark, BadMark, ReminderMark, Divider, Watermark, Frame, Band } from "parts.slint";
+import { Lucide, Label, Serif, IconButton, TextButton, Rule, Card, HeaderBar, Icon, Focusable, GoodMark, BadMark, ReminderMark, Divider, Watermark, Frame, Band, ResizeHandles } from "parts.slint";
 
 // Một ô ngày (Tháng) hoặc một hàng ngày (Tuần). `tier`: 0 không có, 1 rất đẹp, 2 tốt.
 export struct Day {
@@ -94,13 +94,6 @@ component MonthCell inherits Focusable {
                 font-weight: root.d.outside && !root.d.selected ? 400 : 700;
                 color: self.picked ? Theme.colors.accent : root.d.outside && !root.d.selected ? Theme.colors.muted : root.d.red ? Theme.colors.red : Theme.colors.ink;
                 accessible-role: none;
-                if self.picked: Rectangle {
-                    x: (parent.width - self.width) / 2;
-                    y: parent.height - 2px * Theme.zoom;
-                    width: 20px * Theme.zoom;
-                    height: 2px * Theme.zoom;
-                    background: Theme.colors.accent;
-                }
             }
             Text {
                 text: root.d.lunar;
@@ -279,10 +272,11 @@ export component CalendarWindow inherits Window {
     callback drag;
     callback pin;
     callback hide-widget;
+    callback resize(int);
     callback chosen(string);
 
-    width: 372px * Theme.zoom;
-    height: min(body.preferred-height + (Theme.art.header-band ? 70px : 58px) * Theme.zoom, root.screen-limit);
+    width: max(356px, Theme.user-width * 1px) * Theme.zoom;
+    height: min(Theme.user-height > 0 ? Theme.user-height * 1px * Theme.zoom : body.preferred-height + (Theme.art.header-band ? 70px : 58px) * Theme.zoom, root.screen-limit);
 
     Card {
         VerticalLayout {
@@ -502,4 +496,5 @@ export component CalendarWindow inherits Window {
             MenuItem { title: "Ẩn widget"; activated => { root.chosen("ctx:calendar:hide"); } }
         }
     }
+    ResizeHandles { locked: root.locked; resize(edge) => { root.resize(edge); } }
 }

@@ -264,6 +264,12 @@ pub struct Widget {
     pub width: u32,
     #[serde(deserialize_with = "unsigned")]
     pub height: u32,
+    /// Bề ngang người dùng kéo (pixel logic ở scale 100%); `None` là bề ngang chuẩn.
+    #[serde(default, deserialize_with = "optional")]
+    pub user_width: Option<u32>,
+    /// Chiều cao kéo tay, chỉ dùng khi `auto_height` tắt.
+    #[serde(default, deserialize_with = "optional")]
+    pub user_height: Option<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -331,6 +337,8 @@ impl Default for Config {
             y: 40,
             width,
             height,
+            user_width: None,
+            user_height: None,
         };
         Self {
             version: 1,
@@ -432,6 +440,8 @@ fn sanitize_widget(w: Widget) -> Widget {
         scale: w.scale.clamp(75, 150),
         width: w.width.clamp(200, 2000),
         height: w.height.clamp(200, 2000),
+        user_width: w.user_width.map(|v| v.clamp(200, 2000)),
+        user_height: w.user_height.map(|v| v.clamp(200, 2000)),
         ..w
     }
 }
@@ -488,6 +498,8 @@ fn sanitize(config: Config) -> Config {
             reminder: sanitize_widget(config.widgets.reminder),
             clock: Widget {
                 auto_height: true,
+                // Đồng hồ thu được tới 50%, các widget lịch tới 75%.
+                scale: config.widgets.clock.scale.clamp(50, 150),
                 ..sanitize_widget(config.widgets.clock)
             },
         },
@@ -645,6 +657,18 @@ mod tests {
 
     fn on_disk(store: &ConfigStore) -> Config {
         parse(&std::fs::read_to_string(store.path()).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn only_the_clock_can_shrink_to_half_size() {
+        let c = parse(r#"{"widgets":{"clock":{"scale":50},"tearoff":{"scale":50}}}"#).unwrap();
+        assert_eq!(c.widgets.clock.scale, 50);
+        assert_eq!(c.widgets.tearoff.scale, 75);
+        let c =
+            parse(r#"{"widgets":{"clock":{"scale":10},"calendar":{"userWidth":99999}}}"#).unwrap();
+        assert_eq!(c.widgets.clock.scale, 50);
+        assert_eq!(c.widgets.calendar.user_width, Some(2000));
+        assert_eq!(c.widgets.calendar.user_height, None);
     }
 
     #[test]

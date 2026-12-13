@@ -110,7 +110,7 @@ export component TextButton inherits Rectangle {
     width: caption.preferred-width + 20px * Theme.zoom;
     height: 24px * Theme.zoom;
     border-radius: Theme.radius-md;
-    // Theme phẳng: đang chọn là chữ nghiêng đậm màu nhấn có gạch chân, không tô nền.
+    // Theme phẳng: đang chọn là chữ nghiêng đậm màu nhấn, không tô nền.
     property <bool> picked: Theme.flat && root.active;
     border-width: focus.has-focus ? 2px * Theme.zoom : framed && !Theme.flat ? 1px * Theme.zoom : 0px * Theme.zoom;
     border-color: focus.has-focus ? Theme.colors.accent : Theme.colors.edge;
@@ -138,12 +138,6 @@ export component TextButton inherits Rectangle {
         font-size: root.size;
         font-weight: !Theme.flat || root.active ? 700 : 400;
         font-italic: root.picked;
-    }
-    if root.picked: Rectangle {
-        y: root.height - 3px * Theme.zoom;
-        width: caption.preferred-width;
-        height: 2px * Theme.zoom;
-        background: Theme.colors.accent;
     }
 }
 
@@ -424,4 +418,30 @@ export component Field inherits Rectangle {
             MenuItem { title: "Chọn tất cả"; activated => { input.select-all(); } }
         }
     }
+}
+
+component Grip inherits TouchArea {
+    in property <int> edge;
+    callback grab(int);
+    pointer-event(event) => {
+        if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+            root.grab(root.edge);
+        }
+    }
+}
+
+// Tám vùng kéo đổi cỡ ở cạnh và góc: phủ lề trong suốt 8px và 4px mép thẻ.
+// Mã cạnh: 1 trái, 2 phải, 4 trên, 8 dưới; góc là tổng hai cạnh.
+export component ResizeHandles inherits Rectangle {
+    in property <bool> locked;
+    callback resize(int);
+    property <length> t: 12px * Theme.zoom;
+    Grip { enabled: !root.locked; mouse-cursor: MouseCursor.ew-resize; edge: 1; x: 0px; y: root.t; width: root.t; height: root.height - 2 * root.t; grab(e) => { root.resize(e); } }
+    Grip { enabled: !root.locked; mouse-cursor: MouseCursor.ew-resize; edge: 2; x: root.width - root.t; y: root.t; width: root.t; height: root.height - 2 * root.t; grab(e) => { root.resize(e); } }
+    Grip { enabled: !root.locked; mouse-cursor: MouseCursor.ns-resize; edge: 4; x: root.t; y: 0px; width: root.width - 2 * root.t; height: root.t; grab(e) => { root.resize(e); } }
+    Grip { enabled: !root.locked; mouse-cursor: MouseCursor.ns-resize; edge: 8; x: root.t; y: root.height - root.t; width: root.width - 2 * root.t; height: root.t; grab(e) => { root.resize(e); } }
+    Grip { enabled: !root.locked; mouse-cursor: MouseCursor.nwse-resize; edge: 5; x: 0px; y: 0px; width: root.t; height: root.t; grab(e) => { root.resize(e); } }
+    Grip { enabled: !root.locked; mouse-cursor: MouseCursor.nesw-resize; edge: 6; x: root.width - root.t; y: 0px; width: root.t; height: root.t; grab(e) => { root.resize(e); } }
+    Grip { enabled: !root.locked; mouse-cursor: MouseCursor.nesw-resize; edge: 9; x: 0px; y: root.height - root.t; width: root.t; height: root.t; grab(e) => { root.resize(e); } }
+    Grip { enabled: !root.locked; mouse-cursor: MouseCursor.nwse-resize; edge: 10; x: root.width - root.t; y: root.height - root.t; width: root.t; height: root.t; grab(e) => { root.resize(e); } }
 }

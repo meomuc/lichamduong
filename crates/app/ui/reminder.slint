@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { Lucide, Label, Serif, IconButton, TextButton, Rule, Icon, Card, HeaderBar, Band, Focusable, Field } from "parts.slint";
+import { Lucide, Label, Serif, IconButton, TextButton, Rule, Icon, Card, HeaderBar, Band, Focusable, Field, ResizeHandles } from "parts.slint";
 
 export struct ReminderItem {
     id: string,
@@ -196,6 +196,7 @@ export component ReminderWindow inherits Window {
     callback drag;
     callback pin;
     callback hide-widget;
+    callback resize(int);
     callback chosen(string);
     public function focus-title() { title-field.focus-field(); }
 
@@ -208,9 +209,9 @@ export component ReminderWindow inherits Window {
     property <bool> show-note: root.data.editing || root.title-text != "" || root.note-text != "";
     property <int> shown-limit: 5;
 
-    width: 356px * Theme.zoom;
+    width: max(356px, Theme.user-width * 1px) * Theme.zoom;
     // 8px lề trên dưới, 1px viền, 40px thanh tiêu đề, và hàng tab khi có nhiều hơn một tab.
-    height: min(body.preferred-height + (Theme.art.header-band ? 70px : 58px) * Theme.zoom + (root.data.tabs.length > 1 ? 32px * Theme.scale * Theme.zoom : 0px), root.screen-limit);
+    height: min(Theme.user-height > 0 ? Theme.user-height * 1px * Theme.zoom : body.preferred-height + (Theme.art.header-band ? 70px : 58px) * Theme.zoom + (root.data.tabs.length > 1 ? 32px * Theme.scale * Theme.zoom : 0px), root.screen-limit);
 
     Card {
         VerticalLayout {
@@ -509,4 +510,5 @@ export component ReminderWindow inherits Window {
             MenuItem { title: "Ẩn widget"; activated => { root.chosen("ctx:reminder:hide"); } }
         }
     }
+    ResizeHandles { locked: root.locked; resize(edge) => { root.resize(edge); } }
 }

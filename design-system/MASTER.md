@@ -47,7 +47,7 @@ Bản native có theme **Đơn giản**, **Thiền · Liên Hoa** (cột Thiền
 
 | Ký hiệu | Đơn giản | Đình Làng | Thủy Mặc | Đạo Giáo | Mật Tông | Âm Dương | Thiền |
 |---|---|---|---|---|---|---|---|
-| Đang chọn | vòng tròn `accent` | chữ nghiêng đậm `accent`, gạch chân 2px | vòng mực hở | bát giác `gold` | vòng sen | vòng nửa đậm nửa mảnh | chữ nghiêng đậm `accent`, gạch chân 2px |
+| Đang chọn | vòng tròn `accent` | chữ nghiêng đậm `accent` | vòng mực hở | bát giác `gold` | vòng sen | vòng nửa đậm nửa mảnh | chữ nghiêng đậm `accent` |
 | Hôm nay | vòng đứt | vòng gốm hai nét | chấm son | bát giác đứt | chuỗi hạt | bốn góc vuông | vòng 12 chấm |
 | Ngày tốt | sao | hoa sen | hoa mai 5 cánh | hình thoi | bảo châu | hào dương | hoa sen |
 | Ngày xấu | ✕ | mây giông | nét mực | hào âm | chùy phurba | hai tam giác đối đỉnh | hai gợn sóng |
@@ -73,7 +73,7 @@ Ngoại lệ: chế độ Năm dùng chung một kiểu (vòng tròn hôm nay, g
 
 - Không tô nền cho ngày hay dòng đang chọn; dùng viền. Ngoại lệ: tab và nút chọn một trong nhóm (`TextButton` `active`) tô nền `accent` với chữ `on-accent`, vì chúng là điều khiển chính của hàng.
 - Ô ngày: vòng và dấu hôm nay theo bộ ký hiệu của theme. Dòng danh sách và tuần: viền `accent`.
-- Theme phẳng (`Theme.flat`, Thiền · Liên Hoa và Đình Làng · Sen Gốm): không tô nền, không vẽ viền cho điều khiển, tab, chip, dòng và ô ngày; đang chọn là chữ nghiêng đậm màu `accent` kèm gạch chân 2px. Ô nhập dùng nền `surface`, chỉ có viền khi focus.
+- Theme phẳng (`Theme.flat`, Thiền · Liên Hoa và Đình Làng · Sen Gốm): không tô nền, không vẽ viền cho điều khiển, tab, chip, dòng và ô ngày; đang chọn là chữ nghiêng đậm màu `accent`, không gạch chân. Ô nhập dùng nền `surface`, chỉ có viền khi focus.
 - Mọi điều khiển báo trạng thái chọn cho trình đọc màn hình (`accessible-checked`).
 
 ## Cửa sổ Cài đặt
@@ -98,6 +98,9 @@ Ngoại lệ: chế độ Năm dùng chung một kiểu (vòng tròn hôm nay, g
 - Spacing bội số 4px.
 - Bo góc `lg` / `md` / `sm` (widget / nút và ô / dấu nhỏ): Đơn giản 12 / 8 / 4px, Thiền · Liên Hoa 16 / 12 / 8px, Đình Làng · Sen Gốm 8 / 4 / 4px.
 - Cửa sổ chừa lề trong suốt 8px; thẻ widget (`WidgetFrame`) có viền `ring` 1px và bóng `Fixed.shadow` để tách khỏi hình nền.
+- Cùng Kích thước thì ba widget lịch rộng bằng nhau: 356px ở 100% kể cả lề. Kích thước 75–150%, riêng Đồng hồ 50–150%.
+- Kéo cạnh hoặc góc để đổi cỡ (dải 12px): bề ngang 356–712px; kéo chiều cao thì tắt Chiều cao theo nội dung; Đồng hồ chỉ đổi Kích thước. Khóa vị trí thì không kéo được.
+- Tờ lịch cao tối đa gấp đôi cỡ thu gọn (ba mục đều gập), nội dung dài hơn thì cuộn.
 - Thanh tiêu đề 40px, là vùng kéo, mang nội dung thật (tab, tháng, ngày) thay vì tên widget.
 - Chia nhóm bằng đường kẻ `line` và khoảng cách; không lồng thẻ trong thẻ.
 
