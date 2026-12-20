@@ -13,6 +13,7 @@ pub enum Action<'a> {
     HideAll,
     OpenAgenda,
     NewAppointment,
+    OpenTasks,
     ToggleAutostart,
     Skin(&'a str),
     ToggleDark,
@@ -33,6 +34,7 @@ pub fn parse_action(id: &str) -> Option<Action<'_>> {
             Some(Action::OpenAgenda)
         }
         [Some("tray"), Some("new"), None] => Some(Action::NewAppointment),
+        [Some("tray"), Some("tasks"), None] => Some(Action::OpenTasks),
         [Some("tray"), Some("autostart"), None] => Some(Action::ToggleAutostart),
         [Some("tray"), Some("settings"), None] => Some(Action::Settings(None)),
         [Some("tray"), Some("about"), None] => Some(Action::Settings(Some("about"))),
@@ -45,6 +47,7 @@ pub fn parse_action(id: &str) -> Option<Action<'_>> {
             "settings" => Some(Action::Settings(Some(key))),
             "lock" => Some(Action::ToggleLock(key)),
             "hide" => Some(Action::Hide(key)),
+            "manage" => Some(Action::OpenTasks),
             _ => None,
         },
         _ => None,

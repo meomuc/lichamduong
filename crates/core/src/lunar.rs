@@ -188,7 +188,15 @@ fn leap_month_offset(a11: i64) -> i64 {
     }
 }
 
+#[cfg(test)]
+thread_local! {
+    /// Đếm số lần đổi dương sang âm, để test bắt việc đổi lặp lại.
+    pub(crate) static CONVERSIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 pub fn solar_to_lunar(date: NaiveDate) -> LunarDate {
+    #[cfg(test)]
+    CONVERSIONS.with(|n| n.set(n.get() + 1));
     let day_number = julian_day(date);
     let k = ((day_number as f64 - EPOCH_NEW_MOON) / SYNODIC_MONTH).floor() as i64;
     let mut month_start = new_moon_day(k + 1);

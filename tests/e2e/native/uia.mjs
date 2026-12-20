@@ -91,6 +91,12 @@ if ($o -ne [IntPtr]::Zero) { [Flags]::GetClassName($o, $sb, 256) | Out-Null }
         pid,
         `${MOUSE} [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(${x}, ${y}); Start-Sleep -Milliseconds 300; [Mouse]::mouse_event(0x2,0,0,0,0); for ($i = 1; $i -le 20; $i++) { [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point((${x} + [int](${dx} * $i / 20)), (${y} + [int](${dy} * $i / 20))); Start-Sleep -Milliseconds 30 }; [Mouse]::mouse_event(0x4,0,0,0,0)`,
       ),
+    /** Bấm chuột phải tại (x, y) rồi gõ `keys` vào menu vừa mở (cú pháp SendKeys). */
+    menu: (x, y, keys) =>
+      run0(
+        pid,
+        `${MOUSE} [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(${x}, ${y}); Start-Sleep -Milliseconds 300; [Mouse]::mouse_event(0x8,0,0,0,0); Start-Sleep -Milliseconds 60; [Mouse]::mouse_event(0x10,0,0,0,0); Start-Sleep -Milliseconds 900; [System.Windows.Forms.SendKeys]::SendWait('${keys}')`,
+      ),
     /** Tiến trình còn cửa sổ chính không. */
     windowOpen: (title = "Tờ lịch") =>
       run0(

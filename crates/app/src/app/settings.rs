@@ -8,6 +8,10 @@ use lunar_core::settings_view::{Effect, Group, Kind, Tab, WIDGETS};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::mpsc::TryRecvError;
+use std::time::Duration;
+
+const PICKER_POLL: Duration = Duration::from_millis(100);
 
 pub struct Settings {
     pub window: SettingsWindow,
@@ -16,6 +20,8 @@ pub struct Settings {
     rows: Rc<VecModel<SettingRow>>,
     /// Ảnh thẻ theme theo thứ tự `BUILT_SKINS`, dựng một lần khi mở cửa sổ.
     pictures: Vec<slint::Image>,
+    /// Chờ kết quả hộp chọn màu đang mở ở luồng khác.
+    picker: slint::Timer,
 }
 
 fn kind_name(kind: Kind) -> &'static str {
@@ -223,6 +229,7 @@ impl App {
                 .iter()
                 .map(|&(id, _)| crate::skins::card_image(id))
                 .collect(),
+            picker: slint::Timer::default(),
         })
     }
 
@@ -279,6 +286,12 @@ impl App {
         }
     }
 
+    /// Bản phát hành không có console: lỗi phải hiện trong Cài đặt, mở ra nếu đang đóng.
+    pub(super) fn report_autostart(self: &Rc<Self>, error: &str) {
+        self.open_settings(None);
+        self.show_settings_message(&format!("Không đổi được khởi động cùng Windows: {error}"));
+    }
+
     fn settings_changed(self: &Rc<Self>, id: &str, value: &str) {
         let widget = self.settings_widget();
         let result = self
@@ -303,9 +316,7 @@ impl App {
             Effect::None | Effect::Reload => {}
             Effect::Autostart(on) => {
                 if let Err(e) = win::set_autostart(win::AUTOSTART_VALUE, on) {
-                    self.show_settings_message(&format!(
-                        "Không đổi được khởi động cùng Windows: {e}"
-                    ));
+                    self.report_autostart(&e);
                 }
                 self.refresh_tray();
                 self.refresh_settings();
@@ -332,10 +343,32 @@ impl App {
                     .as_deref()
                     .and_then(theme::parse_hex)
                     .unwrap_or([128, 128, 128]);
-                if let Some([r, g, b]) = win::choose_color(initial) {
-                    self.settings_changed(&id, &format!("#{r:02x}{g:02x}{b:02x}"));
-                }
+                self.pick_color(id, initial);
             }
         }
+    }
+
+    fn pick_color(self: &Rc<Self>, id: String, initial: [u8; 3]) {
+        let settings = self.settings.borrow();
+        let Some(settings) = settings.as_ref() else {
+            return;
+        };
+        let picked = win::choose_color(settings.window.window(), initial);
+        let app = Rc::downgrade(self);
+        settings
+            .picker
+            .start(slint::TimerMode::Repeated, PICKER_POLL, move || {
+                let answer = match picked.try_recv() {
+                    Err(TryRecvError::Empty) => return,
+                    answer => answer.ok().flatten(),
+                };
+                let Some(app) = app.upgrade() else { return };
+                if let Some(settings) = app.settings.borrow().as_ref() {
+                    settings.picker.stop();
+                }
+                if let Some([r, g, b]) = answer {
+                    app.settings_changed(&id, &format!("#{r:02x}{g:02x}{b:02x}"));
+                }
+            });
     }
 }

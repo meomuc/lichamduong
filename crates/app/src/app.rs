@@ -3,17 +3,16 @@
 use crate::theme;
 use crate::win;
 use crate::{
-    AlarmLook, AppTray, Art, CalendarWindow, IconSet, IconShape, Marks, Observance, Palette,
-    ReminderWindow, Sheet, TearoffWindow, Theme, TrayItem,
+    AppTray, CalendarWindow, Observance, ReminderWindow, Sheet, TearoffWindow, Theme, TrayItem,
 };
 use chrono::Local;
-use lunar_core::config::Theme as ConfigTheme;
-use lunar_core::layout::{dragged, dragged_scale, Edge};
+use lunar_core::layout::{dragged, dragged_scale, scaled_about, Edge};
 use lunar_core::menu_action::{parse_action, Action};
 use lunar_core::session::{Changes, Session};
 use lunar_core::sheet::SheetView;
 use lunar_core::snap::Rect;
 use lunar_core::tray_menu::{TrayItem as CoreItem, TrayMenu};
+use paint::push_theme;
 use slint::winit_030::{winit::event::WindowEvent, EventResult, WinitWindowAccessor};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::{
@@ -49,7 +48,7 @@ macro_rules! wire_frame {
             let app = Rc::downgrade($app);
             move || {
                 if let Some(app) = app.upgrade() {
-                    app.choose(concat!("ctx:", $key, ":hide"));
+                    app.choose_later(concat!("ctx:", $key, ":hide").into());
                 }
             }
         });
@@ -80,7 +79,7 @@ macro_rules! wire_frame {
             let app = Rc::downgrade($app);
             move |id| {
                 if let Some(app) = app.upgrade() {
-                    app.choose(&id);
+                    app.choose_later(id);
                 }
             }
         });
@@ -92,8 +91,10 @@ mod calendar;
 mod clock;
 mod extras;
 mod jobs;
+mod paint;
 mod reminders;
 mod settings;
+mod tasks;
 
 /// Cửa sổ đứng yên bao lâu thì coi như kéo xong.
 const SETTLE: Duration = Duration::from_millis(300);
@@ -131,6 +132,10 @@ pub struct App {
     sheet: RefCell<Option<Shell<TearoffWindow>>>,
     calendar: RefCell<Option<Shell<CalendarWindow>>>,
     reminder: RefCell<Option<Shell<ReminderWindow>>>,
+    task_widget: RefCell<Option<Shell<crate::TaskWidgetWindow>>>,
+    task_manager: RefCell<Option<crate::TasksWindow>>,
+    /// Việc đã đổ vào ô nhập của cửa sổ quản lý (rỗng là việc mới); `None` thì phải đổ lại.
+    task_form_for: RefCell<Option<String>>,
     clock: RefCell<Option<clock::Clock>>,
     alarm: RefCell<Option<alarm::Alarm>>,
     settings: RefCell<Option<settings::Settings>>,
@@ -165,198 +170,6 @@ fn tray_items(items: &[CoreItem]) -> ModelRc<TrayItem> {
 const SETTINGS_THEME: &str = "settings";
 /// Khóa của Cửa sổ báo: theme vẽ từ file có hộp thoại riêng, theme khác giữ Đơn giản.
 const ALARM_THEME: &str = "alarm";
-
-/// Đẩy bảng màu, Kích thước và Cỡ chữ của widget `key` (rỗng là cửa sổ không có màu riêng) vào `Theme`.
-fn push_theme(theme: &Theme<'_>, session: &Session, key: &str) {
-    // Cài đặt luôn theo Đình Làng, sáng hay tối theo theme đang chọn.
-    let custom = session.config().widget(key);
-    let current = session.config().appearance.skin.as_str();
-    let (skin, look) =
-        if custom.is_some() || (key == ALARM_THEME && crate::skins::dialog(current).is_some()) {
-            (current, session.look())
-        } else if key == SETTINGS_THEME {
-            let mut look = session.config().look_of("bloc");
-            // Trong mờ không dùng cho cửa sổ thường: hiện như sáng.
-            look.theme = match session.look().theme {
-                ConfigTheme::Dark => ConfigTheme::Dark,
-                _ => ConfigTheme::Light,
-            };
-            ("bloc", look)
-        } else {
-            ("modern", session.config().simple_look())
-        };
-    let c = theme::skin_colors(
-        skin,
-        look.theme,
-        &look.accent,
-        custom.and_then(|w| w.background.as_deref()),
-        custom.and_then(|w| w.text_color.as_deref()),
-    );
-    if let Some(widget) = custom {
-        theme.set_scale(session.font_scale(key) as f32);
-        theme.set_zoom(session.zoom(key) as f32);
-        theme.set_user_width(widget.user_width.unwrap_or(0) as f32);
-        let height = widget.user_height.filter(|_| !widget.auto_height);
-        theme.set_user_height(height.unwrap_or(0) as f32);
-    }
-    let custom_background = custom.is_some_and(|w| w.background.is_some());
-    push_art(theme, skin, look.theme, &c, custom_background);
-    // Tranh chỉ dựng cho widget dùng tới, để không tốn bộ nhớ vô ích.
-    let picture = |wanted: &str, picture| {
-        if key == wanted {
-            let zoom = session.zoom(key);
-            crate::skins::image(skin, look.theme, picture, zoom)
-        } else {
-            slint::Image::default()
-        }
-    };
-    theme.set_scene(picture("tearoff", crate::skins::Picture::Scene));
-    theme.set_hills(picture("calendar", crate::skins::Picture::Hills));
-    if let Some(dialog) = crate::skins::dialog(skin).filter(|_| key == ALARM_THEME) {
-        let (primary, on_primary, frame) = theme::dialog_paint(skin, look.theme, &c);
-        theme.set_alarm(AlarmLook {
-            frameless: true,
-            plaque: dialog.plaque,
-            banner: picture(ALARM_THEME, crate::skins::Picture::AlarmBanner),
-            banner_height: dialog.banner_height,
-            dial: picture(ALARM_THEME, crate::skins::Picture::AlarmDial),
-            dial_width: dialog.dial.0,
-            dial_height: dialog.dial.1,
-            time_at: dialog.time_at,
-            time_size: dialog.time_size,
-            primary: color(primary),
-            on_primary: color(on_primary),
-            frame: color(frame),
-        });
-    }
-    push_icons(theme, skin);
-    let marks = theme::skin_marks(skin);
-    theme.set_marks(Marks {
-        selected: marks.selected.as_str().into(),
-        today: marks.today.as_str().into(),
-        good: marks.good.as_str().into(),
-        bad: marks.bad.as_str().into(),
-        reminder: marks.reminder.as_str().into(),
-    });
-    theme.set_colors(Palette {
-        paper: color(c.paper),
-        surface: color(c.surface),
-        line: color(c.line),
-        edge: color(c.edge),
-        ink: color(c.ink),
-        muted: color(c.muted),
-        accent: color(c.accent),
-        on_accent: color(c.on_accent),
-        gold: color(c.gold),
-        red: color(c.red),
-        green: color(c.green),
-        band: color(c.band),
-        ring: color(c.ring),
-    });
-}
-
-/// Bộ icon riêng của theme; theme khác nhận bộ rỗng, tức là dùng Lucide.
-fn push_icons(theme: &Theme<'_>, skin: &str) {
-    let shape = |name| {
-        let icon = crate::skins::icon(skin, name);
-        IconShape {
-            line: icon.line.into(),
-            solid: icon.solid.into(),
-            gold: icon.gold.into(),
-        }
-    };
-    theme.set_icons(IconSet {
-        pin: shape("pin"),
-        minus: shape("minus"),
-        plus: shape("plus"),
-        x: shape("x"),
-        down: shape("down"),
-        right: shape("right"),
-        refresh: shape("refresh"),
-        bell: shape("bell"),
-        bell_off: shape("bell-off"),
-        clock: shape("clock"),
-        nav_left: shape("nav-left"),
-        nav_right: shape("nav-right"),
-    });
-}
-
-/// Hình dạng và hoa văn của theme; màu nét gáy lấy từ bảng màu đang dùng.
-fn push_art(
-    theme: &Theme<'_>,
-    skin: &str,
-    mode: ConfigTheme,
-    colors: &theme::Colors,
-    custom_background: bool,
-) {
-    let art = theme::skin_art(skin);
-    theme.set_flat(art.flat);
-    theme.set_ornaments(art.ornaments);
-    theme.set_serif(art.serif.into());
-    theme.set_sans(art.sans.into());
-    theme.set_display_font(art.display.into());
-    theme.set_boost(art.boost);
-    let [sm, md, lg] = art.radius;
-    theme.set_radius_base_sm(sm);
-    theme.set_radius_base_md(md);
-    theme.set_radius_base_lg(lg);
-    let gold = art.band_gold_in_dark && mode == ConfigTheme::Dark;
-    let own = theme::drawn_paint(skin, mode, colors);
-    let [mark_detail, mark_best, mark_age] = art.section_marks.map(SharedString::from);
-    let [corner_tl, corner_tr, corner_bl, corner_br] = art.corners.map(SharedString::from);
-    theme.set_art(Art {
-        band: art.band.into(),
-        band_ink: color(if skin == "qinglu" {
-            own.icon_gold
-        } else {
-            theme::band_ink(colors, gold, custom_background)
-        }),
-        header_band: art.header_band,
-        watermark: art.watermark.into(),
-        watermark_box_w: art.watermark_box[0],
-        watermark_box_h: art.watermark_box[1],
-        watermark_w: art.watermark_size[0],
-        watermark_h: art.watermark_size[1],
-        watermark_opacity: art.watermark_opacity,
-        grid_opacity: art.grid_opacity,
-        halo: art.halo,
-        divider: art.divider.into(),
-        cloud: art.cloud.into(),
-        cloud_width: art.cloud_width,
-        cloud_gold: art.cloud_gold,
-        nav_left: art.nav_left.into(),
-        nav_right: art.nav_right.into(),
-        mark_detail,
-        mark_best,
-        mark_age,
-        section_box: art.section_box,
-        drawn: art.drawn,
-        band_filled: art.band_filled,
-        frame: art.frame,
-        header_bar: art.header_bar,
-        header_top: color(own.header_top),
-        header_bottom: color(own.header_bottom),
-        header_ink: color(own.header_ink),
-        icon_gold: color(own.icon_gold),
-        today_fill: color(own.today_fill),
-        today_line: color(own.today_line),
-        today_text: color(own.today_text),
-        ring_selected: art.ring_selected,
-        selected_tint: color(own.selected_tint),
-        disc: art.disc,
-        disc_detail: color(own.discs[0]),
-        disc_best: color(own.discs[1]),
-        disc_age: color(own.discs[2]),
-        disc_ink: color(own.disc_ink),
-        disc_round: art.disc_round,
-        corner_tl,
-        corner_tr,
-        corner_bl,
-        corner_br,
-        today_width: art.today_width,
-        turn: art.turn && crate::win::animations_enabled(),
-    });
-}
 
 fn push_sheet(window: &TearoffWindow, view: &SheetView) {
     window.set_sheet(Sheet {
@@ -400,6 +213,9 @@ impl App {
             sheet: RefCell::new(None),
             calendar: RefCell::new(None),
             reminder: RefCell::new(None),
+            task_widget: RefCell::new(None),
+            task_manager: RefCell::new(None),
+            task_form_for: RefCell::new(None),
             clock: RefCell::new(None),
             alarm: RefCell::new(None),
             settings: RefCell::new(None),
@@ -426,6 +242,7 @@ impl App {
     pub fn reconcile(self: &Rc<Self>) {
         self.reconcile_calendar();
         self.reconcile_reminder();
+        self.reconcile_tasks();
         self.reconcile_clock();
         let wanted = self.session.borrow().is_visible("tearoff");
         let open = self.sheet.borrow().is_some();
@@ -477,11 +294,6 @@ impl App {
         if key != "reminder" {
             if let Some(shell) = &*self.reminder.borrow() {
                 rects.extend(win::outer_rect(shell.window.window()));
-            }
-        }
-        if key != "clock" {
-            if let Some(clock) = &*self.clock.borrow() {
-                rects.extend(win::outer_rect(clock.shell.window.window()));
             }
         }
         if key != "clock" {
@@ -641,24 +453,7 @@ impl App {
                 let logical = |px: i32| (f64::from(px) / unit).round() as u32;
                 let (rect, new_scale) = if key == "clock" {
                     let new = dragged_scale(scale, start.w, edge, delta);
-                    let side =
-                        |from: i32| (f64::from(from) * f64::from(new) / f64::from(scale)) as i32;
-                    let (w, h) = (side(start.w), side(start.h));
-                    let rect = Rect {
-                        x: if edge.left {
-                            start.x + start.w - w
-                        } else {
-                            start.x
-                        },
-                        y: if edge.top {
-                            start.y + start.h - h
-                        } else {
-                            start.y
-                        },
-                        w,
-                        h,
-                    };
-                    (rect, Some(new))
+                    (scaled_about(start, edge, scale, new), Some(new))
                 } else {
                     (dragged(start, edge, delta, min, max), None)
                 };
@@ -732,6 +527,7 @@ impl App {
             }
             self.push_calendar_state();
             self.push_reminder_state();
+            self.push_tasks_state();
             self.push_clock_state();
         }
         if changes.look {
@@ -742,6 +538,9 @@ impl App {
         }
         if changes.reminders || changes.selection {
             self.refresh_reminders();
+        }
+        if changes.tasks {
+            self.refresh_tasks();
         }
         if changes.alarm {
             self.refresh_alarm();
@@ -776,6 +575,12 @@ impl App {
         if let Some(shell) = &*self.reminder.borrow() {
             push_theme(&shell.window.global::<Theme>(), &session, "reminder");
         }
+        if let Some(shell) = &*self.task_widget.borrow() {
+            push_theme(&shell.window.global::<Theme>(), &session, "tasks");
+        }
+        if let Some(window) = &*self.task_manager.borrow() {
+            push_theme(&window.global::<Theme>(), &session, "tasks");
+        }
         if let Some(clock) = &*self.clock.borrow() {
             push_theme(&clock.shell.window.global::<Theme>(), &session, "clock");
         }
@@ -809,6 +614,7 @@ impl App {
         tray.set_today_enabled(menu.today_enabled);
         tray.set_today(tray_items(&menu.today));
         tray.set_new_reminder(tray_item(&menu.new_reminder));
+        tray.set_manage_tasks(tray_item(&menu.manage_tasks));
         tray.set_widgets(tray_items(&menu.widgets));
         tray.set_skins(tray_items(&menu.skins));
         tray.set_dark(tray_item(&menu.dark));
@@ -820,6 +626,17 @@ impl App {
         tray.set_about(tray_item(&menu.about));
         tray.set_donate(tray_item(&menu.donate));
         tray.set_quit(tray_item(&menu.quit));
+    }
+
+    /// Như `choose`, cho lệnh đến từ cửa sổ widget: chạy ở lượt sau của vòng lặp. Lúc gọi từ menu
+    /// chuột phải, Slint còn đang giữ menu đó; hủy cửa sổ ngay lúc ấy làm app sập (RefCell đang mượn).
+    fn choose_later(self: &Rc<Self>, id: SharedString) {
+        let app = Rc::downgrade(self);
+        slint::Timer::single_shot(Duration::ZERO, move || {
+            if let Some(app) = app.upgrade() {
+                app.choose(&id);
+            }
+        });
     }
 
     /// Một mục menu khay được chọn.
@@ -838,7 +655,7 @@ impl App {
             Action::ToggleAutostart => {
                 let now = win::autostart_enabled(win::AUTOSTART_VALUE);
                 if let Err(e) = win::set_autostart(win::AUTOSTART_VALUE, !now) {
-                    eprintln!("{e}");
+                    self.report_autostart(&e);
                 }
                 self.refresh_tray();
                 return;
@@ -857,6 +674,10 @@ impl App {
                 return;
             }
             Action::OpenAgenda => self.session.borrow_mut().set_visible("reminder", true),
+            Action::OpenTasks => {
+                self.open_tasks();
+                return;
+            }
             Action::Settings(focus) => {
                 self.open_settings(focus);
                 return;

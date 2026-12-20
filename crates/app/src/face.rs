@@ -365,6 +365,21 @@ mod tests {
     }
 
     #[test]
+    fn theme_face_drawings_stay_inside_the_round_dial() {
+        use lunar_core::config::Theme;
+        for skin in ["zen", "bloc", "inkwash", "qinglu"] {
+            let svg = themed_dial(Face::Minimal, skin, Theme::Light).unwrap();
+            let image = render(&svg, SIZE as u32).unwrap();
+            let pixels = image.to_rgba8_premultiplied().unwrap();
+            let alpha = |x: usize, y: usize| pixels.as_slice()[y * SIZE as usize + x].a;
+            // Bốn điểm gần góc, cách tâm hơn bán kính mặt: phải trong suốt.
+            for (x, y) in [(30, 30), (290, 30), (30, 290), (290, 290)] {
+                assert_eq!(alpha(x, y), 0, "{skin}: tranh tràn ra ở ({x}, {y})");
+            }
+        }
+    }
+
+    #[test]
     fn the_lotus_and_communal_house_theme_faces_are_their_drawings() {
         use lunar_core::config::Theme;
         for (skin, numeral) in [("zen", ">XII</text>"), ("bloc", ">12</text>")] {

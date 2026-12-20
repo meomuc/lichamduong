@@ -1,5 +1,69 @@
 # Devlog
 
+### [18/12/2026 - 17:30] - Task: Công việc: widget và cửa sổ quản lý (Cấp: XL)
+* **1. Thay đổi:**
+  - Module/thư mục: `crates/core` (`tasks.rs`, `session/tasks.rs`), `crates/app` (`app/tasks.rs`, `ui/tasks.slint`)
+  - File tạo/sửa: `tasks.rs` (mô hình, kiểm tra, lặp lại, nhắc giờ, `TaskStore` ghi `tasks.json`); `session/tasks.rs` (bộ lọc, view widget và cửa sổ quản lý, thao tác); `session/alarms.rs` (việc vào hàng đợi báo, mã `cong-viec:`); `config.rs` (khóa widget `tasks`, mặc định ẩn); `tray_menu.rs`, `menu_action.rs` (mục "Quản lý công việc…"); `settings_view.rs`; `app.rs` (trường và nối vào `apply`).
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** dữ liệu lưu cục bộ `tasks.json`, ghi tạm rồi đổi tên; file hỏng thì khóa ghi, không ghi đè. Việc lặp lại chỉ đánh dấu xong theo từng ngày (`doneDates`). Nhắc theo mức trước giờ hẹn (0, 10, 30, 60 phút, 1 ngày); việc không có giờ nhắc lúc 09:00. Cửa sổ quản lý là cửa sổ thường có khung hệ điều hành, dùng `TasksWindow`; form chi tiết là trạng thái giao diện, Rust chỉ đổ lại khi chọn việc khác.
+  - Lệch khỏi mockup: mockup ghi "1 ngày trước, 09:00", thực tế là các mức trước giờ hẹn; việc không có giờ dùng 09:00 làm giờ nhắc.
+* **3. Kiểm chứng:** `npm run check` đạt (core 330 test, app 56 test, clippy `-D warnings`, fmt). Test đỏ trước khi viết mã: 12 test `tasks` lúc đầu đều panic `unimplemented!`. Chụp bản release (`target\release\lunar-widget.exe`) có dữ liệu mẫu: widget hiện Quá hạn và Hôm nay; cửa sổ quản lý hiện sidebar, danh sách, chi tiết.
+* **4. Rủi ro / cần review:** chưa có e2e cho cửa sổ Công việc; chưa thử trên Windows 10. Chưa kiểm ở 375px (cửa sổ desktop, không áp dụng). Cửa sổ quản lý chưa có chế độ đổi tên danh sách hay thẻ; chỉ lọc theo danh sách và thẻ đã có. `notified` giữ tối đa 200 mục mỗi việc.
+
+### [15/12/2026 - 12:24] - Task: Biểu tượng khay hiện sẵn sau khi cài (Cấp: S)
+* **1. Thay đổi:**
+  - Module/thư mục: `crates/app`, `scripts/installer`
+  - File tạo/sửa: `win.rs` (`pin_tray_icon`), `main.rs` (`pin_tray_icon_once`), `installer.nsi` (tự mở app khi cài im lặng)
+  - Dependencies: Không (thêm `RegEnumKeyExW`, `RegOpenKeyExW` của `windows-sys`)
+* **2. Quyết định cốt lõi:** đặt `IsPromoted=1` ở `Control Panel\NotifyIconSettings` cho mục có `ExecutablePath` là file đang chạy; chỉ bản đã cài (có `uninstall.exe`), chỉ một lần (dấu `tray-pinned`).
+* **3. Kiểm chứng:** test dùng khóa thử, đỏ trước khi sửa; `npm run check` đạt (core 312, app 56).
+* **4. Rủi ro / cần review:** cách này không chính thức; Windows có thể đổi. Chưa thử trên máy Windows 10.
+
+### [15/12/2026 - 11:30] - Task: Ghép chuông ngày lễ vào nhánh theme (Cấp: M)
+* **1. Thay đổi:**
+  - Module/thư mục: `crates/core`, `tests/e2e/native`, `design-system`
+  - File tạo/sửa: ghép thay đổi chưa commit của nhánh `claude/cai-dat-nhac-ngay-le-d1ad4e`; phần `session.rs` chuyển vào `session.rs`, `session/alarms.rs`, `session/tests.rs`
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** ghép ba chiều với gốc `aaf7030`; không commit, không đụng worktree nguồn.
+* **3. Kiểm chứng:** `npm run check` đạt (core 312, app 55); `npm run e2e` 142 đạt, 2 lỗi Hít mép ở `layout`, chạy riêng hai lượt đều đạt.
+* **4. Rủi ro / cần review:** chưa thử đổ chuông thật lúc 07:00; ngày lễ đã tắt chỉ được nhớ trong phiên chạy.
+
+### [14/12/2026 - 10:25] - Task: App sập khi chọn Ẩn widget từ menu chuột phải (Cấp: S)
+* **1. Thay đổi:**
+  - Module/thư mục: `crates/app`, `tests/e2e/native`
+  - File tạo/sửa: `app.rs` (`choose_later`), `menu.e2e.mjs`, `uia.mjs` (`menu`), `run.mjs`
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** Slint 1.19 còn mượn menu ngữ cảnh khi gọi callback; hủy cửa sổ ngay lúc đó panic `RefCell already borrowed`. Mọi lệnh từ cửa sổ widget được hoãn một lượt vòng lặp.
+* **3. Kiểm chứng:** e2e mới đỏ trước khi sửa; `npm run check` đạt (core 303, app 55); `npm run e2e` 141 đạt, 0 lỗi (một lượt trước đó dừng ở bước cuộn tìm nút chọn màu, chạy lại thì đạt).
+* **4. Rủi ro / cần review:** menu khay chỉ được kiểm qua `--do`, chưa bấm menu khay thật; bước cuộn trong e2e Cài đặt chưa ổn định.
+
+### [14/12/2026 - 08:50] - Task: Tranh mặt đồng hồ theme Công Bút tràn khỏi vòng tròn (Cấp: S)
+* **1. Thay đổi:**
+  - Module/thư mục: `crates/app`
+  - File tạo/sửa: `assets/themes/qinglu-clock.svg` (đổi id vùng cắt), `face.rs` (test)
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** `clipPath` và một `linearGradient` trùng id `a1c` nên resvg bỏ vùng cắt.
+* **3. Kiểm chứng:** test điểm ngoài vòng tròn phải trong suốt cho bốn theme vẽ tranh, đỏ trước khi sửa; `npm run check` đạt (core 303, app 55); ảnh bản release đã cắt đúng.
+* **4. Rủi ro / cần review:** Không.
+
+### [13/12/2026 - 23:30] - Task: Sửa 5 lỗi LOW từ lượt review Rust (Cấp: M)
+* **1. Thay đổi:**
+  - Module/thư mục: `crates/core`, `crates/app`, `tests/e2e/native`
+  - File tạo/sửa: `config.rs` (`import_previous`), `main.rs`, `win.rs` (`scale_at`, `autostart_result`, hộp chọn màu ở luồng riêng), `app/alarm.rs` (`open_all`), `app/settings.rs`; tách `session.rs` thành `session/`, `theme.rs` thành `theme/`, phần vẽ ra `app/paint.rs`, `layout::scaled_about`; xóa mã chết trong `layout.rs`
+  - Dependencies: Không (thêm feature `Win32_UI_HiDpi` của `windows-sys`)
+* **2. Quyết định cốt lõi:** `config::migrate` không phải mã chết: bản native đã bỏ mất lời gọi của bản Tauri, nay nối lại trước `Session::open`. Tách file chỉ chuyển mã.
+* **3. Kiểm chứng:** 3 test đỏ trước khi sửa; `npm run check` đạt (core 303, app 54); `npm run e2e` 129 đạt, 0 lỗi, thêm bước mở hộp chọn màu.
+* **4. Rủi ro / cần review:** `app.rs` (658 dòng) còn hàm `start_resize` và `push_art` dài hơn 50 dòng; chưa chạy `code-review`.
+
+### [13/12/2026 - 23:10] - Task: Sửa 4 lỗi MEDIUM còn lại và build bản release (Cấp: M)
+* **1. Thay đổi:**
+  - Module/thư mục: `crates/core`, `crates/app`
+  - File tạo/sửa: `session.rs` (`tick`, `open`, `changes_since`), `reminders.rs` (`LunarMemo`), `calendar.rs`, `lunar.rs` (bộ đếm chỉ khi test), `app/jobs.rs` (`Queue`, tối đa 2 luồng tải)
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** mỗi lượt dựng danh sách dùng chung một bảng nhớ ngày âm; hàng đợi tải ưu tiên đợt mới nhất; luồng tải panic vẫn trả chỗ.
+* **3. Kiểm chứng:** 8 test mới hoặc sửa đỏ trước khi sửa (đổi lịch 46.536 lần, nay tối đa 700); `npm run check` đạt (core 304, app 52); `npm run e2e` 127 đạt, 0 lỗi.
+* **4. Rủi ro / cần review:** còn 5 lỗi LOW từ lượt review; chưa chạy `code-review`.
+
 ### [13/12/2026 - 22:43] - Task: Sửa 5 lỗi từ lượt review Rust (Cấp: M)
 * **1. Thay đổi:**
   - Module/thư mục: `crates/core`, `crates/app`
@@ -26,6 +90,15 @@
 * **2. Quyết định cốt lõi:** theme là dữ liệu: tranh là SVG mẫu xuất từ bản vẽ đã duyệt, dựng bằng `resvg` theo màu từng chế độ. Cửa sổ báo của hai theme chỉ rộng bằng nội dung, không lớp mờ, không mở ở màn hình phụ.
 * **3. Kiểm chứng:** `npm run check` đạt (core 297, app 46); ảnh app thật bốn widget sáng và tối, hộp thoại 1 và 3 nhắc nhở; bộ nhớ rảnh 60 giây: Đơn giản 12,9 MB, Thủy Mặc 15,8 MB, Công Bút 15,4 MB.
 * **4. Rủi ro / cần review:** chưa thử hộp thoại mới ở Kích thước màn hình khác 125% và trên hình nền thật; chưa chạy `code-review`.
+
+### [13/12/2026 - 16:50] - Task: Chuông ngày lễ trong Cài đặt, chuyển Mặt đồng hồ sang Từng widget (Cấp: M)
+* **1. Thay đổi:**
+  - Module/thư mục: `crates/core`, `tests/e2e/native`, `design-system`
+  - File tạo/sửa: `config.rs` (`Shown.remind`, `Observances.remind_before`, sanitize mốc 0/1440/2880), `settings_view.rs` (nhóm "Chuông ngày lễ", `clock_face_row` chuyển sang trang Đồng hồ, đầu trang), `session.rs` (`holiday_alarms`, `told_holidays`, `check_alarms`/`mark_alarm_done` dùng chung hàng đợi), `sheet.rs` (literal test), `settings.e2e.mjs`, `CHANGELOG.md`, `MASTER.md`
+  - Dependencies: Không
+* **2. Quyết định cốt lõi:** chuông ngày lễ đi qua `Queue` và cửa sổ báo có sẵn, không dựng cơ chế thứ hai. Mặc định tắt; mốc "Nhắc trước" mặc định đúng ngày; giờ đổ chuông cố định 07:00 (mục ngày lễ không có giờ). Đã tắt thì nhớ trong bộ nhớ phiên, không lưu xuống đĩa nên mở lại app trong ngày có thể đổ lại.
+* **3. Kiểm chứng:** `npm run check` đạt (core 305 passed, kể cả test mới viết trước và đỏ đúng lý do). `npm run e2e -- --only=settings`: 20 PASS, 0 FAIL (công tắc, mốc nhắc, mặt đồng hồ ở Từng widget > Đồng hồ). So với bản gốc `aaf7030` (worktree sạch, chạy từng file vì runner dừng ở lỗi đầu tiên): bản gốc chỉ FAIL sẵn ở `tray` ("Tờ lịch không có nút trên thanh tác vụ"). Nhánh này có 3 FAIL ở `layout` (Hít mép, chỗ mới được ghi) và `calendar` (chưa có ngày sinh) trong lần chạy đầy đủ, nhưng chạy lại riêng đều PASS, nên chập chờn; `reminder` 22/22; `tray` giữ đúng FAIL có sẵn.
+* **4. Rủi ro / cần review:** chưa kiểm thử đổ chuông thật lúc 07:00 (mới có test đơn vị theo thời gian giả); FAIL `tray` có sẵn ở bản gốc, chưa sửa; các FAIL chập chờn ở `layout`/`calendar` và `clock` ("bị phủ kín") cần theo dõi; mục "Chuông ngày lễ" đứng sau "Ngày lễ và kỷ niệm" trên trang Chung để UI Automation thấy được.
 
 ### [13/12/2026 - 15:59] - Task: Ẩn, di chuyển, đổi cỡ, tỷ lệ, Đánh giá (Cấp: L)
 * **1. Thay đổi:**

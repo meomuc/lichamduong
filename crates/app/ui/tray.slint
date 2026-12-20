@@ -10,6 +10,7 @@ export component AppTray inherits SystemTrayIcon {
     in property <bool> today-enabled;
     in property <[TrayItem]> today;
     in property <TrayItem> new-reminder;
+    in property <TrayItem> manage-tasks;
     in property <[TrayItem]> widgets;
     in property <[TrayItem]> skins;
     in property <TrayItem> dark;
@@ -31,6 +32,7 @@ export component AppTray inherits SystemTrayIcon {
             for item in root.today: MenuItem { title: item.title; activated => { root.chosen(item.id); } }
         }
         MenuItem { title: root.new-reminder.title; activated => { root.chosen(root.new-reminder.id); } }
+        MenuItem { title: root.manage-tasks.title; activated => { root.chosen(root.manage-tasks.id); } }
         MenuSeparator {}
         for item in root.widgets: MenuItem { title: item.title; checked: item.checked; activated => { root.chosen(item.id); } }
         MenuItem { title: root.show-all.title; activated => { root.chosen(root.show-all.id); } }

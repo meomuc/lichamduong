@@ -40,6 +40,7 @@ Widget nhỏ đặt trên desktop, người dùng liếc nhanh: súc tích, yên
 
 - Tờ lịch: tối đa hai dòng tên ngắn dưới số ngày; ngày nghỉ đỏ đậm kèm chữ "Nghỉ lễ" (không chỉ dựa vào màu); bấm để mở tên đầy đủ.
 - Nhắc nhở: thanh tab Cá nhân / Truyền thống / Kỷ niệm dính đầu vùng cuộn; danh sách chỉ đọc, hiện sẵn 6 ngày; dòng đầu là tên, dòng phụ là thứ, ngày âm và số ngày còn lại.
+- Chuông ngày lễ (Cài đặt > Chung > Chuông ngày lễ): mặc định tắt. Bật từng nhóm; mốc "Nhắc trước" mặc định là đúng ngày, hoặc 1 hay 2 ngày trước. Chuông đi qua đúng hàng đợi và cửa sổ báo của nhắc nhở cá nhân, lúc 7 giờ sáng ngày lễ, dùng tên ngắn và "Còn … ngày" như mọi lịch khác.
 
 ## Bộ ký hiệu theo theme
 
@@ -101,7 +102,7 @@ Bản vẽ đã duyệt: `.scratch/specs/themes/zen-dinh.v2.preview.html`.
 ## Cửa sổ Cài đặt
 
 - Cửa sổ có thanh tiêu đề hệ thống, tối thiểu 640×440; không đặt nút cài đặt trên mặt widget.
-- Cột điều hướng trái 176px: Chung, Giao diện, Từng widget, Giới thiệu; nội dung cuộn dọc. "Từng widget" có thêm hàng nút chọn widget.
+- Cột điều hướng trái 176px: Chung, Giao diện, Từng widget, Giới thiệu; nội dung cuộn dọc. "Từng widget" có thêm hàng nút chọn widget. Mặt đồng hồ nằm ở Từng widget > Đồng hồ, không còn ở Giao diện.
 - Mỗi nhóm mở bằng một dòng tiêu đề (chữ serif), các dòng cách nhau bằng khoảng trắng, không bọc khung hay lồng thẻ. Nhãn và chú thích ở trên, điều khiển ở dưới hoặc bên phải.
 - Công tắc cao 24px, kèm chữ "Bật"/"Tắt" bên trái; slider luôn kèm giá trị và đơn vị, kéo chỉ ghi khi nhả chuột và dùng được bằng phím mũi tên; chọn 1 trong vài mục dùng nhóm nút; màu có ô gợi ý, nút "Theo theme", "Chọn…" và ô mã `#rrggbb`.
 - Thay đổi áp ngay, không có nút Lưu. Lỗi hiện thành một dòng đỏ báo lên trình đọc màn hình.

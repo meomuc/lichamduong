@@ -1,7 +1,24 @@
 # Changelog
 
 ## [Unreleased]
+### Added
+- Widget Công việc (tắt sẵn, bật trong menu khay hoặc Cài đặt): hiện việc quá hạn và việc hôm nay, đánh dấu xong ngay tại chỗ.
+- Cửa sổ Quản lý công việc (menu khay "Quản lý công việc…"): lọc Hôm nay, Sắp tới, Quá hạn, Tất cả, Có nhắc nhở, Lặp lại, theo danh sách và thẻ; sửa tên, ngày, giờ, ghi chú, việc con.
+- Việc có thể lặp hằng ngày, tuần hoặc tháng, và nhắc trước giờ hẹn (đúng giờ, 10 phút, 30 phút, 1 giờ, 1 ngày). Việc không có giờ nhắc lúc 09:00.
+- Việc lưu cục bộ trong `tasks.json`; file hỏng thì không bị ghi đè.
+
 ### Fixed
+- Cài xong, biểu tượng ở khay hệ thống hiện thẳng trên thanh tác vụ thay vì nằm trong ô mũi tên (làm một lần ở lần chạy đầu của bản đã cài; ẩn đi thì không bật lại). Cài im lặng cũng tự mở app.
+- Chọn "Ẩn widget" trong menu chuột phải không còn làm cả app tắt.
+- Mặt đồng hồ theme Công Bút · Thanh Lục không còn tranh núi tràn ra ngoài vòng tròn.
+- Nâng cấp từ bản cũ giữ lại vị trí, cỡ và trạng thái ghim của các widget.
+- Bật khởi động cùng Windows mà Windows vẫn đang tắt mục đó thì Cài đặt nói rõ lý do, kể cả khi bấm từ menu khay.
+- Hộp chọn màu luôn nằm trên cửa sổ Cài đặt và không làm nhắc nhở bị hoãn.
+- Cửa sổ báo trên nhiều màn hình mở lỗi thì không còn để sót cửa sổ không đóng được.
+- Qua nửa đêm khi đang xem một ngày khác, lịch, nhắc nhở và ngày lễ vẫn cập nhật "hôm nay".
+- "Nạp lại" và lần mở app kế tiếp xóa đúng dữ liệu tra cứu theo tuổi khi ngày sinh đã bị sửa hoặc xóa tay.
+- Danh sách nhiều nhắc nhở âm lịch không còn làm giao diện khựng lại.
+- Lật nhiều tháng liên tiếp không còn mở một loạt kết nối tải cùng lúc; nội dung đang xem được tải trước.
 - Bản phát hành không còn mở kèm cửa sổ console.
 - `reminders.json` bị hỏng thì Nhắc nhở báo tên file đã cất, thay vì trống không lời giải thích; file có BOM do Notepad thêm vẫn đọc được.
 - `settings.json` hỏng hoặc không ghi được thì ẩn, hiện widget vẫn có tác dụng ngay và Cài đặt nói rõ lý do.
@@ -23,8 +40,10 @@
 - Theme **Đình Làng · Sen Gốm** cho cả bốn Widget, theo truyền thống Việt: mái ngói, góc chạm mây, hoa sen, mái đình; số ngày trượt nhẹ khi lật tờ lịch; có chế độ sáng và tối. Chọn ở menu khay, mục **Giao diện**.
 - Theme **Thiền · Liên Hoa** cho cả bốn Widget: hoa sen, bánh xe Pháp, sóng nước, vân mây; phong cách phẳng, mục đang chọn làm nổi bằng kiểu chữ và màu chữ; có chế độ sáng và tối. Chọn ở menu khay, mục **Giao diện**, cùng công tắc **Chế độ tối**.
 - Ngày lễ truyền thống và ngày kỷ niệm của Việt Nam: tên ngắn hiện ngay trên Tờ lịch (bấm để đọc đầy đủ, ghi rõ "Nghỉ lễ"), và hai tab **Truyền thống**, **Kỷ niệm** trong Nhắc nhở. Cài đặt cho bật tắt từng nhóm ở từng nơi.
+- Chuông ngày lễ trong Cài đặt > Chung: bật riêng ngày truyền thống hoặc ngày kỷ niệm. Mặc định tắt; khi bật thì đổ chuông lúc 7 giờ sáng đúng ngày lễ, hoặc từ 1 hay 2 ngày trước tùy mốc "Nhắc trước". Chuông đi qua cửa sổ báo như nhắc nhở thường.
 
 ### Changed
+- Mục **Mặt đồng hồ** chuyển từ Giao diện sang Cài đặt > Từng widget > Đồng hồ, cạnh mục Thông tin phong thủy.
 - Theme "Mặc định" đổi tên thành **Đơn giản**: chỉ mở Lịch tổng quan và Tờ lịch. Chuyển sang theme này thì Đồng hồ và Nhắc nhở được tắt; bật lại bằng tay lúc nào cũng được.
 - Widget đang tắt không còn chiếm bộ nhớ (tắt Đồng hồ và Nhắc nhở bớt khoảng 70 MB). Bật lại mất khoảng nửa giây.
 - Ngày 24/11 là số đỏ từ năm 2026 (nghỉ hưởng lương theo Nghị quyết 28/2026/QH16).

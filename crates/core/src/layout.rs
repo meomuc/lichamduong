@@ -1,11 +1,10 @@
 //! Quy tắc bố trí cửa sổ widget: lớp hiển thị, cỡ lưu, chiều cao vừa nội dung.
 
-use crate::config::{Layer, Widget, WIDGET_KEYS};
+use crate::config::{Layer, Widget};
 use crate::snap::Rect;
 
 /// Viền trong suốt quanh thẻ widget, tính theo pixel logic ở scale 100%.
 pub const GUTTER: f64 = 8.0;
-const MIN_FITTED: f64 = 120.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LayerFlags {
@@ -48,28 +47,6 @@ pub fn window_flags(widget: &Widget, alt: bool, hovered: bool) -> WindowFlags {
     }
 }
 
-/// Kích thước logic ở scale 100% suy ra từ kích thước vật lý. Giữ giá trị cũ khi
-/// chỉ lệch do làm tròn, để file cấu hình không trôi dần.
-pub fn stored_size(physical: u32, dpi: f64, scale: u32, previous: u32) -> u32 {
-    let factor = dpi * f64::from(scale) / 100.0;
-    let expected = f64::from(previous) * factor;
-    if (f64::from(physical) - expected).abs() <= 1.5 {
-        previous
-    } else {
-        (f64::from(physical) / factor).round() as u32
-    }
-}
-
-/// Chiều cao cửa sổ (pixel logic) cho nội dung cao `css`, không vượt quá `room`
-/// là khoảng còn lại tới đáy vùng làm việc. `None` khi giá trị gửi lên vô nghĩa.
-pub fn fitted_height(css: f64, zoom: f64, room: f64) -> Option<f64> {
-    if !css.is_finite() || css <= 0.0 {
-        return None;
-    }
-    let minimum = MIN_FITTED * zoom;
-    Some((css * zoom).min(room).max(minimum))
-}
-
 /// Cạnh hoặc góc đang được kéo.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Edge {
@@ -96,6 +73,26 @@ impl Edge {
 
     pub fn vertical(self) -> bool {
         self.top || self.bottom
+    }
+}
+
+/// Khung khi đổi tỷ lệ từ `from` sang `to` (phần trăm) lúc kéo `edge`: cạnh đối diện đứng yên.
+pub fn scaled_about(start: Rect, edge: Edge, from: u32, to: u32) -> Rect {
+    let side = |v: i32| (f64::from(v) * f64::from(to) / f64::from(from.max(1))) as i32;
+    let (w, h) = (side(start.w), side(start.h));
+    Rect {
+        x: if edge.left {
+            start.x + start.w - w
+        } else {
+            start.x
+        },
+        y: if edge.top {
+            start.y + start.h - h
+        } else {
+            start.y
+        },
+        w,
+        h,
     }
 }
 
@@ -148,23 +145,6 @@ pub fn dragged_scale(scale: u32, width: i32, edge: Edge, delta: (i32, i32)) -> u
     let grow = if x.abs() >= y.abs() { x } else { y };
     let factor = 1.0 + f64::from(grow) / f64::from(width.max(1));
     (f64::from(scale) * factor).round().clamp(50.0, 150.0) as u32
-}
-
-pub fn label(key: &str) -> String {
-    format!("widget-{key}")
-}
-
-/// Khóa widget (`calendar`...) ứng với label cửa sổ.
-pub fn key_of(label: &str) -> Option<&'static str> {
-    let name = label.strip_prefix("widget-")?;
-    WIDGET_KEYS.into_iter().find(|key| *key == name)
-}
-
-/// Mép trên (pixel vật lý) để cửa sổ cao `height` nằm trọn trong vùng làm việc
-/// `top..bottom`, bắt đầu từ chỗ người dùng đặt là `home`.
-pub fn lifted_top(home: i32, height: i32, gutter: i32, top: i32, bottom: i32) -> i32 {
-    home.min(bottom + gutter - height)
-        .max((top - gutter).min(home))
 }
 
 /// Cỡ (ở scale 100%) để mở cửa sổ: cửa sổ không kéo được luôn theo cỡ khai báo,
@@ -320,41 +300,18 @@ mod tests {
     }
 
     #[test]
-    fn stored_size_removes_dpi_and_scale() {
-        assert_eq!(stored_size(668, 1.25, 150, 300), 356);
-        assert_eq!(stored_size(800, 1.0, 100, 356), 800);
-    }
-
-    #[test]
-    fn content_height_follows_zoom_and_stays_on_screen() {
-        assert_eq!(fitted_height(500.0, 1.0, 900.0), Some(500.0));
-        assert_eq!(fitted_height(500.0, 1.5, 900.0), Some(750.0));
-        assert_eq!(fitted_height(1400.0, 1.0, 900.0), Some(900.0));
-        // Widget nằm sát đáy vẫn giữ chiều cao tối thiểu.
-        assert_eq!(fitted_height(500.0, 1.0, 40.0), Some(120.0));
-        assert_eq!(fitted_height(10.0, 1.0, 900.0), Some(120.0));
-        assert_eq!(fitted_height(f64::NAN, 1.0, 900.0), None);
-        assert_eq!(fitted_height(f64::INFINITY, 1.0, 900.0), None);
-        assert_eq!(fitted_height(-5.0, 1.0, 900.0), None);
-    }
-
-    #[test]
-    fn a_window_near_the_bottom_moves_up_and_returns_when_it_shrinks() {
-        // Vùng làm việc 0..1040, lề trong suốt 8 px.
-        let top = |home, height| lifted_top(home, height, 8, 0, 1040);
-        assert_eq!(top(100, 500), 100);
-        assert_eq!(top(712, 500), 548);
-        assert_eq!(top(712, 336), 712);
-        // Nội dung cao hơn màn hình: dừng ở mép trên.
-        assert_eq!(top(712, 2000), -8);
-        // Người dùng cố ý đặt lấp ló phía trên thì giữ nguyên.
-        assert_eq!(top(-50, 336), -50);
-    }
-
-    #[test]
-    fn rounding_noise_keeps_the_previous_size() {
-        // 357 * 0.75 * 1.25 làm tròn thành 335, đảo ngược ra 357.33
-        assert_eq!(stored_size(335, 1.25, 75, 357), 357);
-        assert_eq!(stored_size(334, 1.25, 75, 357), 357);
+    fn scaling_keeps_the_side_opposite_the_dragged_one_still() {
+        let start = Rect {
+            x: 100,
+            y: 200,
+            w: 300,
+            h: 400,
+        };
+        let top_left = scaled_about(start, Edge::from_bits(5), 100, 50);
+        assert_eq!((top_left.x, top_left.y), (250, 400));
+        assert_eq!((top_left.w, top_left.h), (150, 200));
+        let bottom_right = scaled_about(start, Edge::from_bits(10), 100, 150);
+        assert_eq!((bottom_right.x, bottom_right.y), (100, 200));
+        assert_eq!((bottom_right.w, bottom_right.h), (450, 600));
     }
 }

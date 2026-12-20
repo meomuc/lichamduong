@@ -33,7 +33,7 @@ pub const SKINS: [&str; 8] = [
     "qinglu",
 ];
 
-pub const WIDGET_KEYS: [&str; 4] = ["calendar", "tearoff", "reminder", "clock"];
+pub const WIDGET_KEYS: [&str; 5] = ["calendar", "tearoff", "reminder", "clock", "tasks"];
 /// Mặt đồng hồ và cách xếp Bát Quái chọn được, cái đầu là mặc định.
 pub const FACES: [&str; 8] = [
     "theme", "ink", "elements", "bagua", "luopan", "mandala", "zodiac", "dharma",
@@ -90,12 +90,22 @@ pub struct Shown {
     pub sheet: bool,
     /// Thành một tab trong Nhắc nhở.
     pub list: bool,
+    /// Đổ chuông nhắc vào ngày lễ của nhóm, theo `remind_before`. Mặc định tắt.
+    #[serde(default)]
+    pub remind: bool,
 }
 
+/// Mốc nhắc trước ngày lễ, theo phút: đúng ngày, 1 ngày, 2 ngày.
+pub const REMIND_BEFORE: [u32; 3] = [0, 1440, 2880];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Observances {
     pub traditional: Shown,
     pub modern: Shown,
+    /// Chuông nhắc ngày lễ báo trước bao nhiêu phút; mặc định 0 là đúng ngày.
+    #[serde(default, deserialize_with = "unsigned")]
+    pub remind_before: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -282,6 +292,7 @@ pub struct Widgets {
     pub tearoff: Widget,
     pub reminder: Widget,
     pub clock: Widget,
+    pub tasks: Widget,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -318,6 +329,7 @@ impl Config {
             "tearoff" => Some(&self.widgets.tearoff),
             "reminder" => Some(&self.widgets.reminder),
             "clock" => Some(&self.widgets.clock),
+            "tasks" => Some(&self.widgets.tasks),
             _ => None,
         }
     }
@@ -355,11 +367,14 @@ impl Default for Config {
                     traditional: Shown {
                         sheet: true,
                         list: true,
+                        remind: false,
                     },
                     modern: Shown {
                         sheet: true,
                         list: true,
+                        remind: false,
                     },
+                    remind_before: 0,
                 },
             },
             appearance: Appearance {
@@ -374,6 +389,7 @@ impl Default for Config {
                 // Theme Đơn giản mặc định chỉ mở lịch và tờ lịch.
                 reminder: widget(false, 1060, 376, 576),
                 clock: widget(false, 1460, 316, 316),
+                tasks: widget(false, 1060, 356, 520),
             },
             clock: Clock {
                 face: FACES[0].into(),
@@ -484,6 +500,15 @@ fn sanitize(config: Config) -> Config {
         version: 1,
         general: General {
             snap_distance: config.general.snap_distance.min(48),
+            observances: Observances {
+                remind_before: if REMIND_BEFORE.contains(&config.general.observances.remind_before)
+                {
+                    config.general.observances.remind_before
+                } else {
+                    0
+                },
+                ..config.general.observances
+            },
             birth_date: config
                 .general
                 .birth_date
@@ -500,6 +525,7 @@ fn sanitize(config: Config) -> Config {
             calendar: sanitize_widget(config.widgets.calendar),
             tearoff: sanitize_widget(config.widgets.tearoff),
             reminder: sanitize_widget(config.widgets.reminder),
+            tasks: sanitize_widget(config.widgets.tasks),
             clock: Widget {
                 auto_height: true,
                 // Đồng hồ thu được tới 50%, các widget lịch tới 75%.
@@ -598,8 +624,20 @@ impl ConfigStore {
     }
 }
 
+/// Lần đầu chạy sau khi nâng cấp: chuyển vị trí, cỡ và ghim của bản cũ sang `settings.json`.
+pub fn import_previous(data_dir: &Path, scale_at: impl Fn(i32, i32) -> f64) {
+    let read = |name: &str| std::fs::read_to_string(data_dir.join(name)).ok();
+    let (state, pinned) = (read(".window-state.json"), read("pinned.json"));
+    if state.is_some() || pinned.is_some() {
+        // Đã có `settings.json` thì `load` chỉ đọc, không gọi `migrate`.
+        ConfigStore::load(data_dir.join("settings.json"), || {
+            migrate(state.as_deref(), pinned.as_deref(), scale_at)
+        });
+    }
+}
+
 /// Dữ liệu của bản cũ: `.window-state.json` và `pinned.json`.
-pub fn migrate(
+fn migrate(
     window_state: Option<&str>,
     pinned: Option<&str>,
     scale_at: impl Fn(i32, i32) -> f64,
@@ -855,6 +893,7 @@ mod tests {
         let all = Shown {
             sheet: true,
             list: true,
+            remind: false,
         };
         assert_eq!(old.general.observances.traditional, all);
         assert_eq!(old.general.observances.modern, all);
@@ -862,6 +901,28 @@ mod tests {
             serde_json::json!({ "general": { "observances": { "modern": { "list": false } } } });
         let new = apply_patch(&old, patch).unwrap().general.observances;
         assert!(!new.modern.list && new.modern.sheet && new.traditional.list);
+    }
+
+    #[test]
+    fn holiday_reminders_are_off_and_remind_on_the_day_by_default() {
+        let config = Config::default();
+        assert!(!config.general.observances.traditional.remind);
+        assert!(!config.general.observances.modern.remind);
+        assert_eq!(config.general.observances.remind_before, 0);
+        // File của bản cũ không có các mục này: vẫn tắt và báo đúng ngày.
+        let old = parse(r#"{ "general": { "observances": { "traditional": { "sheet": true, "list": true } } } }"#).unwrap();
+        assert!(!old.general.observances.traditional.remind);
+        assert_eq!(old.general.observances.remind_before, 0);
+    }
+
+    #[test]
+    fn the_remind_lead_keeps_only_the_offered_choices() {
+        let (_dir, mut s) = store(None);
+        for (sent, kept) in [(1440, 1440), (2880, 2880), (0, 0), (999, 0), (-5, 0)] {
+            let patch = json!({ "general": { "observances": { "remindBefore": sent } } });
+            let c = s.update(patch).unwrap();
+            assert_eq!(c.general.observances.remind_before, kept, "gửi {sent}");
+        }
     }
 
     #[test]
@@ -1010,13 +1071,13 @@ mod tests {
         );
     }
 
-    fn shown(config: &Config) -> [bool; 4] {
+    fn shown(config: &Config) -> [bool; 5] {
         WIDGET_KEYS.map(|key| config.widget(key).is_some_and(|w| w.visible))
     }
 
     #[test]
     fn a_fresh_install_opens_only_the_calendar_and_the_sheet() {
-        assert_eq!(shown(&Config::default()), [true, true, false, false]);
+        assert_eq!(shown(&Config::default()), [true, true, false, false, false]);
     }
 
     #[test]
@@ -1027,27 +1088,52 @@ mod tests {
         s.update(every.clone()).unwrap();
         s.update(json!({ "appearance": { "skin": "bloc" } }))
             .unwrap();
-        assert_eq!(shown(s.current()), [true; 4]);
+        assert_eq!(shown(s.current()), [true, true, true, true, false]);
         s.update(json!({ "appearance": { "skin": "modern" } }))
             .unwrap();
-        assert_eq!(shown(s.current()), [true, true, false, false]);
+        assert_eq!(shown(s.current()), [true, true, false, false, false]);
         // Bật lại bằng tay thì giữ, kể cả khi chọn lại đúng theme đang dùng.
         s.update(every).unwrap();
         s.update(json!({ "appearance": { "skin": "modern" } }))
             .unwrap();
-        assert_eq!(shown(s.current()), [true; 4]);
+        assert_eq!(shown(s.current()), [true, true, true, true, false]);
         // Giá trị gửi kèm cùng lượt được ưu tiên.
         s.update(json!({ "appearance": { "skin": "bloc" } }))
             .unwrap();
         s.update(json!({ "appearance": { "skin": "modern" }, "widgets": { "clock": { "visible": true } } }))
             .unwrap();
-        assert_eq!(shown(s.current()), [true, true, false, true]);
+        assert_eq!(shown(s.current()), [true, true, false, true, false]);
+    }
+
+    #[test]
+    fn the_first_start_after_upgrading_imports_the_old_positions_and_pins() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = r#"{"widget-tearoff":{"x":600,"y":50,"width":445,"height":820}}"#;
+        std::fs::write(dir.path().join(".window-state.json"), state).unwrap();
+        std::fs::write(dir.path().join("pinned.json"), r#"["widget-reminder"]"#).unwrap();
+        import_previous(dir.path(), |_, _| 1.25);
+        let store = ConfigStore::load(dir.path().join("settings.json"), Config::default);
+        let t = &store.current().widgets.tearoff;
+        assert_eq!((t.x, t.y, t.width, t.height), (600, 50, 356, 656));
+        assert_eq!(store.current().widgets.reminder.layer, Layer::Top);
+    }
+
+    #[test]
+    fn old_files_never_overwrite_settings_and_nothing_is_written_without_them() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("settings.json");
+        import_previous(dir.path(), |_, _| 1.0);
+        assert!(!file.exists());
+        std::fs::write(&file, "{}").unwrap();
+        std::fs::write(dir.path().join("pinned.json"), r#"["widget-clock"]"#).unwrap();
+        import_previous(dir.path(), |_, _| 1.0);
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "{}");
     }
 
     #[test]
     fn upgrading_from_the_old_version_keeps_every_widget_open() {
         let state = r#"{ "widget-clock": { "x": 10, "y": 10 } }"#;
-        assert_eq!(shown(&migrate(Some(state), None, |_, _| 1.0)), [true; 4]);
+        assert_eq!(shown(&migrate(Some(state), None, |_, _| 1.0)), [true; 5]);
         assert_eq!(migrate(None, None, |_, _| 1.0), Config::default());
     }
 

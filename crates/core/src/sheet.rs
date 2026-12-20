@@ -230,10 +230,12 @@ mod tests {
         off.traditional = Shown {
             sheet: false,
             list: true,
+            remind: false,
         };
         off.modern = Shown {
             sheet: false,
             list: true,
+            remind: false,
         };
         let view = sheet_of(date(2026, 9, 2), &off);
         assert!(view.observances.is_empty());

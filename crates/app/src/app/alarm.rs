@@ -118,11 +118,11 @@ impl App {
         if bare {
             screens.truncate(1);
         }
-        let windows: Result<Vec<AlarmWindow>, _> = screens
-            .iter()
-            .enumerate()
-            .map(|(index, rect)| self.alarm_window(index == 0, bare, rect, items))
-            .collect();
+        let windows = open_all(
+            screens.iter().enumerate(),
+            |(index, rect)| self.alarm_window(index == 0, bare, rect, items),
+            hide,
+        );
         match windows {
             Ok(windows) if !windows.is_empty() => {
                 let keep = slint::Timer::default();
@@ -279,20 +279,59 @@ impl App {
     }
 }
 
+/// Mở lần lượt; một cái lỗi thì đóng những cái đã mở, không để cửa sổ mồ côi trên màn hình.
+fn open_all<S, W, E>(
+    screens: impl IntoIterator<Item = S>,
+    mut open: impl FnMut(S) -> Result<W, E>,
+    close: impl FnMut(&W),
+) -> Result<Vec<W>, E> {
+    let mut windows = Vec::new();
+    for screen in screens {
+        match open(screen) {
+            Ok(window) => windows.push(window),
+            Err(e) => {
+                windows.iter().for_each(close);
+                return Err(e);
+            }
+        }
+    }
+    Ok(windows)
+}
+
+fn hide(window: &AlarmWindow) {
+    if let Err(e) = window.hide() {
+        eprintln!("không ẩn được Cửa sổ báo: {e}");
+    }
+}
+
 impl Drop for Alarm {
     /// Bỏ các tay cầm không đóng cửa sổ: phải ẩn tường minh.
     fn drop(&mut self) {
-        for window in &self.windows {
-            if let Err(e) = window.hide() {
-                eprintln!("không ẩn được Cửa sổ báo: {e}");
-            }
-        }
+        self.windows.iter().for_each(hide);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_failing_alarm_window_closes_the_ones_already_open() {
+        let mut closed = Vec::new();
+        let result = open_all(
+            [1, 2, 3, 4],
+            |screen| {
+                if screen == 3 {
+                    Err("lỗi")
+                } else {
+                    Ok(screen)
+                }
+            },
+            |window| closed.push(*window),
+        );
+        assert_eq!(result, Err("lỗi"));
+        assert_eq!(closed, [1, 2]);
+    }
 
     #[test]
     fn the_frameless_alarm_sits_in_the_middle_of_the_primary_screen() {

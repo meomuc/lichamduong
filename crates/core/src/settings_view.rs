@@ -2,7 +2,9 @@
 //! Mỗi thay đổi trở thành một bản vá JSON đi qua `ConfigStore::update` (đọc lại file, trộn, kẹp, ghi).
 
 use crate::clock::FACE_CHOICES;
-use crate::config::{default_look, is_built, Config, Layer, BUILT_SKINS, SKINS, WIDGET_KEYS};
+use crate::config::{
+    default_look, is_built, Config, Layer, BUILT_SKINS, REMIND_BEFORE, SKINS, WIDGET_KEYS,
+};
 use serde_json::{json, Value};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -96,11 +98,19 @@ pub struct Context {
     pub path: String,
 }
 
-pub const WIDGETS: [(&str, &str); 4] = [
+pub const WIDGETS: [(&str, &str); 5] = [
     ("calendar", "Lịch tổng quan"),
     ("tearoff", "Tờ lịch"),
     ("reminder", "Nhắc nhở"),
     ("clock", "Đồng hồ"),
+    ("tasks", "Công việc"),
+];
+
+/// Mốc nhắc ngày lễ, theo phút trước 7 giờ sáng của ngày lễ.
+const REMIND_CHOICES: [(&str, &str); 3] = [
+    ("0", "Đúng ngày"),
+    ("1440", "1 ngày trước"),
+    ("2880", "2 ngày trước"),
 ];
 
 const LAYERS: [(&str, &str); 3] = [
@@ -290,22 +300,6 @@ fn appearance_page(config: &Config) -> Vec<Group> {
         )
         .hint("Màu khó đọc sẽ được tự chỉnh đậm nhạt."),
     ];
-    let saved_face = config.clock.face.as_str();
-    let known = FACE_CHOICES.iter().any(|(id, _)| *id == saved_face);
-    let mut face = Row {
-        selected: if known {
-            saved_face.into()
-        } else {
-            String::new()
-        },
-        options: pairs(&FACE_CHOICES),
-        ..Row::new("clock.face", Kind::Choice, "Mặt đồng hồ")
-    };
-    if !known {
-        face = face.hint(
-            "Mặt đã chọn chưa có trong bản này, đang hiện tạm mặt Tối giản; lựa chọn được giữ.",
-        );
-    }
     vec![
         Group {
             title: "Theme".into(),
@@ -315,11 +309,29 @@ fn appearance_page(config: &Config) -> Vec<Group> {
             title: "Màu sắc".into(),
             rows: colors,
         },
-        Group {
-            title: "Đồng hồ".into(),
-            rows: vec![face],
-        },
     ]
+}
+
+/// Mặt đồng hồ: nằm ở trang Từng widget > Đồng hồ.
+fn clock_face_row(config: &Config) -> Row {
+    let saved_face = config.clock.face.as_str();
+    let known = FACE_CHOICES.iter().any(|(id, _)| *id == saved_face);
+    let face = Row {
+        selected: if known {
+            saved_face.into()
+        } else {
+            String::new()
+        },
+        options: pairs(&FACE_CHOICES),
+        ..Row::new("clock.face", Kind::Choice, "Mặt đồng hồ")
+    };
+    if known {
+        face
+    } else {
+        face.hint(
+            "Mặt đã chọn chưa có trong bản này, đang hiện tạm mặt Tối giản; lựa chọn được giữ.",
+        )
+    }
 }
 
 fn general(config: &Config, ctx: &Context) -> Vec<Group> {
@@ -368,6 +380,29 @@ fn general(config: &Config, ctx: &Context) -> Vec<Group> {
                     "Thành một tab riêng, không đổ chuông.",
                     g.observances.modern.list,
                 ),
+            ],
+        },
+        Group {
+            title: "Chuông ngày lễ".into(),
+            rows: vec![
+                toggle(
+                    "obs.traditional.remind",
+                    "Nhắc ngày truyền thống",
+                    g.observances.traditional.remind,
+                )
+                .hint("Đến ngày lễ âm lịch thì đổ chuông như một nhắc nhở, lúc 7 giờ sáng."),
+                toggle(
+                    "obs.modern.remind",
+                    "Nhắc ngày kỷ niệm",
+                    g.observances.modern.remind,
+                )
+                .hint("Đến ngày kỷ niệm dương lịch thì đổ chuông như một nhắc nhở, lúc 7 giờ sáng."),
+                Row {
+                    selected: g.observances.remind_before.to_string(),
+                    options: pairs(&REMIND_CHOICES),
+                    ..Row::new("obs.remindBefore", Kind::Choice, "Nhắc trước")
+                }
+                .hint("Mặc định là đúng ngày."),
             ],
         },
         Group {
@@ -463,15 +498,22 @@ fn widget_page(config: &Config, key: &str) -> Vec<Group> {
         },
     ];
     if is_clock {
-        groups.push(Group {
-            title: "Mặt đồng hồ".into(),
-            rows: vec![toggle(
-                "clock.showInfo",
-                "Thông tin phong thủy",
-                config.clock.show_info,
-            )
-            .hint("Bảng canh giờ, quẻ và âm lịch dưới mặt đồng hồ.")],
-        });
+        // Mặt đồng hồ là việc chính của widget này nên đứng đầu trang.
+        groups.insert(
+            0,
+            Group {
+                title: "Mặt đồng hồ".into(),
+                rows: vec![
+                    clock_face_row(config),
+                    toggle(
+                        "clock.showInfo",
+                        "Thông tin phong thủy",
+                        config.clock.show_info,
+                    )
+                    .hint("Bảng canh giờ, quẻ và âm lịch dưới mặt đồng hồ."),
+                ],
+            },
+        );
     } else {
         groups.push(Group {
             title: "Chiều cao".into(),
@@ -588,6 +630,20 @@ pub fn change(
             general_patch(json!({ "observances": { "modern": { "sheet": on } } }))
         }
         "obs.modern.list" => general_patch(json!({ "observances": { "modern": { "list": on } } })),
+        "obs.traditional.remind" => {
+            general_patch(json!({ "observances": { "traditional": { "remind": on } } }))
+        }
+        "obs.modern.remind" => {
+            general_patch(json!({ "observances": { "modern": { "remind": on } } }))
+        }
+        "obs.remindBefore" => {
+            let minutes = number()?;
+            if REMIND_BEFORE.iter().any(|m| i64::from(*m) == minutes) {
+                general_patch(json!({ "observances": { "remindBefore": minutes } }))
+            } else {
+                Err(format!("Mốc nhắc không có: {value}"))
+            }
+        }
         "clock.showInfo" => Ok((json!({ "clock": { "showInfo": on } }), Effect::None)),
         "clock.face" if FACE_CHOICES.iter().any(|(f, _)| *f == value) => {
             Ok((json!({ "clock": { "face": value } }), Effect::None))
@@ -784,15 +840,74 @@ mod tests {
     }
 
     #[test]
-    fn the_appearance_page_lists_modes_accents_and_only_existing_faces() {
+    fn the_appearance_page_lists_modes_and_accents_only() {
         let groups = page(&Config::default(), Tab::Appearance, "", &Context::default());
         let theme = find(&groups, "appearance.theme");
         assert_eq!(theme.selected, "light");
         assert_eq!(theme.options.len(), 3);
         assert!(!rows(&groups).iter().any(|r| r.id == "clock.bagua"));
+        // Mặt đồng hồ đã chuyển sang trang Từng widget > Đồng hồ.
+        assert!(!rows(&groups).iter().any(|r| r.id == "clock.face"));
+        assert!(!groups.iter().any(|g| g.title == "Đồng hồ"));
+    }
+
+    #[test]
+    fn the_clock_widget_page_holds_the_face_with_only_existing_faces() {
+        let groups = page(
+            &Config::default(),
+            Tab::Widget,
+            "clock",
+            &Context::default(),
+        );
         let face = find(&groups, "clock.face");
         let ids: Vec<_> = face.options.iter().map(|(id, _)| id.as_str()).collect();
         assert_eq!(ids, ["theme", "luopan", "dharma"]);
+        assert!(groups.iter().any(|g| g.title == "Mặt đồng hồ"));
+        // Các widget khác không có mặt đồng hồ.
+        let calendar = page(
+            &Config::default(),
+            Tab::Widget,
+            "calendar",
+            &Context::default(),
+        );
+        assert!(!rows(&calendar).iter().any(|r| r.id == "clock.face"));
+    }
+
+    #[test]
+    fn holiday_reminders_are_off_and_lead_on_the_day() {
+        let groups = page(
+            &Config::default(),
+            Tab::General,
+            "calendar",
+            &Context::default(),
+        );
+        assert!(!find(&groups, "obs.traditional.remind").on);
+        assert!(!find(&groups, "obs.modern.remind").on);
+        let lead = find(&groups, "obs.remindBefore");
+        assert_eq!(lead.selected, "0");
+        let minutes: Vec<_> = lead.options.iter().map(|(id, _)| id.as_str()).collect();
+        assert_eq!(minutes, ["0", "1440", "2880"]);
+    }
+
+    #[test]
+    fn holiday_reminder_changes_become_observance_patches() {
+        let config = Config::default();
+        let (patch, _) = change(&config, "", "obs.traditional.remind", "on").unwrap();
+        assert_eq!(
+            patch,
+            json!({ "general": { "observances": { "traditional": { "remind": true } } } })
+        );
+        let (patch, _) = change(&config, "", "obs.modern.remind", "off").unwrap();
+        assert_eq!(
+            patch,
+            json!({ "general": { "observances": { "modern": { "remind": false } } } })
+        );
+        let (patch, _) = change(&config, "", "obs.remindBefore", "1440").unwrap();
+        assert_eq!(
+            patch,
+            json!({ "general": { "observances": { "remindBefore": 1440 } } })
+        );
+        assert!(change(&config, "", "obs.remindBefore", "999").is_err());
     }
 
     fn themed(skin: &str) -> Config {
