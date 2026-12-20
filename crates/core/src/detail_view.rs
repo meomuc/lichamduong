@@ -16,7 +16,8 @@ pub struct Row {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Score {
     pub name: String,
-    pub score: String,
+    /// Số sao trên thang 5, có thể lẻ nửa sao.
+    pub stars: f32,
     pub good: bool,
 }
 
@@ -99,7 +100,7 @@ pub fn detail_view(detail: &DayDetail) -> DetailView {
             .iter()
             .map(|a| Score {
                 name: a.name.clone(),
-                score: a.score.to_string(),
+                stars: a.score.clamp(0.0, 5.0),
                 good: a.score >= 2.5,
             })
             .collect(),

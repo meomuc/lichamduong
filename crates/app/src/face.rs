@@ -90,6 +90,28 @@ pub fn tokens(face: Face, colors: &Colors) -> Tokens {
     }
 }
 
+/// Mặt "Theo theme": theme có tranh đồng hồ thì kim giây tô son; mặt chọn tay giữ màu riêng.
+pub fn styled(
+    face: Face,
+    skin: &str,
+    theme: lunar_core::config::Theme,
+    accent: &str,
+) -> (Face, Tokens) {
+    let colors = crate::theme::skin_colors(skin, theme, accent, None, None);
+    let mut plain = tokens(face, &colors);
+    if face == Face::Minimal && crate::skins::dialog(skin).is_some() {
+        plain.second = colors.red;
+    }
+    (face, plain)
+}
+
+/// Nền tranh thay cho mặt "Theo theme" của theme vẽ từ file; số giờ và kim vẫn do Slint vẽ.
+pub fn themed_dial(face: Face, skin: &str, theme: lunar_core::config::Theme) -> Option<String> {
+    (face == Face::Minimal)
+        .then(|| crate::skins::svg(skin, theme, crate::skins::Picture::Clock))
+        .flatten()
+}
+
 fn round(value: f64) -> f64 {
     (value * 100.0).round() / 100.0
 }
@@ -327,6 +349,52 @@ pub fn render(svg: &str, pixels: u32) -> Result<slint::Image, String> {
 mod tests {
     use super::*;
     use crate::theme::colors;
+
+    #[test]
+    fn drawn_themes_paint_their_own_theme_face_with_a_vermilion_second_hand() {
+        for skin in ["inkwash", "qinglu"] {
+            let (face, tokens) = styled(Face::Minimal, skin, Theme::Light, "#17508a");
+            assert_eq!(face, Face::Minimal);
+            let colors = crate::theme::skin_colors(skin, Theme::Light, "#17508a", None, None);
+            assert_eq!(tokens.second, colors.red, "{skin}");
+            assert!(themed_dial(face, skin, Theme::Light).is_some(), "{skin}");
+            // Mặt chọn tay giữ hình của nó.
+            assert!(themed_dial(Face::LuoPan, skin, Theme::Light).is_none());
+        }
+        assert!(themed_dial(Face::Minimal, "modern", Theme::Light).is_none());
+    }
+
+    #[test]
+    fn theme_face_drawings_stay_inside_the_round_dial() {
+        use lunar_core::config::Theme;
+        for skin in ["zen", "bloc", "inkwash", "qinglu"] {
+            let svg = themed_dial(Face::Minimal, skin, Theme::Light).unwrap();
+            let image = render(&svg, SIZE as u32).unwrap();
+            let pixels = image.to_rgba8_premultiplied().unwrap();
+            let alpha = |x: usize, y: usize| pixels.as_slice()[y * SIZE as usize + x].a;
+            // Bốn điểm gần góc, cách tâm hơn bán kính mặt: phải trong suốt.
+            for (x, y) in [(30, 30), (290, 30), (30, 290), (290, 290)] {
+                assert_eq!(alpha(x, y), 0, "{skin}: tranh tràn ra ở ({x}, {y})");
+            }
+        }
+    }
+
+    #[test]
+    fn the_lotus_and_communal_house_theme_faces_are_their_drawings() {
+        use lunar_core::config::Theme;
+        for (skin, numeral) in [("zen", ">XII</text>"), ("bloc", ">12</text>")] {
+            let (face, tokens) = styled(Face::Minimal, skin, Theme::Light, "#9c3d63");
+            assert_eq!(face, Face::Minimal, "{skin}");
+            let colors = crate::theme::skin_colors(skin, Theme::Light, "#9c3d63", None, None);
+            assert_eq!(tokens.second, colors.red, "{skin}");
+            let svg = themed_dial(face, skin, Theme::Light).unwrap_or_else(|| panic!("{skin}"));
+            assert!(svg.contains(numeral), "{skin}");
+        }
+        assert_eq!(
+            styled(Face::LuoPan, "zen", Theme::Light, "#9c3d63").0,
+            Face::LuoPan
+        );
+    }
     use chrono::NaiveDate;
     use lunar_core::config::Theme;
     use lunar_core::fengshui::clock_info;

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Theme dinh · Cài đặt</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#777;font:13px/20px "Segoe UI Variable Text","Segoe UI",sans-serif;padding:16px;display:flex;flex-direction:column;gap:24px;align-items:center}
+.light{--paper:#F9F1DE;--surface:#F0E3C6;--line:#D9C39A;--edge:#86704A;--ink:#2B1D14;--muted:#5E4B38;--on:#FFFFFF;--gold:#795100;--band:#7A2618;--stroke:#F9F1DE;--accent:#1F4E79}
+.dark{--paper:#1A1210;--surface:#271B17;--line:#48332A;--edge:#9C806A;--ink:#F3E7D0;--muted:#C4AE92;--on:#1A1210;--gold:#E2B04E;--band:#521A13;--stroke:#E2B04E;--accent:#6D8CA8}
+.cap{font-weight:700;color:#000;background:#fffd;padding:4px 12px}
+.win{width:780px;flex:none;height:600px;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;box-shadow:0 4px 24px #0006;overflow:hidden}
+.title{height:32px;background:var(--surface);display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:12px;flex:none}
+.band{display:block;width:100%;height:12px;background:var(--band);color:var(--stroke);flex:none}
+.body{flex:1;display:flex;min-height:0}
+nav{width:176px;flex:none;background:var(--surface);padding:12px 8px;display:flex;flex-direction:column;gap:4px}
+main{flex:1;min-width:0;overflow:auto;padding:12px 24px 24px;position:relative}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:4px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+nav button{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;text-align:left;font:400 15px/32px "Times New Roman",serif;color:var(--muted)}
+nav button .ic{color:var(--gold)}
+nav button:hover{background:var(--line);color:var(--ink)}
+.sel{color:var(--accent)!important;font-weight:700!important;font-style:italic!important;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+h1{font:700 22px/32px "Times New Roman",serif;margin-bottom:4px}
+h2{font:700 16px/28px "Times New Roman",serif}
+.orn{height:16px;display:flex;align-items:center;gap:8px;margin:8px 0 4px}
+.orn::before,.orn::after{content:"";flex:1;height:1px;background:var(--line)}
+.orn svg{width:48px;height:16px;fill:none;stroke:var(--accent);stroke-width:1;flex:none}
+.orn.cloud svg{width:64px;stroke:var(--gold)}
+.row{display:flex;align-items:center;gap:12px;padding:6px 0}
+.row>div:first-child{flex:1}
+.meta{display:block;font-size:11px;line-height:16px;color:var(--muted)}
+.opts{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.opts button{height:24px;padding:0 8px;color:var(--muted)}
+.opts button:hover{background:var(--surface);color:var(--ink)}
+.sw{width:44px;height:24px;border-radius:12px;background:var(--surface);position:relative;flex:none;box-shadow:inset 0 0 0 1px var(--edge)}
+.sw i{position:absolute;width:16px;height:16px;border-radius:8px;top:4px;left:4px;background:var(--muted)}
+.sw[aria-checked=true]{background:var(--accent)}
+.sw[aria-checked=true] i{left:24px;background:var(--on)}
+.state{width:24px;font-size:11px;color:var(--muted)}
+.range{display:flex;gap:12px;align-items:center}
+.range input{flex:1;accent-color:var(--accent)}
+.range output{width:44px;text-align:right}
+.opts button.dot{width:24px;height:24px;padding:0;border-radius:50%;box-shadow:0 0 0 1px var(--edge)}
+.opts button.dot[aria-pressed=true]{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--accent)}
+.field{height:32px;background:var(--surface);border:0;border-radius:4px;color:var(--ink);font:inherit;padding:0 8px;width:96px}
+.opts button.tb,.tb{height:28px;padding:0 12px;background:var(--surface);color:var(--ink)}
+.tb:hover{background:var(--line)}
+
+/* thẻ chọn theme */
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0}
+.card{position:relative;padding:12px;text-align:center}
+.card:hover{background:var(--surface)}
+.card .name{display:block;margin-top:6px;font:700 14px/20px "Times New Roman",serif}
+.card[aria-checked=true] .name{color:var(--accent);font-style:italic;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.card>.frame{display:none}
+.card[aria-checked=true]>.frame{display:block}
+.mini{height:96px;border-radius:4px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 3px #0004}
+.mini i{display:block;height:8px;flex:none}
+.mini b{font:700 44px/64px var(--f);display:block}
+.mini small{font-size:10px;line-height:12px;display:block}
+
+/* khung góc mây */
+.framed{position:relative;padding:16px}
+.frame{position:absolute;inset:0;pointer-events:none}
+.frame svg{position:absolute;width:24px;height:24px;fill:none;stroke:var(--gold);stroke-width:1;stroke-linecap:round}
+.frame .a{left:0;top:0}.frame .b{right:0;top:0;transform:scaleX(-1)}.frame .c{left:0;bottom:0;transform:scaleY(-1)}.frame .d{right:0;bottom:0;transform:scale(-1)}
+.frame s{position:absolute;background:var(--gold);opacity:.55}
+.frame s.t,.frame s.u{left:24px;right:24px;height:1px}.frame s.l,.frame s.r{top:24px;bottom:24px;width:1px}
+.frame s.t{top:0}.frame s.u{bottom:0}.frame s.l{left:0}.frame s.r{right:0}
+.roof{position:absolute;right:16px;top:8px;width:160px;height:64px;fill:none;stroke:var(--gold);stroke-width:1.25;opacity:.22;pointer-events:none}
+.turn{animation:turn .24s ease-out}
+@keyframes turn{from{opacity:0;transform:translateX(12px)}}
+@media (prefers-reduced-motion:reduce){.turn{animation:none}}
+</style>
+</head>
+<body>
+<script>
+const CORNER="M.5 24V13C.5 9 3 6.5 6.5 6.5C6.5 3 9 .5 13 .5H24 M6.5 6.5C10 6 12.5 9 11 11.5C9.5 14 5.5 13 6 10.5C6.3 9 8.5 9 8.5 10.5";
+const ROOF="M58 22C90 28 150 28 182 22 M58 22C51 21 48 14 53 11C58 9 62 15 57 17 M182 22C189 21 192 14 187 11C182 9 178 15 183 17 M120 11C124 11 127 14 127 18C127 22 124 25 120 25C116 25 113 22 113 18C113 14 116 11 120 11Z M58 22C50 40 36 52 14 53C9 53 5 50 4 44C9 57 22 64 40 62C90 57 150 57 200 62C218 64 231 57 236 44C235 50 231 53 226 53C204 52 190 40 182 22 M52 63V88 M80 60V88 M160 60V88 M188 63V88 M52 70H188 M34 88H206 M24 94H216";
+const MARKS={general:"M3 11C7 11 9 8 10 5H14C15 8 17 11 21 11 M3 11C3 13 5 13 6 13H18C19 13 21 13 21 11 M7 13V20 M17 13V20 M4 20H20 M12 5V3",widget:"M12 3C17 3 21 7 21 12C21 17 17 21 12 21C7 21 3 17 3 12C3 7 7 3 12 3Z M12 3C9 7 9 9 12 12C15 9 15 7 12 3Z M12 21C9 17 9 15 12 12C15 15 15 17 12 21Z M3 12C7 9 9 9 12 12C9 15 7 15 3 12Z M21 12C17 9 15 9 12 12C15 15 17 15 21 12Z",appearance:"M12 3C16 7 16 12 12 15C8 12 8 7 12 3Z M12 15C13 11 16 9 20 9C20 13 17 16 12 15Z M12 15C11 11 8 9 4 9C4 13 7 16 12 15Z M12 15V21",about:"M7 17C8 14 7 8 12 6C17 8 16 14 17 17Z M12 6V3 M5 17H19 M10 20.5H14"};
+const LOTUS="M24 2C28 6 28 10 24 13C20 10 20 6 24 2Z M24 13C24 9 28 6 33 6C33 10 29 13 24 13Z M24 13C24 9 20 6 15 6C15 10 19 13 24 13Z M24 13C28 10 33 10 38 11C34 15 28 15 24 13Z M24 13C20 10 15 10 10 11C14 15 20 15 24 13Z";
+const CLOUD="M2 13H18C13 13 13 6 19 7C19 2 28 1 30 6C32 2 41 2 41 8C47 6 50 13 44 13H62";
+const THEMES={
+ modern:{name:"Đơn giản",desc:"Giấy lịch ấm, gọn nhẹ.",f:"Cambria,serif",paper:"#FFFDF8",band:"#B91C1C",ink:"#0F172A",accents:[["#1E3A8A","Xanh chàm"],["#A62C21","Đỏ son"],["#166534","Xanh lục"],["#6D4B06","Nâu đồng"],["#4A5D4E","Xanh rêu"],["#6B21A8","Tím"]],
+   note:"Theme Đơn giản chỉ mở Lịch tổng quan và Tờ lịch. Đồng hồ và Nhắc nhở được tắt khi chuyển sang theme này; bật lại trong Từng widget hoặc menu khay."},
+ zen:{name:"Thiền · Liên Hoa",desc:"Hoa sen, pháp luân, sóng nước.",f:"'Palatino Linotype',serif",paper:"#FBF7EC",band:"#7E3552",ink:"#9C3D63",accents:[["#9C3D63","Sen hồng"],["#4A5D4E","Xanh rêu"],["#7A5205","Hoàng y"],["#2C5A78","Lam đêm"]]},
+ bloc:{name:"Đình Làng · Sen Gốm",desc:"Mái ngói, mây cổ, giấy dó.",f:"'Times New Roman',serif",paper:"#F9F1DE",band:"#7A2618",ink:"#1F4E79",accents:[["#1F4E79","Men lam"],["#6B3E1F","Gỗ lim"],["#2D6355","Men ngọc"],["#45382C","Mực nho"]]},
+};
+const sv=(d,vb,cls)=>`<svg class="${cls}" viewBox="0 0 ${vb}" aria-hidden="true"><path d="${d}"/></svg>`;
+const ic=k=>sv(MARKS[k],"24 24","ic");
+const orn=(c="")=>`<div class="orn ${c}">${c?sv(CLOUD,"64 16",""):sv(LOTUS,"48 16","")}</div>`;
+const frame=`<span class="frame">${["a","b","c","d"].map(c=>sv(CORNER,"24 24",c)).join("")}<s class="t"></s><s class="u"></s><s class="l"></s><s class="r"></s></span>`;
+const band=id=>`<svg class="band" aria-hidden="true"><defs><pattern id="${id}" width="16" height="12" patternUnits="userSpaceOnUse"><path d="M0 1C0 5 3 6 8 6C13 6 16 5 16 1 M0 6C0 10 3 11 8 11C13 11 16 10 16 6 M8 6V11" fill="none" stroke="currentColor"/></pattern></defs><rect width="100%" height="12" fill="url(#${id})"/></svg>`;
+const sw=(label,on,hint="")=>`<div class="row"><div>${label}${hint?`<span class="meta">${hint}</span>`:""}</div><span class="state">${on?"Bật":"Tắt"}</span><button class="sw" role="checkbox" aria-checked="${on}" aria-label="${label}"><i></i></button></div>`;
+const ch=(label,opts,on,hint="")=>`<div class="row"><div>${label}${hint?`<span class="meta">${hint}</span>`:""}</div><div class="opts" role="group" aria-label="${label}">${opts.map(o=>`<button class="${o==on?'sel':''}" aria-pressed="${o==on}">${o}</button>`).join("")}</div></div>`;
+const sl=(label,v,lo,hi,u,hint="")=>`<div class="row" style="display:block"><div>${label}</div>${hint?`<span class="meta">${hint}</span>`:""}<div class="range"><input type="range" min="${lo}" max="${hi}" value="${v}" aria-label="${label}" oninput="this.nextElementSibling.value=this.value+'${u}'"><output>${v}${u}</output></div></div>`;
+const colors=(label,list,hint="")=>`<div class="row" style="display:block"><div>${label}</div>${hint?`<span class="meta">${hint}</span>`:""}<div class="opts" style="gap:8px;margin-top:6px"><button class="sel">Theo theme</button>${list.map(c=>`<button class="dot" style="background:${c}" aria-label="${c}"></button>`).join("")}<button>Chọn…</button><input class="field" placeholder="#rrggbb" aria-label="${label}: mã màu"></div></div>`;
+
+function appearance(s){
+  const t=THEMES[s.theme];
+  return `<h2>Theme</h2>
+  <div class="cards" role="radiogroup" aria-label="Theme">${Object.entries(THEMES).map(([id,x])=>`
+    <button class="card" role="radio" aria-checked="${id==s.theme}" data-theme="${id}">${frame}
+      <span class="mini" style="background:${x.paper};--f:${x.f}"><i style="background:${x.band}"></i><b style="color:${x.ink}">12</b><small style="color:#444">4/11 âm · Thứ Bảy</small></span>
+      <span class="name">${x.name}</span><span class="meta">${x.desc}</span></button>`).join("")}</div>
+  <span class="meta">Đổi theme không làm dời widget. Mỗi theme nhớ chế độ màu và màu nhấn riêng.${t.note?" "+t.note:""}</span>
+  ${orn()}
+  ${ch("Chế độ màu",["Sáng","Tối","Trong mờ"],s.mode=="dark"?"Tối":"Sáng",`Áp cho các widget theo theme ${t.name}.`)}
+  <div class="row"><div>Màu nhấn<span class="meta">Màu khó đọc sẽ được tự chỉnh đậm nhạt.</span></div><div class="opts" style="gap:12px">${t.accents.map((a,i)=>`<button class="dot" style="background:${a[0]}" aria-pressed="${i==0}" aria-label="${a[1]}" title="${a[1]}"></button>`).join("")}<input class="field" value="${t.accents[0][0]}" aria-label="Màu nhấn: mã màu"></div></div>
+  ${orn("cloud")}<h2>Đồng hồ</h2>
+  ${ch("Mặt đồng hồ",["Theo theme","La Kinh","Pháp luân"],"Theo theme")}`;
+}
+const general=()=>`<h2>Hệ thống</h2>${sw("Khởi động cùng Windows",true)}
+  ${orn()}<h2>Ngày lễ và kỷ niệm</h2>
+  ${sw("Ngày truyền thống trên Tờ lịch",true,"Lễ theo âm lịch: Tết, Rằm, Giỗ Tổ…")}${sw("Ngày truyền thống trong Nhắc nhở",true,"Thành một tab riêng, không đổ chuông.")}
+  ${sw("Ngày kỷ niệm trên Tờ lịch",true,"Ngày theo dương lịch: Quốc khánh, Nhà giáo…")}${sw("Ngày kỷ niệm trong Nhắc nhở",false,"Thành một tab riêng, không đổ chuông.")}
+  ${orn("cloud")}<h2>Xem ngày theo tuổi</h2>
+  <div class="row" style="display:block"><div>Ngày sinh (dương lịch)</div><span class="meta">Ngày sinh được gửi tới xemngay.com để tra ngày hợp tuổi, và lưu trên máy này.</span><div class="opts" style="margin-top:6px;gap:8px"><input class="field" style="width:160px" placeholder="ngày/tháng/năm" aria-label="Ngày sinh"><button class="tb">Xóa</button></div></div>
+  ${orn()}<h2>Nhắc nhở</h2>${sw("Bắt buộc tắt khi đến giờ nhắc",true,"Phủ mọi màn hình cho tới khi bấm Tắt hoặc Nhắc lại.")}
+  ${orn("cloud")}<h2>Căn chỉnh</h2>${sw("Hít vào mép",true,"Thả widget gần mép màn hình hoặc widget khác để tự căn thẳng.")}${sl("Khoảng hút",12,4,48,"px")}
+  ${orn()}<h2>File cấu hình</h2><span class="meta">%APPDATA%\\vn.lunarwidget.desktop\\settings.json</span><span class="meta">Sửa file bằng trình soạn thảo, lưu lại rồi nhấn Nạp lại.</span><div class="opts" style="gap:8px;margin-top:6px"><button class="tb">Mở file cấu hình</button><button class="tb">Nạp lại</button></div>`;
+const widget=()=>`<div class="opts" role="tablist" style="margin-bottom:4px">${["Lịch tổng quan","Tờ lịch","Nhắc nhở","Đồng hồ"].map((n,i)=>`<button role="tab" class="${i==0?'sel':''}">${n}</button>`).join("")}</div>
+  ${orn()}<h2>Cửa sổ</h2>${sw("Hiển thị",true)}${ch("Lớp hiển thị",["Gắn desktop","Bình thường","Trên cùng"],"Gắn desktop","Nằm dưới mọi cửa sổ và vẫn hiện khi nhấn Win+D.")}${sw("Khóa vị trí",false,"Không kéo hay đổi cỡ được.")}${sw("Bấm xuyên",false,"Chuột đi xuyên qua widget. Giữ Alt để thao tác.")}
+  ${orn("cloud")}<h2>Hiển thị</h2>${sl("Độ đậm",100,10,100,"%","Càng thấp càng trong suốt.")}${sw("Rõ lên khi di chuột vào",false)}${sl("Kích thước",100,75,150,"%","Phóng to hay thu nhỏ toàn bộ widget.")}
+  ${orn()}<h2>Chiều cao</h2>${sw("Chiều cao theo nội dung",true,"Chỉ kéo được bề ngang; nội dung dài quá màn hình thì cuộn.")}
+  ${orn("cloud")}<h2>Chữ và nền</h2>${sl("Cỡ chữ",100,85,130,"%","Chỉ đổi chữ, giữ nguyên khung.")}${colors("Màu chữ",["#0F172A","#FFFFFF","#1E3A8A","#78350F"],"Màu khó đọc trên nền hiện tại sẽ được tự chỉnh đậm nhạt.")}${colors("Màu nền",["#FCE7F3","#FEF3C7","#DCFCE7","#DBEAFE","#172554","#1F2937"])}<div class="row"><button class="tb">Áp cho ba widget lịch</button></div>`;
+const about=()=>`<div class="framed" style="display:flex;gap:16px;align-items:center;margin-top:4px">${frame}<div><h2 style="font-size:20px">Lịch Âm Dương</h2><span class="meta">Phiên bản · Tác giả: Anh Tiên Sinh</span></div></div>
+  ${orn()}<h2>Ủng hộ tác giả</h2><p>Phần mềm miễn phí, mọi tính năng dùng được ngay, không quảng cáo. Nếu thấy hữu ích, bạn có thể mời tác giả một ly cà phê.</p><div class="row"><button class="tb">Mời tác giả ly cà phê</button></div>
+  ${orn("cloud")}<h2>Dữ liệu và quyền riêng tư</h2><p>Nội dung ngày tốt xấu lấy từ xemngay.com, chỉ để tham khảo. Âm lịch tính theo thuật toán của Hồ Ngọc Đức. Nhắc nhở và cài đặt lưu trên máy này.</p>`;
+
+const PAGES={general:["Chung",general],widget:["Từng widget",widget],appearance:["Giao diện",appearance],about:["Giới thiệu",about]};
+const q=new URLSearchParams(location.search);
+let uid=0;
+function draw(el,s,move){
+  el.className="win "+s.mode;
+  el.innerHTML=`<div class="title"><span>Cài đặt</span><span>─ &nbsp; ☐ &nbsp; ✕</span></div>${band("b"+(uid++))}<div class="body">
+    <nav aria-label="Nhóm cài đặt">${Object.entries(PAGES).map(([k,[n]])=>`<button class="${k==s.tab?'sel':''}" data-tab="${k}">${ic(k)}${n}</button>`).join("")}</nav>
+    <main><svg class="roof" viewBox="0 0 240 96" aria-hidden="true"><path d="${ROOF}"/></svg><div class="page ${move?'turn':''}"><h1>${PAGES[s.tab][0]}</h1>${PAGES[s.tab][1](s)}</div></main></div>`;
+}
+const list=q.get("tab")?[[q.get("tab"),q.get("mode")||"light"]]:[["appearance","light"],["appearance","dark"],["general","light"],["widget","dark"],["about","light"]];
+for(const [tab,mode] of list){
+  const s={tab,mode,theme:"bloc"};
+  if(!q.get("tab")){const cap=document.createElement("div");cap.className="cap";cap.textContent=PAGES[tab][0]+" · "+(mode=="dark"?"Tối":"Sáng");document.body.appendChild(cap);}
+  const el=document.createElement("section");document.body.appendChild(el);draw(el,s);
+  el.addEventListener("click",e=>{
+    const t=e.target.closest("[data-tab]"),c=e.target.closest("[data-theme]");
+    if(t){s.tab=t.dataset.tab;draw(el,s,true);return}
+    if(c){s.theme=c.dataset.theme;draw(el,s);return}
+    const b=e.target.closest(".sw");if(b){const on=b.getAttribute("aria-checked")!="true";b.setAttribute("aria-checked",on);b.previousElementSibling.textContent=on?"Bật":"Tắt";return}
+    const d=e.target.closest(".dot");if(d){d.parentNode.querySelectorAll(".dot").forEach(x=>x.setAttribute("aria-pressed",x==d));return}
+    const o=e.target.closest(".opts button:not(.tb)");if(o){o.parentNode.querySelectorAll("button").forEach(x=>{x.classList.toggle("sel",x==o);x.setAttribute("aria-pressed",x==o)});if(/^(Sáng|Tối)$/.test(o.textContent)){s.mode=o.textContent=="Tối"?"dark":"light";draw(el,s)}}
+  });
+}
+</script>
+</body>
+</html>

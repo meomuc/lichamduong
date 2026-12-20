@@ -1,8 +1,9 @@
 //! Cửa sổ báo: phủ mọi màn hình khi đến giờ, giữ trên cùng cho tới khi người dùng tắt.
 
-use super::{push_theme, App};
+use super::{push_theme, App, ALARM_THEME};
 use crate::{notify, win, AlarmRow, AlarmWindow, Theme};
 use lunar_core::alarm_queue::AlarmItem;
+use lunar_core::snap::Rect;
 use slint::winit_030::WinitWindowAccessor;
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::rc::Rc;
@@ -13,8 +14,18 @@ const READY_LIMIT: Duration = Duration::from_secs(5);
 /// Nút khóa từng này sau khi có nhắc nhở mới, để phím Enter đang giữ không tắt nhầm.
 const GRACE: Duration = Duration::from_millis(1000);
 const KEEP_ON_TOP: Duration = Duration::from_millis(500);
+/// Chờ từng này sau khi mở mới canh giữa Cửa sổ báo không nền.
+const PLACE_AFTER: Duration = Duration::from_millis(30);
 /// Số dòng tối đa trong danh sách; phần còn lại ghi "Còn N nhắc nhở khác".
 const MAX_ROWS: usize = 5;
+
+/// Góc trên trái (pixel vật lý) để khối rộng `w` cao `h` nằm giữa `screen`.
+fn centered(screen: &Rect, w: i32, h: i32) -> (i32, i32) {
+    (
+        screen.x + ((screen.w - w) / 2).max(0),
+        screen.y + ((screen.h - h) / 2).max(0),
+    )
+}
 
 /// Các cửa sổ báo đang mở (một cho mỗi màn hình) và đồng hồ giữ chúng.
 pub struct Alarm {
@@ -23,6 +34,20 @@ pub struct Alarm {
     _keep: slint::Timer,
     unlock: slint::Timer,
     shown: Vec<String>,
+    /// Theme có hộp thoại riêng: một cửa sổ không nền, đặt giữa màn hình này.
+    bare: Option<Rect>,
+}
+
+impl Alarm {
+    /// Cửa sổ không nền cao theo nội dung nên phải canh giữa lại khi nội dung đổi.
+    fn center(&self) {
+        let Some(screen) = self.bare else { return };
+        for window in &self.windows {
+            let size = window.window().size();
+            let (x, y) = centered(&screen, size.width as i32, size.height as i32);
+            win::move_to(window.window(), x, y);
+        }
+    }
 }
 
 fn row(item: &AlarmItem) -> AlarmRow {
@@ -87,12 +112,17 @@ impl App {
     }
 
     fn open_alarm(self: &Rc<Self>, items: &[AlarmItem]) {
-        let screens = win::monitors();
-        let windows: Result<Vec<AlarmWindow>, _> = screens
-            .iter()
-            .enumerate()
-            .map(|(index, rect)| self.alarm_window(index == 0, rect, items))
-            .collect();
+        let mut screens = win::monitors();
+        // Không lớp mờ thì màn hình phụ không có gì để hiện.
+        let bare = crate::skins::dialog(&self.session.borrow().config().appearance.skin).is_some();
+        if bare {
+            screens.truncate(1);
+        }
+        let windows = open_all(
+            screens.iter().enumerate(),
+            |(index, rect)| self.alarm_window(index == 0, bare, rect, items),
+            hide,
+        );
         match windows {
             Ok(windows) if !windows.is_empty() => {
                 let keep = slint::Timer::default();
@@ -111,8 +141,18 @@ impl App {
                     _keep: keep,
                     unlock: slint::Timer::default(),
                     shown: items.iter().map(|i| i.id.clone()).collect(),
+                    bare: screens.first().copied().filter(|_| bare),
                 });
                 self.lock_alarm();
+                // Cỡ cửa sổ chỉ biết được sau khi hệ điều hành tạo nó.
+                let app = Rc::downgrade(self);
+                slint::Timer::single_shot(PLACE_AFTER, move || {
+                    if let Some(app) = app.upgrade() {
+                        if let Some(alarm) = app.alarm.borrow().as_ref() {
+                            alarm.center();
+                        }
+                    }
+                });
             }
             Ok(_) => self.alarm_to_toast(),
             Err(e) => {
@@ -125,11 +165,16 @@ impl App {
     fn alarm_window(
         self: &Rc<Self>,
         primary: bool,
-        rect: &lunar_core::snap::Rect,
+        bare: bool,
+        rect: &Rect,
         items: &[AlarmItem],
     ) -> Result<AlarmWindow, slint::PlatformError> {
         let window = AlarmWindow::new()?;
-        push_theme(&window.global::<Theme>(), &self.session.borrow(), "");
+        push_theme(
+            &window.global::<Theme>(),
+            &self.session.borrow(),
+            ALARM_THEME,
+        );
         window.set_primary(primary);
         fill(&window, items);
         // Alt+F4 và nút đóng của hệ thống không tắt được nhắc nhở: chỉ nút "Tắt" mới ghi "đã báo".
@@ -167,7 +212,9 @@ impl App {
         window.show()?;
         let w = window.window();
         w.set_position(slint::PhysicalPosition::new(rect.x, rect.y));
-        w.set_size(slint::PhysicalSize::new(rect.w as u32, rect.h as u32));
+        if !bare {
+            w.set_size(slint::PhysicalSize::new(rect.w as u32, rect.h as u32));
+        }
         Ok(window)
     }
 
@@ -204,6 +251,7 @@ impl App {
                 for window in &alarm.windows {
                     win::hold_on_top(window.window(), task_manager);
                 }
+                alarm.center();
                 false
             }
         };
@@ -231,13 +279,70 @@ impl App {
     }
 }
 
+/// Mở lần lượt; một cái lỗi thì đóng những cái đã mở, không để cửa sổ mồ côi trên màn hình.
+fn open_all<S, W, E>(
+    screens: impl IntoIterator<Item = S>,
+    mut open: impl FnMut(S) -> Result<W, E>,
+    close: impl FnMut(&W),
+) -> Result<Vec<W>, E> {
+    let mut windows = Vec::new();
+    for screen in screens {
+        match open(screen) {
+            Ok(window) => windows.push(window),
+            Err(e) => {
+                windows.iter().for_each(close);
+                return Err(e);
+            }
+        }
+    }
+    Ok(windows)
+}
+
+fn hide(window: &AlarmWindow) {
+    if let Err(e) = window.hide() {
+        eprintln!("không ẩn được Cửa sổ báo: {e}");
+    }
+}
+
 impl Drop for Alarm {
     /// Bỏ các tay cầm không đóng cửa sổ: phải ẩn tường minh.
     fn drop(&mut self) {
-        for window in &self.windows {
-            if let Err(e) = window.hide() {
-                eprintln!("không ẩn được Cửa sổ báo: {e}");
-            }
-        }
+        self.windows.iter().for_each(hide);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_failing_alarm_window_closes_the_ones_already_open() {
+        let mut closed = Vec::new();
+        let result = open_all(
+            [1, 2, 3, 4],
+            |screen| {
+                if screen == 3 {
+                    Err("lỗi")
+                } else {
+                    Ok(screen)
+                }
+            },
+            |window| closed.push(*window),
+        );
+        assert_eq!(result, Err("lỗi"));
+        assert_eq!(closed, [1, 2]);
+    }
+
+    #[test]
+    fn the_frameless_alarm_sits_in_the_middle_of_the_primary_screen() {
+        let screen = Rect {
+            x: -1920,
+            y: 40,
+            w: 1920,
+            h: 1080,
+        };
+        assert_eq!(centered(&screen, 600, 500), (-1260, 330));
+        // Nội dung cao hơn màn hình thì giữ mép trên còn thấy được.
+        assert_eq!(centered(&screen, 600, 1200), (-1260, 40));
     }
 }

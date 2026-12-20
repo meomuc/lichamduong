@@ -5,25 +5,31 @@ use lunar_core::snap::Rect;
 use slint::winit_030::{winit::platform::windows::WindowAttributesExtWindows, WinitWindowAccessor};
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::mpsc::{channel, Receiver};
 use windows_sys::Win32::Foundation::{
     CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, ERROR_SUCCESS, HANDLE, HWND, LPARAM, LRESULT,
     RECT, WPARAM,
 };
 use windows_sys::Win32::Graphics::Gdi::{
-    EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFO,
+    EnumDisplayMonitors, GetMonitorInfoW, MonitorFromPoint, HDC, HMONITOR, MONITORINFO,
+    MONITOR_DEFAULTTONEAREST,
 };
 use windows_sys::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows_sys::Win32::System::Diagnostics::Debug::MessageBeep;
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::System::Registry::{
-    RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegQueryValueExW, RegSetValueExW, HKEY,
-    HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_BINARY, REG_OPTION_NON_VOLATILE, REG_SZ,
+    RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegEnumKeyExW, RegOpenKeyExW, RegQueryValueExW,
+    RegSetValueExW, HKEY, HKEY_CURRENT_USER, KEY_ENUMERATE_SUB_KEYS, KEY_QUERY_VALUE,
+    KEY_SET_VALUE, REG_BINARY, REG_DWORD, REG_OPTION_NON_VOLATILE, REG_SZ,
 };
 use windows_sys::Win32::System::Threading::CreateMutexW;
 use windows_sys::Win32::UI::Controls::Dialogs::{
     ChooseColorW, CC_FULLOPEN, CC_RGBINIT, CHOOSECOLORW,
 };
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_MENU};
+use windows_sys::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+    GetAsyncKeyState, VK_LBUTTON, VK_MENU, VK_RBUTTON,
+};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, FindWindowW, GetClassNameW, GetCursorPos, GetForegroundWindow,
     GetWindowLongPtrW, GetWindowLongW, GetWindowRect, GetWindowThreadProcessId, IsIconic,
@@ -132,6 +138,27 @@ pub fn work_areas() -> Vec<Rect> {
     enumerate(false)
 }
 
+/// Tỉ lệ DPI của màn hình gần điểm `(x, y)` nhất (1.0 = 100%). Chỉ đúng sau khi winit đã khai
+/// tiến trình nhận biết DPI theo từng màn hình.
+pub fn scale_at(x: i32, y: i32) -> f64 {
+    // Lệch vào trong một chút để cửa sổ sát mép vẫn thuộc đúng màn hình.
+    let point = windows_sys::Win32::Foundation::POINT {
+        x: x.saturating_add(20),
+        y: y.saturating_add(20),
+    };
+    let (mut dpi_x, mut dpi_y) = (0u32, 0u32);
+    // SAFETY: hàm chỉ đọc; hai biến nhận kết quả sống suốt lời gọi.
+    let status = unsafe {
+        let monitor = MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST);
+        GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y)
+    };
+    if status == 0 && dpi_x > 0 {
+        f64::from(dpi_x) / 96.0
+    } else {
+        1.0
+    }
+}
+
 /// Toàn bộ từng màn hình (kể cả vùng thanh tác vụ), màn hình chính đứng đầu: chỗ Cửa sổ báo phủ lên.
 pub fn monitors() -> Vec<Rect> {
     enumerate(true)
@@ -162,6 +189,14 @@ pub fn cursor() -> (i32, i32) {
     // SAFETY: `point` là biến cục bộ nhận kết quả.
     unsafe { GetCursorPos(&mut point) };
     (point.x, point.y)
+}
+
+/// Nút chuột chính đang giữ (xét cả hai nút vì người thuận tay trái đổi chỗ chúng).
+pub fn mouse_down() -> bool {
+    // SAFETY: hàm chỉ đọc trạng thái nút chuột.
+    unsafe {
+        GetAsyncKeyState(i32::from(VK_LBUTTON)) < 0 || GetAsyncKeyState(i32::from(VK_RBUTTON)) < 0
+    }
 }
 
 /// Phím Alt đang giữ.
@@ -548,6 +583,77 @@ fn remove(key: HKEY, name: &str) {
     unsafe { RegDeleteValueW(key, name.as_ptr()) };
 }
 
+/// Khóa Windows lưu cài đặt từng biểu tượng khay.
+pub const TRAY_SETTINGS_KEY: &str = "Control Panel\\NotifyIconSettings";
+
+/// Đặt `IsPromoted` cho các mục khay của `exe` dưới khóa `root`: biểu tượng nằm thẳng trên thanh tác vụ
+/// thay vì trong ô mũi tên. Trả về số mục đã đặt; 0 là Windows chưa tạo mục.
+pub fn pin_tray_icon(root: &str, exe: &std::path::Path) -> usize {
+    let wanted = exe.to_string_lossy().to_lowercase();
+    let root_path = wide(root);
+    let mut parent: HKEY = std::ptr::null_mut();
+    // SAFETY: đường dẫn kết thúc bằng 0; `parent` là biến cục bộ nhận kết quả. Mở để đọc, không tạo khóa.
+    let opened = unsafe {
+        RegOpenKeyExW(
+            HKEY_CURRENT_USER,
+            root_path.as_ptr(),
+            0,
+            KEY_ENUMERATE_SUB_KEYS,
+            &mut parent,
+        )
+    };
+    if opened != ERROR_SUCCESS {
+        return 0;
+    }
+    let mut names = Vec::new();
+    loop {
+        let mut name = [0u16; 256];
+        let mut length = name.len() as u32;
+        // SAFETY: bộ đệm `name` đủ chỗ cho `length` ký tự; các con trỏ tùy chọn để null.
+        let status = unsafe {
+            RegEnumKeyExW(
+                parent,
+                names.len() as u32,
+                name.as_mut_ptr(),
+                &mut length,
+                std::ptr::null(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+            )
+        };
+        if status != ERROR_SUCCESS {
+            break;
+        }
+        names.push(String::from_utf16_lossy(&name[..length as usize]));
+    }
+    // SAFETY: khóa vừa mở.
+    unsafe { RegCloseKey(parent) };
+    let mut pinned = 0;
+    for name in names {
+        let Some(key) = open_key(&format!("{root}\\{name}"), KEY_SET_VALUE | KEY_QUERY_VALUE)
+        else {
+            continue;
+        };
+        let same = query(key, "ExecutablePath").is_some_and(|bytes| {
+            let units: Vec<u16> = bytes
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|pair| u16::from_le_bytes(*pair))
+                .take_while(|unit| *unit != 0)
+                .collect();
+            String::from_utf16_lossy(&units).to_lowercase() == wanted
+        });
+        if same && store(key, "IsPromoted", REG_DWORD, &1u32.to_le_bytes()) {
+            pinned += 1;
+        }
+        // SAFETY: khóa vừa mở.
+        unsafe { RegCloseKey(key) };
+    }
+    pinned
+}
+
 /// Windows chỉ coi là bật khi có giá trị `Run` và Task Manager chưa tắt nó (byte đầu chẵn).
 pub fn autostart_enabled(value: &str) -> bool {
     let Some(run) = open_key(RUN_KEY, KEY_QUERY_VALUE) else {
@@ -568,6 +674,18 @@ pub fn autostart_enabled(value: &str) -> bool {
     state
         .and_then(|bytes| bytes.first().copied())
         .is_none_or(|first| first % 2 == 0)
+}
+
+/// Ghi xong mà Windows vẫn hiểu khác ý muốn thì phải nói ra, không báo thành công.
+fn autostart_result(wanted: bool, now: bool) -> Result<(), String> {
+    match (wanted, now) {
+        (true, false) => Err(
+            "Windows vẫn đang tắt mục này; bật lại trong Task Manager, mục Ứng dụng khởi động"
+                .into(),
+        ),
+        (false, true) => Err("Không xóa được mục khởi động cùng Windows".into()),
+        _ => Ok(()),
+    }
 }
 
 /// Bật hay tắt khởi động cùng Windows cho file chạy hiện tại.
@@ -602,7 +720,7 @@ pub fn set_autostart(value: &str, enabled: bool) -> Result<(), String> {
             RegCloseKey(approved);
         }
     }
-    result
+    result.and_then(|()| autostart_result(enabled, autostart_enabled(value)))
 }
 
 /// Windows có đang bật hiệu ứng động không (Cài đặt > Trợ năng > Hiệu ứng hình ảnh). Tắt thì Pháp luân đứng yên.
@@ -620,12 +738,25 @@ pub fn animations_enabled() -> bool {
     ok == 0 || on != 0
 }
 
-/// Hộp chọn màu của Windows; `None` khi người dùng hủy.
-pub fn choose_color(initial: [u8; 3]) -> Option<[u8; 3]> {
+/// Mở hộp chọn màu của Windows trên luồng riêng để giao diện và hẹn giờ soát nhắc nhở không phải
+/// chờ nó đóng; cửa sổ `owner` là chủ nên hộp thoại luôn nằm trên nó. Kết quả về qua kênh, `None`
+/// khi người dùng hủy.
+pub fn choose_color(owner: &slint::Window, initial: [u8; 3]) -> Receiver<Option<[u8; 3]>> {
+    let owner = hwnd_of(owner).map_or(0, |handle| handle as isize);
+    let (tx, rx) = channel();
+    std::thread::spawn(move || {
+        // Không còn ai nhận khi Cài đặt đã đóng.
+        let _ = tx.send(color_dialog(owner as HWND, initial));
+    });
+    rx
+}
+
+fn color_dialog(owner: HWND, initial: [u8; 3]) -> Option<[u8; 3]> {
     let mut custom = [0u32; 16];
     // SAFETY: CHOOSECOLORW toàn số và con trỏ; để 0 hết rồi điền các trường dùng tới.
     let mut dialog: CHOOSECOLORW = unsafe { std::mem::zeroed() };
     dialog.lStructSize = std::mem::size_of::<CHOOSECOLORW>() as u32;
+    dialog.hwndOwner = owner;
     dialog.rgbResult =
         u32::from(initial[0]) | u32::from(initial[1]) << 8 | u32::from(initial[2]) << 16;
     dialog.lpCustColors = custom.as_mut_ptr();
@@ -730,6 +861,54 @@ mod tests {
     use super::*;
 
     const PROBE: &str = "LichAmDuongNativeTest";
+
+    #[test]
+    fn only_the_tray_entries_of_this_program_are_pinned_to_the_taskbar() {
+        use windows_sys::Win32::System::Registry::RegDeleteTreeW;
+        const ROOT: &str = "Software\\LichAmDuongTest\\NotifyProbe";
+        let entry =
+            |name: &str| open_key(&format!("{ROOT}\\{name}"), KEY_SET_VALUE | KEY_QUERY_VALUE);
+        let text =
+            |value: &str| -> Vec<u8> { wide(value).iter().flat_map(|u| u.to_le_bytes()).collect() };
+        for (name, path) in [
+            ("1", "C:\\Apps\\Lich\\lunar-widget.exe"),
+            ("2", "C:\\khac\\lunar-widget.exe"),
+        ] {
+            let key = entry(name).unwrap();
+            assert!(store(key, "ExecutablePath", REG_SZ, &text(path)));
+            assert!(store(key, "IsPromoted", REG_DWORD, &0u32.to_le_bytes()));
+            // SAFETY: khóa vừa mở.
+            unsafe { RegCloseKey(key) };
+        }
+
+        let exe = std::path::Path::new("c:\\apps\\lich\\LUNAR-WIDGET.exe");
+        assert_eq!(pin_tray_icon(ROOT, exe), 1);
+        let promoted = |name: &str| {
+            let key = entry(name).unwrap();
+            let value = query(key, "IsPromoted");
+            // SAFETY: khóa vừa mở.
+            unsafe { RegCloseKey(key) };
+            value
+        };
+        assert_eq!(promoted("1"), Some(1u32.to_le_bytes().to_vec()));
+        assert_eq!(promoted("2"), Some(0u32.to_le_bytes().to_vec()));
+
+        // SAFETY: chỉ xóa cây khóa thử do chính test tạo.
+        unsafe {
+            RegDeleteTreeW(
+                HKEY_CURRENT_USER,
+                wide("Software\\LichAmDuongTest").as_ptr(),
+            )
+        };
+    }
+
+    #[test]
+    fn autostart_that_windows_still_refuses_is_reported() {
+        assert!(autostart_result(true, false).is_err());
+        assert!(autostart_result(false, true).is_err());
+        assert!(autostart_result(true, true).is_ok());
+        assert!(autostart_result(false, false).is_ok());
+    }
 
     #[test]
     fn autostart_can_be_switched_on_and_off_without_touching_the_installed_entry() {

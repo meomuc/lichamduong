@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Theme 5 · Công Bút & Thanh Lục · Tờ lịch</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Charmonman:wght@400;700&family=Charm&family=Cormorant+Upright:wght@600&family=Srisakdi&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Playball&family=Splash&family=Dancing+Script:wght@400&display=swap">
+<style>
+@font-face{font-family:"TW-Kai";src:url("../../../crates/app/assets/kai.ttf")}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:600 15px/20px var(--text);background:#777;--head:"Charmonman",cursive;--text:"Cormorant Garamond",Cambria,serif;--big:var(--head)}
+body.f4{--head:"Playball",cursive;--text:"Playball",cursive;--big:"Splash",cursive}
+.bar{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;padding:8px;background:#fff;color:#000;font:13px/20px "Segoe UI",sans-serif}
+.bar button{height:28px;padding:0 12px;border:1px solid #555;background:#fff;color:#000;border-radius:4px;font:inherit}
+.bar button[aria-pressed="true"]{background:#111;color:#fff}
+.stage{padding:8px 0 24px;display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:flex-start}
+.cap{width:100%;text-align:center;font:700 13px/20px "Segoe UI",sans-serif;color:#000;background:#fffd;padding:4px}
+.wall-light{background:linear-gradient(135deg,#fff,#cfe3d4 40%,#bfd6ee)}
+.wall-dark{background:linear-gradient(135deg,#05070d,#22303f 50%,#2d2033)}
+.checker{background:conic-gradient(#ccc 25%,#eee 0 50%,#ccc 0 75%,#eee 0) 0 0/24px 24px}
+.win{width:356px;padding:8px;color:var(--ink)}
+/* khung gấm: hai đường vàng mảnh song song, như tranh công bút bồi lụa */
+.card{position:relative;background:var(--paper);border:1px solid var(--leaf);border-radius:4px;box-shadow:0 2px 8px #0b1a2a57;overflow:hidden}
+.card::after{content:"";position:absolute;inset:3px;border:1px solid var(--leaf);opacity:.55;border-radius:2px;pointer-events:none}
+header{height:40px;display:flex;align-items:center;gap:4px;padding:0 8px 0 16px;background:linear-gradient(180deg,var(--bar1),var(--bar2));color:var(--bartext)}
+header h2{flex:1;font:700 20px/40px var(--head)}
+header .ib{color:var(--bartext)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:4px}
+button:focus-visible,.is-focus{outline:2px solid var(--accent);outline-offset:-2px}
+header button:focus-visible{outline-color:var(--bartext)}
+button:disabled{opacity:.35;cursor:default}
+.ib{width:24px;height:24px;display:grid;place-items:center;color:var(--muted);flex:none}
+.ib:hover,.is-hover{background:#c9a24b40}
+.ib:active,.is-active{background:var(--leaf);color:#1c1405}
+.ib.big{width:32px;height:32px}
+.ic{width:20px;height:20px;flex:none;overflow:visible}
+.ic .l{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ic .f{fill:currentColor;opacity:.28;stroke:none}
+.ic .s{fill:currentColor;stroke:currentColor;stroke-width:.6;stroke-linejoin:round}
+.ic .g{fill:var(--leaf-light);stroke:var(--leaf);stroke-width:.9;stroke-linejoin:round}
+.ib.big .ic{width:28px;height:28px}
+.band{display:block;width:100%;height:12px;background:var(--cinnabar);color:var(--leaf-light)}
+.pad{padding:0 16px 16px}
+.leaf{position:relative}
+.day{height:176px;margin:0 -16px;position:relative;isolation:isolate}
+.scene{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.weekday{position:absolute;left:0;right:0;top:4px;font:700 24px/36px var(--head);text-align:center;color:var(--accent)}
+.num{position:absolute;left:0;right:0;top:40px;height:112px;width:100%}
+.num text{font:700 108px var(--big);text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke-linejoin:round}
+.num .halo{stroke:var(--paper);stroke-width:9px}
+.num .fill{fill:var(--accent);stroke:var(--leaf);stroke-width:2.5px}
+.red .weekday{color:var(--red)}
+.red .num .fill{fill:var(--red)}
+.arrow{position:absolute;top:80px}.arrow.l{left:8px}.arrow.r{right:8px}
+.arrow button{background:var(--paper);border:1px solid var(--leaf);border-radius:50%;color:var(--accent);box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--leaf)}
+.seal{position:absolute;right:16px;top:8px;width:30px;height:50px}
+.seal text{font:18px "TW-Kai","MingLiU",serif;fill:#fdf6e3;text-anchor:middle;dominant-baseline:central}
+.obs{display:flex;justify-content:center;margin-top:4px}
+.obs button{height:28px;padding:0 12px;font:700 17px/28px var(--head);color:var(--red)}
+.obs button:hover{background:var(--surface)}
+.orn{height:20px;display:flex;align-items:center;gap:8px;color:var(--leaf)}
+.orn::before,.orn::after{content:"";flex:1;height:3px;border-block:1px solid currentColor;opacity:.7}
+.lunar{padding:4px 0;text-align:center}
+.lunar p{font:700 20px/28px var(--head);color:var(--green)}
+.meta{font:600 14px/18px var(--text);color:var(--muted)}
+.quote{padding:4px 8px 8px;text-align:center;font:italic 600 17px/22px var(--text);color:var(--ink)}
+.turn{animation:turn .24s ease-out}
+@keyframes turn{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.turn{animation:none}}
+.fold{display:flex;align-items:center;gap:8px;width:100%;height:32px;text-align:left;font:700 19px/32px var(--head);color:var(--accent)}
+.fold span{flex:1}
+.fold:hover{background:var(--surface)}
+.fold .ic{color:var(--muted)}
+.medal{width:20px;height:20px;flex:none}
+.mark{width:14px;height:14px;flex:none}
+.tag{display:flex;align-items:center;gap:6px;font:700 17px/24px var(--head)}
+.good{color:var(--green)}.bad{color:var(--red)}.gold{color:var(--gold)}
+.hd{font:700 19px/28px var(--head);color:var(--gold)}
+.txt{font:600 15px/18px var(--text);margin-bottom:8px}
+.facts{display:grid;grid-template-columns:96px 1fr;gap:4px 8px;font:600 15px/18px var(--text);margin-bottom:8px}
+.facts dt{color:var(--muted)}
+.row{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:4px 8px}
+.row:hover{background:var(--surface)}
+.row strong{font:700 24px/32px var(--head);width:36px;color:var(--ink)}
+.row div{flex:1}
+.row b{font:700 17px/20px var(--head)}
+.row.sel :is(b,strong,.meta){color:var(--accent);font-style:italic;font-weight:700}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
+.chip{height:32px;padding:0 8px;color:var(--red);display:flex;align-items:center;gap:4px;font:700 15px/20px var(--text)}
+.chip:hover{background:var(--surface)}
+.chip.sel{color:var(--accent);font-style:italic;font-size:17px}
+.skel{display:grid;gap:8px;padding:8px 0}.skel i{height:10px;background:var(--line);border-radius:4px}.skel i:last-child{width:60%}
+.err{display:flex;align-items:center;gap:8px;color:var(--red);padding:4px 0}.err span{flex:1}
+.tb{height:24px;padding:0 12px;border:1px solid var(--leaf);color:var(--accent);font:700 15px/22px var(--text)}
+.tb:hover{background:var(--surface)}
+.box{background:var(--surface);border-radius:4px;padding:8px}
+.legend{display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;text-align:center;gap:16px 8px;font:600 14px/18px var(--text)}
+.legend svg{display:block;margin:0 auto 4px;width:32px;height:32px}
+.minerals{display:grid;grid-template-columns:repeat(5,1fr);margin-top:16px;text-align:center;font:600 13px/18px var(--text)}
+.minerals i{display:block;height:24px}
+.accents{display:flex;gap:8px;justify-content:center;margin-top:16px}
+.accents button{width:24px;height:24px;border-radius:50%;border:1px solid var(--leaf)}
+/* chữ nhỏ (≤ 17px): chọn riêng, không phụ thuộc bộ phông tiêu đề */
+body[data-t="play"]{--text:"Playball",cursive;--w:400}
+body[data-t="dance"]{--text:"Dancing Script",cursive;--w:400}
+body[data-t="man"]{--text:"Charmonman",cursive;--w:400}
+body[data-t="charm"]{--text:"Charm",cursive;--w:400}
+body[data-t="upright"]{--text:"Cormorant Upright",Cambria,serif;--w:600}
+body[data-t="srisakdi"]{--text:"Srisakdi",cursive;--w:400}
+body:is([data-t="upright"],[data-t="srisakdi"]) :is(.meta,.legend){font-size:15px}
+body:is([data-t="upright"],[data-t="srisakdi"]) :is(.txt,.facts){font-size:16px;line-height:21px}
+body[data-t="upright"] .quote{font-size:18px;line-height:24px}
+body:is([data-t="upright"],[data-t="srisakdi"]) .lunar .meta{font-size:14px}
+body:is([data-t="man"],[data-t="charm"],[data-t="dance"]) :is(.meta,.legend){font-size:15px}
+body:is([data-t="man"],[data-t="charm"],[data-t="dance"]) :is(.txt,.facts){font-size:16px;line-height:22px}
+body[data-t="man"] .quote{font-size:18px;line-height:24px}
+body:is([data-t="man"],[data-t="charm"]) .lunar .meta{font-size:14px;letter-spacing:-.1px}
+body[data-t] :is(.meta,.quote,.txt,.facts,.chip,.chip.sel,.tb,.legend,.minerals,.tag,.row b,.obs button){font-family:var(--text);font-weight:var(--w);font-style:normal}
+body[data-t]{font-weight:var(--w)}
+body[data-t="play"] :is(.meta,.legend){font-size:15px}
+body[data-t="play"] .minerals{font-size:14px}
+body[data-t="play"] :is(.txt,.facts){font-size:16px;line-height:20px}
+/* hàng đang chọn cũng không được giả đậm, giả nghiêng */
+body[data-t] .row.sel :is(b,.meta){font-weight:var(--w);font-style:normal}
+/* chữ nhỏ nhạt: Playball chỉ có một độ đậm nên làm nhạt bằng màu */
+body.soft{--soft:78%;--softm:94%}
+body.soft :is(.txt,.facts dd,.quote,.legend,.minerals){color:color-mix(in srgb,var(--ink) var(--soft),var(--surface))}
+body.soft :is(.meta,.facts dt){color:color-mix(in srgb,var(--muted) var(--softm),var(--paper))}
+</style>
+</head>
+<body data-t="upright">
+<div class="bar">
+  <button data-set="" aria-pressed="true">Tiêu đề Charmonman</button>
+  <button data-set="f4" aria-pressed="false">Tiêu đề Splash + Playball (như theme 4)</button>
+  <span>Chữ nhỏ:</span>
+  <button data-text="man" aria-pressed="false">Charmonman mảnh</button>
+  <button data-text="upright" aria-pressed="true">Cormorant Upright (đề xuất)</button>
+  <button data-text="srisakdi" aria-pressed="false">Srisakdi</button>
+  <button data-text="charm" aria-pressed="false">Charm (lần trước)</button>
+  <button data-text="play" aria-pressed="false">Playball (cũ)</button>
+  <button data-text="dance" aria-pressed="false">Dancing Script mảnh</button>
+  <button data-text="" aria-pressed="false">Cormorant (cũ)</button>
+  <button id="soft" aria-pressed="false">Chữ nhỏ nhạt</button>
+</div>
+<main></main>
+<script>
+const T = {
+ "id": "qinglu",
+ "name": "Công Bút · Thanh Lục",
+ "feel": "Một bức thanh lục sơn thủy trên lụa: lam ngọc, lục ngọc, son và vàng; nét mảnh, sắc, cổ trang rực rỡ.",
+ "fonts": { "serif": "Cormorant Upright", "sans": "Cormorant Upright", "display": "Charmonman Bold" },
+ "shape": { "radius-sm": 4, "radius-md": 4, "radius-lg": 4, "border-width": 1,
+            "shadow": { "x": 0, "y": 2, "blur": 8, "color": "#0B1A2A57" },
+            "texture-opacity": 0.08, "header-style": "band" },
+ "modes": {
+  "light": { "paper": "#F6ECCF", "surface": "#EBDDB2", "line": "#D5C28F", "edge": "#7E6A35",
+             "ink": "#1E2A24", "muted": "#4F5749", "on-accent": "#FFFFFF",
+             "gold": "#6E4C00", "red": "#A4231A", "green": "#135C3D",
+             "band": "#A4231A", "ring": "#8A6B1F" },
+  "dark":  { "paper": "#101C33", "surface": "#192A4A", "line": "#34496F", "edge": "#8B8A62",
+             "ink": "#F3E9C8", "muted": "#C0B791", "on-accent": "#101C33",
+             "gold": "#E5C266", "red": "#FF8F7A", "green": "#83D3AC",
+             "band": "#7E1F19", "ring": "#C9A24B" }
+ },
+ "accents": ["#17508A", "#135C3D", "#A4231A", "#7A4A1E"],
+ "accent-names": ["Thạch thanh", "Thạch lục", "Chu sa", "Giả thạch"]
+};
+/* màu khoáng dùng cho tranh và viền, không chở chữ */
+const DECO = {
+  light: { azure:"#1F6096", azure2:"#2C86A8", mala:"#2F9270", mala2:"#8CC3A0", ochre:"#C79355", leaf:"#B58A2A", "leaf-light":"#F3D98A", cinnabar:"#B5301F", shell:"#FBF7E9", water:"#3E7F9E", pine:"#1D5A3E", bar1:"#1F5C92", bar2:"#153F6B", bartext:"#F7E3A1" },
+  dark:  { azure:"#2A6FA8", azure2:"#2F7F9E", mala:"#2B8266", mala2:"#3F7F6B", ochre:"#8A6436", leaf:"#D4AC52", "leaf-light":"#F3D98A", cinnabar:"#C0392B", shell:"#E9E2CC", water:"#6FA7C4", pine:"#57B089", bar1:"#1B3866", bar2:"#0D1D3A", bartext:"#F3D98A" }
+};
+
+const f = n => Math.round(n*100)/100;
+const rad = a => a*Math.PI/180;
+
+/* ---- tranh thanh lục: núi ba lớp, sống núi viền vàng, tùng quạt, mây như ý ---- */
+const ridge = pts => { let d = `M${pts[0][0]} ${pts[0][1]}`;
+  for (let i=1;i<pts.length;i++){ const [x0,y0]=pts[i-1],[x1,y1]=pts[i], m=(x1-x0)/2; d+=`C${f(x0+m*.8)} ${y0} ${f(x1-m*.8)} ${y1} ${x1} ${y1}`; } return d; };
+const mountain = (id, pts, grad, base=176) => { const top = ridge(pts), x0=pts[0][0], x1=pts[pts.length-1][0];
+  /* nét trong lòng núi lặp lại sống núi, thấp dần */
+  const inner = [9,19].map(dy => `<path d="${ridge(pts.map(([x,y])=>[x,Math.min(base,y+dy+(y<120?4:0))]))}" fill="none" stroke="var(--leaf-light)" stroke-width=".7" opacity=".6"/>`).join("");
+  return `<g><path d="${top}L${x1} ${base}L${x0} ${base}Z" fill="url(#${id}${grad})"/>${inner}<path d="${top}" fill="none" stroke="var(--leaf)" stroke-width="1.2"/></g>`; };
+/* tán tùng công bút: từng lá kim vẽ riêng */
+const needles = (x,y,r) => { let d=""; for(let a=-84;a<=84;a+=12) d+=`M${x} ${y}L${f(x+r*Math.sin(rad(a)))} ${f(y-r*Math.cos(rad(a))*.78)}`; return `<ellipse cx="${x}" cy="${f(y-r*.3)}" rx="${r}" ry="${f(r*.45)}" fill="var(--mala)" opacity=".8"/><path d="${d}" fill="none" stroke="var(--pine)" stroke-width=".7" stroke-linecap="round"/>`; };
+const pine = (x,y,s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0C-1 -10 4 -16 2 -26C1 -32 4 -38 6 -42" fill="none" stroke="var(--ochre)" stroke-width="3" stroke-linecap="round"/><path d="M2 -24L-9 -30 M3 -34L13 -36" fill="none" stroke="var(--ochre)" stroke-width="1.6" stroke-linecap="round"/>${needles(-11,-30,11)}${needles(14,-36,10)}${needles(6,-44,12)}</g>`;
+/* mây như ý: cụm cuộn, nét vàng */
+const cloud = (x,y,s,flip) => `<g transform="translate(${x} ${y}) scale(${flip?-s:s} ${s})" stroke="var(--leaf)" stroke-width="${f(1/s)}" stroke-linejoin="round"><path d="M-30 6C-38 6 -38 -4 -29 -4C-30 -13 -17 -16 -13 -8C-12 -19 6 -21 9 -9C14 -15 26 -12 24 -3C32 -4 34 6 26 6Z M26 6C36 6 40 8 52 7" fill="var(--shell)"/><path d="M-27 2C-31 0 -28 -5 -24 -3C-21 -1 -23 3 -26 1 M-10 -4C-14 -8 -8 -14 -3 -11C2 -7 -3 -1 -7 -4C-9 -6 -6 -9 -4 -7 M12 -2C9 -6 14 -10 18 -7C21 -4 17 0 14 -2" fill="none"/></g>`;
+const bird = (x,y,s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-14 -6C-9 -6 -4 -2 0 0C4 -5 9 -9 15 -9C11 -5 8 0 2 3C0 5 -4 4 -6 2C-9 -2 -11 -4 -14 -6Z" fill="var(--shell)" stroke="var(--leaf)" stroke-width=".8"/><circle cx="-7" cy="1.5" r="1.4" fill="var(--cinnabar)"/></g>`;
+const water = () => { let d=""; for(let r=0;r<3;r++){ const y=160+r*6; for(let x=116+(r%2)*8;x<232;x+=16) d+=`M${x} ${y}q4 -4 8 0 q-2 1 -4 0`; } return `<path d="${d}" fill="none" stroke="var(--water)" stroke-width=".8"/>`; };
+let scenes = 0;
+const scene = () => { const id = "s"+(++scenes);
+  const g = (n,a,b,c) => `<linearGradient id="${id}${n}" gradientUnits="userSpaceOnUse" x1="0" y1="${a}" x2="0" y2="176"><stop offset="0" style="stop-color:var(--${b})"/><stop offset=".55" style="stop-color:var(--${c})"/><stop offset="1" style="stop-color:var(--ochre);stop-opacity:.25"/></linearGradient>`;
+  return `<svg class="scene" viewBox="0 0 340 176" preserveAspectRatio="none" aria-hidden="true"><defs>${g("a",70,"azure2","mala2")}${g("b",92,"azure","mala")}${g("c",126,"mala","ochre")}</defs>
+  <circle cx="44" cy="30" r="15" fill="var(--cinnabar)"/><circle cx="44" cy="30" r="19" fill="none" stroke="var(--leaf)" stroke-width=".8"/>
+  ${cloud(78,52,.7)}
+  ${mountain(id,[[-6,128],[24,84],[50,112],[78,96],[118,146],[150,176]],"a")}
+  ${mountain(id,[[186,176],[222,142],[258,88],[286,112],[312,70],[346,104]],"a")}
+  ${cloud(276,118,.62,true)}
+  ${mountain(id,[[-6,118],[14,112],[46,140],[68,132],[104,162],[140,176]],"b")}
+  ${mountain(id,[[204,176],[236,156],[266,124],[294,142],[322,112],[346,128]],"b")}
+  ${mountain(id,[[-6,156],[30,146],[62,162],[96,158],[128,176]],"c")}
+  ${mountain(id,[[220,176],[256,160],[290,166],[322,148],[346,154]],"c")}
+  ${water()}
+  ${pine(28,164,1.15)}${pine(60,172,.75)}${pine(310,166,1)}
+  ${cloud(58,128,.55)}${bird(92,28,.62)}${bird(112,40,.45)}
+  </svg>`; };
+
+/* dải hồi văn trên nền son */
+let bands = 0;
+const band = () => { const id="h"+(++bands); return `<svg class="band" aria-hidden="true"><defs><pattern id="${id}" width="16" height="12" patternUnits="userSpaceOnUse"><path d="M0 9.500H11.500V2.500H4.500V6.500H8 M11.500 9.500H16" fill="none" stroke="currentColor" stroke-width="1"/></pattern></defs><rect width="100%" height="12" fill="url(#${id})"/><path d="M0 .5H2000 M0 11.500H2000" stroke="currentColor" stroke-width="1"/></svg>`; };
+
+/* ---- icon công bút: viền mực hai nét, tô màu khoáng, điểm vàng. l = nét, f = lớp màu, g = vàng ---- */
+/* mũi tên: một nét mác đặc, hai đầu cuốn mây; bản lật ngày thêm một nét chỉ phía sau */
+const CHEV = 'M2.5 8C6.8 9.2 9.8 10.8 12 13C14.2 10.8 17.2 9.2 21.5 8C18 11.8 14.6 15.2 12 19C9.4 15.2 6 11.8 2.5 8Z';
+const CURL = 'M2.5 8C2.3 5.8 5.2 5.4 5.8 7.2 M21.5 8C21.7 5.8 18.8 5.4 18.2 7.2';
+const THREAD = ' M5.5 3.5C8.6 5.2 10.6 6.4 12 8C13.4 6.4 15.4 5.2 18.5 3.5';
+const I = {
+  pin:    { l:'M8.5 6C9.5 8.5 9.8 10.2 8.6 11.4C6.8 12.4 5.6 14 5.6 16H18.4C18.4 14 17.2 12.4 15.4 11.4C14.2 10.2 14.5 8.5 15.5 6 M12 16V22.5', f:'M8.6 11.4C6.8 12.4 5.6 14 5.6 16H18.4C18.4 14 17.2 12.4 15.4 11.4Z', g:'M7 3Q12 .8 17 3Q18.2 4.8 16 6H8Q5.8 4.8 7 3Z' },
+  minus:  { l:'M6 10.4H18 M6 13.6H18', f:'M6 10.4H18V13.6H6Z', g:'M2 12C2 9.6 3 8.6 4.2 8.6S6.4 9.6 6.4 12S5.4 15.4 4.2 15.4S2 14.4 2 12Z M17.6 12C17.6 9.6 18.6 8.6 19.8 8.6S22 9.6 22 12S21 15.4 19.8 15.4S17.6 14.4 17.6 12Z' },
+  refresh:{ l:'M19.6 12.6A7.6 7.6 0 1 1 16.2 5.8 M19.6 12.6C19.4 10.2 16 10.2 16 12.4C16 13.8 17.6 14 18 13', g:'M18 2.6L19.2 9L13 7.8Z' },
+  down:   { l:CURL, s:CHEV },
+  right:  { r:-90, l:CURL, s:CHEV },
+  prev:   { r:90, l:CURL+THREAD, s:CHEV },
+  next:   { r:-90, l:CURL+THREAD, s:CHEV }
+};
+const icon = k => { const i=I[k]; return `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(${i.r||0} 12 12)"><path class="f" d="${i.f||""}"/><path class="s" d="${i.s||""}"/><path class="l" d="${i.l}"/><path class="g" d="${i.g||""}"/></g></svg>`; };
+const ib = (k,label,attr="") => `<button class="ib" aria-label="${label}" title="${label}" ${attr}>${icon(k)}</button>`;
+
+/* dấu mục: đĩa khoáng viền vàng, hình khắc mảnh */
+const MEDAL = { "phong-thuy":["azure","M5 14L8.500 8L11 11.500L13 9L15.500 14Z M5 14H15.500"], "ngay-tot":["cinnabar","M10 6C12 8.500 12 11 10 13C8 11 8 8.500 10 6Z M10 13C11 11 13 10 15 10.500C14.500 13 12.500 14 10 13Z M10 13C9 11 7 10 5 10.500C5.500 13 7.500 14 10 13Z"], "theo-tuoi":["mala","M10 4.800V15.200 M4.800 10H15.200 M7 7L13 13 M13 7L7 13"] };
+const medal = (k,size="") => `<svg class="medal" ${size} viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9.3" fill="var(--${MEDAL[k][0]})" stroke="var(--leaf)" stroke-width="1.2"/><path d="${MEDAL[k][1]}" fill="none" stroke="var(--leaf-light)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+/* ký hiệu ngày: mẫu đơn = tốt, hai lá chéo = xấu */
+const PETALS = [0,72,144,216,288].map(a=>`<path transform="rotate(${a} 12 12)" d="M12 12C8 9 8.500 3.500 12 3.500C15.500 3.500 16 9 12 12Z"/>`).join("");
+const good = (solid=true,size="") => `<svg class="mark" ${size} viewBox="0 0 24 24" aria-hidden="true"><g fill="${solid?'var(--cinnabar)':'none'}" stroke="var(--leaf)" stroke-width="1.400">${PETALS}</g><circle cx="12" cy="12" r="2.400" fill="var(--leaf)"/></svg>`;
+const bad = (size="") => `<svg class="mark" ${size} viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5C11 6 17 12 19 19C13 17 7 12 5 5Z M19 5C17 12 11 18 5 19C7 12 13 7 19 5Z" fill="var(--azure)" stroke="var(--leaf)" stroke-width="1.200" stroke-linejoin="round"/></svg>`;
+const seal = cc => `<svg class="seal" viewBox="0 0 30 50" role="img" aria-label="Ấn can chi ngày ${cc.vi}"><rect x="1" y="1" width="28" height="48" rx="2" fill="var(--cinnabar)" stroke="var(--leaf)" stroke-width="1.500"/><rect x="3.500" y="3.500" width="23" height="43" fill="none" stroke="var(--leaf-light)" stroke-width=".7"/><text x="15" y="15">${cc.han[0]}</text><text x="15" y="36">${cc.han[1]}</text></svg>`;
+const number = d => `<svg class="num" viewBox="0 0 340 112" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Ngày ${d}"><text class="halo" x="170" y="56">${d}</text><text class="fill" x="170" y="56">${d}</text></svg>`;
+const orn = () => `<div class="orn"><svg width="40" height="16" viewBox="0 0 40 16" aria-hidden="true"><path d="M20 2C23 5 23 9 20 11C17 9 17 5 20 2Z" fill="var(--cinnabar)" stroke="currentColor"/><path d="M20 11C23 8 28 8 29 11C26 14 22 13 20 11Z M20 11C17 8 12 8 11 11C14 14 18 13 20 11Z" fill="var(--mala)" stroke="currentColor"/><path d="M11 11C6 11 4 9 5 7C7 5 9 8 7 9 M29 11C34 11 36 9 35 7C33 5 31 8 33 9" fill="none" stroke="currentColor"/></svg></div>`;
+
+const fold = (t,k,open=true,extra="") => `<div style="display:flex;align-items:center"><button class="fold" aria-expanded="${open}">${medal(k)}<span>${t}</span>${icon(open?'down':'right')}</button>${extra}</div>`;
+const row = (d,solid,title,sub,sel="") => `<button class="row ${sel}"><strong>${d}</strong><div><b class="gold">${title}</b><div class="meta">${sub}</div></div>${good(solid)}</button>`;
+
+const DAYS = [
+  { wd:"Thứ Bảy", d:"12", lunar:"Ngày 4 tháng 11 âm lịch", cc:{vi:"Canh Thân",han:"庚申"}, red:false },
+  { wd:"Chủ Nhật", d:"13", lunar:"Ngày 5 tháng 11 âm lịch", cc:{vi:"Tân Dậu",han:"辛酉"}, red:true },
+  { wd:"Thứ Hai", d:"14", lunar:"Ngày 6 tháng 11 âm lịch", cc:{vi:"Nhâm Tuất",han:"壬戌"}, red:false },
+  { wd:"Thứ Ba", d:"15", lunar:"Ngày 7 tháng 11 âm lịch", cc:{vi:"Quý Hợi",han:"癸亥"}, red:false },
+];
+const HOLIDAY = { wd:"Thứ Sáu", d:"1", lunar:"Ngày 24 tháng 11 âm lịch", cc:{vi:"Canh Thìn",han:"庚辰"}, red:true, obs:"Nghỉ lễ · Tết Dương lịch" };
+
+const leafInner = x => `<div class="day">${scene()}<div class="weekday">${x.wd}</div>${seal(x.cc)}${number(x.d)}
+    <span class="arrow l"><button class="ib big" aria-label="Ngày trước" title="Ngày trước" data-step="-1">${icon('prev')}</button></span>
+    <span class="arrow r"><button class="ib big" aria-label="Ngày sau" title="Ngày sau" data-step="1">${icon('next')}</button></span></div>
+  ${x.obs?`<div class="obs"><button aria-expanded="false">${x.obs}</button></div>`:""}
+  <div class="lunar"><p>${x.lunar}</p><div class="meta">Ngày ${x.cc.vi} · Tháng Canh Tý · Năm Bính Ngọ</div></div>`;
+const leaf = x => `<div class="leaf ${x.red?'red':''}"><div class="body">${leafInner(x)}</div>${orn()}<div class="quote">“Uống nước thì nhớ lấy nguồn.”</div></div>`;
+const sheetTop = (month,x) => `<header><h2>${month}</h2>${ib("pin","Ghim trên cùng")}${ib("minus","Ẩn widget")}</header>${band()}<div class="pad">${leaf(x)}`;
+const full = `<div style="margin-top:4px">${fold("Phong thủy","phong-thuy",true,ib("refresh","Tải lại dữ liệu"))}</div>
+  <p class="hd">Ngày Hoàng Đạo</p><p class="meta" style="margin-bottom:8px">Dữ liệu mẫu để xem bố cục.</p>
+  <div class="tag good">${good()}Nên làm</div><p class="txt">Cúng lễ, xuất hành, thăm hỏi người thân.</p>
+  <div class="tag bad">${bad()}Nên tránh</div><p class="txt">Động thổ, tranh tụng.</p>
+  <dl class="facts"><dt>Giờ hoàng đạo</dt><dd>Tý, Sửu, Thìn, Tỵ, Mùi, Tuất</dd><dt>Tuổi xung</dt><dd>Giáp Dần, Mậu Dần</dd></dl>
+  ${fold("Ngày tốt nhất tháng","ngay-tot")}
+  ${row("15",true,"Rất đẹp","Thứ Ba · 7/11 âm","sel")}${row("21",false,"Tốt","Thứ Hai · 13/11 âm")}
+  ${fold("Xem ngày theo tuổi","theo-tuoi")}
+  <p class="meta">Ngày xung tuổi, nên tránh</p>
+  <div class="chips">${["14/12","26/12"].map((d,i)=>`<button class="chip ${i?'':'sel'}">${bad()}${d}</button>`).join("")}</div>`;
+const states = `<div style="margin-top:4px">${fold("Đang tải","phong-thuy")}</div><div class="skel" role="status" aria-label="Đang tải"><i></i><i></i><i></i></div>
+  ${fold("Lỗi","ngay-tot")}<div class="err" role="alert"><span>Không tải được dữ liệu.</span><button class="tb">Thử lại</button></div><p class="box">Âm lịch vẫn xem được khi không có mạng.</p>
+  ${fold("Trống","theo-tuoi")}<p class="meta" style="margin:4px 0 8px">Tháng này không có ngày xung.</p>
+  <p class="meta">Nút: thường, hover, focus, active, disabled</p>
+  <div style="display:flex;gap:8px">${ib("pin","Thường")}<button class="ib is-hover" aria-label="Hover">${icon('pin')}</button><button class="ib is-focus" aria-label="Focus">${icon('pin')}</button><button class="ib is-active" aria-label="Active">${icon('pin')}</button>${ib("pin","Disabled","disabled")}</div>`;
+const fig = (inner,name) => `<div>${inner}${name}</div>`;
+const BIG = 'style="width:32px;height:32px"';
+const motifs = () => `<div class="pad" style="padding-top:16px"><div class="legend">
+  ${Object.entries({pin:"Ghim",minus:"Ẩn",refresh:"Tải lại",prev:"Ngày trước",down:"Mở mục",right:"Gập mục"}).map(([k,n])=>fig(icon(k).replace('class="ic"','class="ic" '+BIG),n)).join("")}
+  ${fig(medal("phong-thuy",BIG),"Phong thủy")}${fig(medal("ngay-tot",BIG),"Ngày tốt nhất")}${fig(medal("theo-tuoi",BIG),"Theo tuổi")}
+  ${fig(good(true,BIG),"Rất đẹp")}${fig(good(false,BIG),"Tốt")}${fig(bad(BIG),"Ngày xấu")}
+  </div>
+  <div class="minerals">${[["Thạch thanh","azure"],["Thạch lục","mala"],["Chu sa","cinnabar"],["Nê kim","leaf"],["Giả thạch","ochre"]].map(([n,v])=>`<div><i style="background:var(--${v})"></i>${n}</div>`).join("")}</div>
+  <div class="accents">${T.accents.map((c,i)=>`<button style="background:${c}" aria-label="Màu nhấn ${T['accent-names'][i]}" title="${T['accent-names'][i]}" data-accent="${c}"></button>`).join("")}</div></div>`;
+
+const hex = c => [1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+const lum = c => { const [r,g,b]=hex(c).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}); return .2126*r+.7152*g+.0722*b };
+const cr = (a,b) => { const x=lum(a),y=lum(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05) };
+const fit = (a,mode) => { const m=T.modes[mode], pole=mode==="light"?"#000000":"#ffffff";
+  for(let s=0;s<=20;s++){ const c="#"+hex(a).map((v,i)=>Math.round(v+(hex(pole)[i]-v)*s/20).toString(16).padStart(2,"0")).join(""); if(cr(c,m.paper)>=4.5&&cr(c,m.surface)>=4.5) return c; } return pole };
+/* tối: lam sáng riêng, vì kéo về trắng làm lam bạc */
+const vars = mode => Object.entries({...T.modes[mode],...DECO[mode],accent:mode==="dark"?"#8CCBFF":fit(T.accents[0],mode)}).map(([k,v])=>`--${k}:${v}`).join(";");
+
+const q = new URLSearchParams(location.search), zoom = q.get("zoom")||1;
+const win = (mode,body) => `<section class="win" style="${vars(mode)};zoom:${zoom}" data-mode="${mode}"><div class="card">${body}</div></section>`;
+const names = { light:"Lụa vàng (sáng)", dark:"Giấy chàm chữ vàng (tối)" };
+const stage = (bg,cap,html) => `<div class="stage ${bg}"><div class="cap">${cap}</div>${html}</div>`;
+const both = fn => ["light","dark"].map(fn).join("");
+document.querySelector("main").innerHTML =
+  stage("wall-light","Tờ lịch đầy đủ · bấm mũi tên để lật ngày", both(m=>win(m, sheetTop("Tháng 12 · 2026",DAYS[0]) + full + "</div>"))) +
+  stage("wall-dark","Ngày lễ và các trạng thái", both(m=>win(m, sheetTop("Tháng 1 · 2027",HOLIDAY) + states + "</div>"))) +
+  stage("checker","Bộ họa tiết · năm màu khoáng · bấm chấm màu để đổi màu nhấn", both(m=>win(m, `<header><h2>${names[m]}</h2></header>${band()}${motifs()}`)));
+
+const setSet = k => { document.body.classList.toggle("f4", k==="f4"); document.querySelectorAll("[data-set]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.set===k)); };
+document.querySelectorAll("[data-set]").forEach(b => b.onclick = () => setSet(b.dataset.set));
+if (q.get("font")) setSet(q.get("font"));
+const setText = k => { k ? document.body.dataset.t = k : delete document.body.dataset.t; document.querySelectorAll("[data-text]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.text===k)); };
+document.querySelectorAll("[data-text]").forEach(b => b.onclick = () => setText(b.dataset.text));
+if (q.has("text")) setText(q.get("text"));
+document.querySelector("#soft").onclick = e => e.currentTarget.setAttribute("aria-pressed", document.body.classList.toggle("soft"));
+document.querySelectorAll("[data-accent]").forEach(b => b.onclick = () => document.querySelectorAll(".win").forEach(w => w.style.setProperty("--accent", fit(b.dataset.accent, w.dataset.mode))));
+document.querySelector("main").addEventListener("click", e => {
+  const b = e.target.closest("[data-step]"); if (!b) return;
+  const lf = b.closest(".leaf"), body = lf.querySelector(".body"), step = +b.dataset.step;
+  const now = +(lf.dataset.i||0), i = Math.min(DAYS.length-1, Math.max(0, now+step));
+  if (i===now) return;
+  lf.dataset.i = i; lf.classList.toggle("red", DAYS[i].red);
+  body.innerHTML = leafInner(DAYS[i]); body.classList.remove("turn"); void body.offsetWidth; body.classList.add("turn");
+  body.querySelector(`[data-step="${step}"]`).focus();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,343 @@
+import { Theme } from "theme.slint";
+import { Lucide, Serif, IconButton, TextButton, Icon, Card, HeaderBar, Band, Field, ResizeHandles } from "parts.slint";
+
+export struct TaskRowData { id: string, title: string, meta: string, done: bool, overdue: bool, selected: bool }
+export struct TaskSectionData { title: string, rows: [TaskRowData] }
+export struct CountedData { key: string, name: string, count: int }
+export struct SubtaskData { id: string, title: string, done: bool }
+export struct TaskDetailData { id: string, title: string, note: string, list: string, tags: string, due: string, time: string, repeat: int, warnings: string, subtasks: [SubtaskData], done: bool, done-today: bool }
+
+// Ô tích: vuông bo, có dấu tích khi xong.
+component TaskCheck inherits Rectangle {
+    in property <bool> done;
+    in property <string> label;
+    callback toggled;
+    width: 22px * Theme.zoom;
+    height: 22px * Theme.zoom;
+    border-radius: Theme.radius-sm;
+    border-width: 1.5px * Theme.zoom;
+    border-color: root.done ? Theme.colors.accent : Theme.colors.edge;
+    background: root.done ? Theme.colors.accent : transparent;
+    accessible-role: checkbox;
+    accessible-label: root.label;
+    accessible-checked: root.done;
+    if root.done: Icon { commands: Lucide.check; size: 12px * Theme.zoom; tint: Theme.colors.on-accent; x: 4px * Theme.zoom; y: 4px * Theme.zoom; }
+    TouchArea { clicked => { root.toggled(); } }
+}
+
+// Một dòng việc: bấm chữ để chọn, bấm ô tích để xong.
+component TaskLine inherits Rectangle {
+    in property <TaskRowData> line;
+    callback toggled(bool);
+    callback open;
+    background: root.line.selected ? Theme.colors.surface : transparent;
+    height: layout.preferred-height;
+    touch := TouchArea { clicked => { root.open(); } }
+    layout := HorizontalLayout {
+        padding-top: 6px * Theme.zoom;
+        padding-bottom: 6px * Theme.zoom;
+        padding-left: 8px * Theme.zoom;
+        padding-right: 8px * Theme.zoom;
+        spacing: 8px * Theme.zoom;
+        TaskCheck {
+            done: root.line.done;
+            label: "Đánh dấu xong: " + root.line.title;
+            toggled => { root.toggled(!root.line.done); }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 2px * Theme.zoom;
+            Text {
+                text: root.line.title;
+                wrap: word-wrap;
+                font-size: Theme.body;
+                color: root.line.done ? Theme.colors.muted : Theme.colors.ink;
+            }
+            if root.line.meta != "": Text {
+                text: root.line.meta;
+                wrap: word-wrap;
+                font-size: Theme.meta;
+                color: root.line.overdue ? Theme.colors.red : Theme.colors.muted;
+            }
+        }
+    }
+}
+
+component SectionTitle inherits Text {
+    font-size: Theme.meta;
+    font-weight: 700;
+    color: Theme.colors.muted;
+    height: 22px * Theme.zoom;
+    vertical-alignment: center;
+}
+
+// Cửa sổ widget Công việc: Quá hạn, Hôm nay, thêm việc.
+export component TaskWidgetWindow inherits Window {
+    title: "Công việc";
+    no-frame: true;
+    background: transparent;
+    always-on-top: false;
+    in property <[TaskSectionData]> sections;
+    in property <string> error;
+    in property <length> screen-limit: 900px;
+    in property <bool> pinned;
+    in property <bool> locked;
+    callback toggle(string, bool);
+    callback open-task(string);
+    callback open-manager;
+    callback drag;
+    callback pin;
+    callback hide-widget;
+    callback resize(int);
+    callback chosen(string);
+
+    width: max(356px, Theme.user-width * 1px) * Theme.zoom;
+    height: min(Theme.user-height > 0 ? Theme.user-height * 1px * Theme.zoom : body.preferred-height + (Theme.art.header-band ? 70px : 58px) * Theme.zoom, root.screen-limit);
+
+    Card {
+        VerticalLayout {
+            HeaderBar {
+                drag => { root.drag(); }
+                Serif { text: "Công việc"; height: 40px * Theme.zoom; horizontal-stretch: 1; color: Theme.art.header-bar ? Theme.art.header-ink : Theme.colors.ink; }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        commands: Lucide.pin;
+                        icon-size: 14px * Theme.zoom;
+                        label: root.pinned ? "Bỏ ghim" : "Ghim trên cùng";
+                        active: root.pinned;
+                        on-bar: true;
+                        clicked => { root.pin(); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        commands: Lucide.minus;
+                        label: "Ẩn widget";
+                        on-bar: true;
+                        clicked => { root.hide-widget(); }
+                    }
+                }
+            }
+            if Theme.art.header-band: Band {}
+            body := VerticalLayout {
+                padding-left: 8px * Theme.zoom;
+                padding-right: 8px * Theme.zoom;
+                padding-bottom: 8px * Theme.zoom;
+                for section in root.sections: VerticalLayout {
+                    SectionTitle { text: section.title; }
+                    if section.rows.length == 0: Text {
+                        text: "Chưa có việc nào.";
+                        font-size: Theme.body;
+                        color: Theme.colors.muted;
+                        height: 30px * Theme.zoom;
+                        vertical-alignment: center;
+                    }
+                    for item in section.rows: TaskLine {
+                        line: item;
+                        toggled(done) => { root.toggle(item.id, done); }
+                        open => { root.open-task(item.id); }
+                    }
+                }
+                if root.error != "": Text {
+                    text: root.error;
+                    wrap: word-wrap;
+                    font-size: Theme.meta;
+                    color: Theme.colors.red;
+                }
+                HorizontalLayout {
+                    padding-top: 6px * Theme.zoom;
+                    TextButton {
+                        text: "+ Thêm việc";
+                        framed: true;
+                        clicked => { root.open-manager(); }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                }
+            }
+        }
+    }
+    ContextMenuArea {
+        Menu {
+            MenuItem { title: "Quản lý công việc…"; activated => { root.chosen("ctx:tasks:manage"); } }
+            MenuItem { title: "Cài đặt…"; activated => { root.chosen("ctx:tasks:settings"); } }
+            MenuItem { title: root.locked ? "Mở khóa vị trí" : "Khóa vị trí"; activated => { root.chosen("ctx:tasks:lock"); } }
+            MenuItem { title: "Ẩn widget"; activated => { root.chosen("ctx:tasks:hide"); } }
+        }
+    }
+    ResizeHandles { locked: root.locked; resize(edge) => { root.resize(edge); } }
+}
+
+// Cửa sổ quản lý: bộ lọc, danh sách và chi tiết để sửa.
+export component TasksWindow inherits Window {
+    title: "Quản lý công việc";
+    background: Theme.colors.paper;
+    preferred-width: 720px * Theme.zoom;
+    preferred-height: 460px * Theme.zoom;
+    min-width: 640px * Theme.zoom;
+    min-height: 440px * Theme.zoom;
+    in property <string> filter-key;
+    in property <string> filter-title;
+    in property <[CountedData]> lists;
+    in property <[CountedData]> tags;
+    in property <[TaskRowData]> rows;
+    in property <TaskDetailData> detail;
+    in property <bool> has-detail;
+    in property <string> error;
+    in property <string> form-error;
+    // Ô nhập của chi tiết: Rust đẩy vào khi chọn việc khác, người dùng gõ bình thường.
+    in-out property <string> f-title;
+    in-out property <string> f-note;
+    in-out property <string> f-list;
+    in-out property <string> f-tags;
+    in-out property <string> f-due;
+    in-out property <string> f-time;
+    in-out property <string> f-subtasks;
+    in-out property <int> f-repeat;
+    in-out property <bool> f-w0;
+    in-out property <bool> f-w1;
+    in-out property <bool> f-w2;
+    in-out property <bool> f-w3;
+    in-out property <bool> f-w4;
+    callback set-filter(string);
+    callback select(string);
+    callback new-task;
+    callback toggle(string, bool);
+    callback toggle-subtask(string, string, bool);
+    callback save(string, string, string, string, string, string, string, int, string, string);
+    callback delete(string);
+
+    property <string> warnings-text: (root.f-w0 ? "0," : "") + (root.f-w1 ? "10," : "") + (root.f-w2 ? "30," : "") + (root.f-w3 ? "60," : "") + (root.f-w4 ? "1440," : "");
+
+    HorizontalLayout {
+        // Bộ lọc
+        Rectangle {
+            width: 176px * Theme.zoom;
+            background: Theme.colors.surface;
+            VerticalLayout {
+                padding: 10px * Theme.zoom;
+                spacing: 2px * Theme.zoom;
+                alignment: start;
+                SectionTitle { text: "Lọc nhanh"; }
+                for entry in [
+                    { key: "today", label: "Hôm nay" },
+                    { key: "upcoming", label: "Sắp tới" },
+                    { key: "overdue", label: "Quá hạn" },
+                    { key: "all", label: "Tất cả" },
+                    { key: "reminded", label: "Có nhắc nhở" },
+                    { key: "repeating", label: "Lặp lại" }
+                ]: TextButton {
+                    text: entry.label;
+                    active: root.filter-key == entry.key;
+                    clicked => { root.set-filter(entry.key); }
+                }
+                SectionTitle { text: "Danh sách"; }
+                for list in root.lists: TextButton {
+                    text: list.name + "  " + list.count;
+                    active: root.filter-key == list.key;
+                    clicked => { root.set-filter(list.key); }
+                }
+                SectionTitle { text: "Thẻ"; }
+                for tag in root.tags: TextButton {
+                    text: tag.name + "  " + tag.count;
+                    active: root.filter-key == tag.key;
+                    clicked => { root.set-filter(tag.key); }
+                }
+            }
+        }
+        Rectangle { width: 1px; background: Theme.colors.line; }
+        // Danh sách việc
+        VerticalLayout {
+            horizontal-stretch: 1;
+            HorizontalLayout {
+                padding: 10px * Theme.zoom;
+                spacing: 8px * Theme.zoom;
+                Serif { text: root.filter-title; horizontal-stretch: 1; font-size: Theme.title; vertical-alignment: center; color: Theme.colors.ink; }
+                TextButton { text: "+ Việc mới"; framed: true; clicked => { root.new-task(); } }
+            }
+            if root.error != "": VerticalLayout {
+                padding-left: 10px * Theme.zoom;
+                padding-right: 10px * Theme.zoom;
+                Text { text: root.error; wrap: word-wrap; font-size: Theme.meta; color: Theme.colors.red; }
+            }
+            if root.rows.length == 0: VerticalLayout {
+                padding: 10px * Theme.zoom;
+                Text { text: "Không có việc nào trong bộ lọc này."; font-size: Theme.body; color: Theme.colors.muted; }
+            }
+            for item in root.rows: TaskLine {
+                line: item;
+                toggled(done) => { root.toggle(item.id, done); }
+                open => { root.select(item.id); }
+            }
+            Rectangle { vertical-stretch: 1; }
+        }
+        Rectangle { width: 1px; background: Theme.colors.line; }
+        // Chi tiết
+        VerticalLayout {
+            width: 248px * Theme.zoom;
+            padding: 10px * Theme.zoom;
+            spacing: 6px * Theme.zoom;
+            SectionTitle { text: root.has-detail ? "Sửa việc" : "Việc mới"; }
+            Field { label: "Tên việc"; placeholder: "Tên việc"; text <=> root.f-title; }
+            HorizontalLayout {
+                spacing: 6px * Theme.zoom;
+                Field { label: "Ngày"; placeholder: "YYYY-MM-DD"; text <=> root.f-due; horizontal-stretch: 1; }
+                Field { label: "Giờ"; placeholder: "HH:MM"; text <=> root.f-time; horizontal-stretch: 1; }
+            }
+            Field { label: "Danh sách"; placeholder: "Danh sách"; text <=> root.f-list; }
+            Field { label: "Thẻ"; placeholder: "#mua-sắm #gấp"; text <=> root.f-tags; }
+            Text { text: "Lặp lại"; font-size: Theme.meta; color: Theme.colors.muted; }
+            HorizontalLayout {
+                spacing: 4px * Theme.zoom;
+                TextButton { text: "Không"; tab: true; active: root.f-repeat == 0; clicked => { root.f-repeat = 0; } }
+                TextButton { text: "Ngày"; tab: true; active: root.f-repeat == 1; clicked => { root.f-repeat = 1; } }
+                TextButton { text: "Tuần"; tab: true; active: root.f-repeat == 2; clicked => { root.f-repeat = 2; } }
+                TextButton { text: "Tháng"; tab: true; active: root.f-repeat == 3; clicked => { root.f-repeat = 3; } }
+            }
+            Text { text: "Nhắc trước"; font-size: Theme.meta; color: Theme.colors.muted; }
+            HorizontalLayout {
+                spacing: 4px * Theme.zoom;
+                TextButton { text: "Đúng giờ"; framed: true; active: root.f-w0; clicked => { root.f-w0 = !root.f-w0; } }
+                TextButton { text: "10 phút"; framed: true; active: root.f-w1; clicked => { root.f-w1 = !root.f-w1; } }
+                TextButton { text: "30 phút"; framed: true; active: root.f-w2; clicked => { root.f-w2 = !root.f-w2; } }
+            }
+            HorizontalLayout {
+                spacing: 4px * Theme.zoom;
+                TextButton { text: "1 giờ"; framed: true; active: root.f-w3; clicked => { root.f-w3 = !root.f-w3; } }
+                TextButton { text: "1 ngày"; framed: true; active: root.f-w4; clicked => { root.f-w4 = !root.f-w4; } }
+            }
+            Field { label: "Ghi chú"; placeholder: "Ghi chú"; multiline: true; text <=> root.f-note; }
+            Field { label: "Việc con"; placeholder: "Việc con, mỗi dòng một việc"; multiline: true; text <=> root.f-subtasks; }
+            if root.has-detail && root.detail.subtasks.length > 0: VerticalLayout {
+                for sub in root.detail.subtasks: HorizontalLayout {
+                    spacing: 6px * Theme.zoom;
+                    TaskCheck {
+                        done: sub.done;
+                        label: "Đánh dấu việc con: " + sub.title;
+                        toggled => { root.toggle-subtask(root.detail.id, sub.id, !sub.done); }
+                    }
+                    Text { text: sub.title; font-size: Theme.meta; color: sub.done ? Theme.colors.muted : Theme.colors.ink; horizontal-stretch: 1; vertical-alignment: center; }
+                }
+            }
+            if root.form-error != "": Text { text: root.form-error; wrap: word-wrap; font-size: Theme.meta; color: Theme.colors.red; }
+            HorizontalLayout {
+                spacing: 6px * Theme.zoom;
+                if root.has-detail: TextButton {
+                    text: root.detail.done-today ? "Bỏ xong" : "Xong hôm nay";
+                    framed: true;
+                    clicked => { root.toggle(root.detail.id, !root.detail.done-today); }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                if root.has-detail: TextButton { text: "Xóa"; framed: true; clicked => { root.delete(root.detail.id); } }
+                TextButton {
+                    text: root.has-detail ? "Lưu" : "Thêm việc";
+                    filled: true;
+                    clicked => {
+                        root.save(root.has-detail ? root.detail.id : "", root.f-title, root.f-note, root.f-list, root.f-tags, root.f-due, root.f-time, root.f-repeat, root.warnings-text, root.f-subtasks);
+                    }
+                }
+            }
+        }
+    }
+}

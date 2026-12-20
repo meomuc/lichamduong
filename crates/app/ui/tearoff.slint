@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { Lucide, Label, Serif, IconButton, Rule, Card, HeaderBar } from "parts.slint";
+import { Lucide, Label, Serif, IconButton, Rule, Divider, Watermark, Frame, Band, Card, HeaderBar, ResizeHandles } from "parts.slint";
 import { Extras, DetailSection, BestSection, AgeSection } from "sections.slint";
 
 export struct Observance { short: string, full: string, off: bool }
@@ -13,6 +13,7 @@ export struct Sheet {
     more-names: string,
     lunar: string,
     can-chi: string,
+    seal: string,
     quote: string,
     can-back: bool,
     can-forward: bool,
@@ -35,6 +36,7 @@ export component TearoffWindow inherits Window {
     callback drag;
     callback pin;
     callback hide-widget;
+    callback resize(int);
     // Gập hoặc mở một mục: 0 Phong thủy, 1 Ngày tốt nhất, 2 Xem ngày theo tuổi.
     callback toggle-section(int);
     callback refresh;
@@ -46,21 +48,49 @@ export component TearoffWindow inherits Window {
     in property <bool> pinned;
     in property <bool> locked;
 
-    width: 356px * Theme.zoom;
+    property <bool> framed: Theme.art.corner-tl != "";
+    // Chuyển ngày một lần 240ms: về 0 ngay, khung sau chạy tới 1. Không lặp, không vẽ lại khi rảnh.
+    property <float> turn: 1;
+    property <int> turn-dir: 1;
+    property <bool> turning: true;
+    property <string> day-key: root.sheet.day + " " + root.sheet.title;
+    animate turn { duration: root.turning ? 240ms : 0ms; easing: ease-out; }
+    changed day-key => {
+        if (Theme.art.turn) {
+            root.turning = false;
+            root.turn = 0;
+            replay.running = true;
+        }
+    }
+    replay := Timer {
+        interval: 16ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.turning = true;
+            root.turn = 1;
+        }
+    }
+
+    width: max(356px, Theme.user-width * 1px) * Theme.zoom;
     // 8px lề trên dưới, 1px viền trên dưới, 40px thanh tiêu đề.
-    height: min(body.preferred-height + 58px * Theme.zoom, root.screen-limit);
+    property <length> wanted: Theme.user-height > 0 ? Theme.user-height * 1px * Theme.zoom : body.preferred-height + 58px * Theme.zoom;
+    // Mở rộng tối đa gấp đôi cỡ thu gọn (ba mục đều gập); nội dung dài hơn thì cuộn.
+    property <length> folded: body.preferred-height - folds.preferred-height + (3 * 28px * Theme.scale + 4px) * Theme.zoom + 58px * Theme.zoom;
+    height: min(root.wanted, 2 * root.folded, root.screen-limit);
 
     Card {
         VerticalLayout {
             HeaderBar {
                 drag => { root.drag(); }
-                Serif { text: root.sheet.title; height: 40px * Theme.zoom; horizontal-stretch: 1; }
+                Serif { text: root.sheet.title; height: 40px * Theme.zoom; horizontal-stretch: 1; color: Theme.art.header-bar ? Theme.art.header-ink : Theme.colors.ink; }
                 VerticalLayout {
                     alignment: center;
                     IconButton {
                         commands: Lucide.pin;
                         icon-size: 14px * Theme.zoom;
                         label: root.pinned ? "Bỏ ghim" : "Ghim trên cùng";
+                        on-bar: true;
                         active: root.pinned;
                         clicked => { root.pin(); }
                     }
@@ -70,6 +100,7 @@ export component TearoffWindow inherits Window {
                     IconButton {
                         commands: Lucide.minus;
                         label: "Ẩn widget";
+                        on-bar: true;
                         clicked => { root.hide-widget(); }
                     }
                 }
@@ -77,45 +108,108 @@ export component TearoffWindow inherits Window {
             Flickable {
                 content-height: body.preferred-height;
                 body := VerticalLayout {
-                Rectangle {
-                    height: 12px * Theme.zoom;
-                    background: Theme.colors.band;
-                    HorizontalLayout {
-                        alignment: space-around;
-                        for i in 8: VerticalLayout {
-                            alignment: center;
-                            Rectangle { width: 4px * Theme.zoom; height: 4px * Theme.zoom; border-radius: 2px * Theme.zoom; background: Theme.colors.paper; }
-                        }
-                    }
-                }
+                Band {}
                 VerticalLayout {
                     padding-left: 12px * Theme.zoom;
                     padding-right: 12px * Theme.zoom;
                     padding-bottom: 12px * Theme.zoom;
+                    padding-top: root.framed ? 8px * Theme.zoom : 0px;
+                    // Phần "tờ": theme có khung thì viền góc chạm ôm từ thứ tới câu trích.
+                    Rectangle {
+                    // Tranh của theme: nằm sau thứ và số ngày, tràn hết bề ngang thẻ.
+                    if Theme.scene.width > 0: Image {
+                        source: Theme.scene;
+                        x: -12px * Theme.zoom;
+                        y: 0px;
+                        width: parent.width + 24px * Theme.zoom;
+                        height: 128px * Theme.scale * Theme.zoom;
+                        image-fit: fill;
+                        accessible-role: none;
+                    }
+                    // Ấn can chi ở góc phải trang, hai chữ Hán xếp dọc.
+                    if Theme.art.drawn && root.sheet.seal != "": Rectangle {
+                        width: 30px * Theme.zoom;
+                        height: 50px * Theme.zoom;
+                        x: parent.width - self.width - (Theme.art.header-bar ? 4px : 0px) * Theme.zoom;
+                        y: 8px * Theme.zoom;
+                        z: 1;
+                        accessible-role: none;
+                        Path {
+                            width: parent.width;
+                            height: parent.height;
+                            viewbox-width: 30;
+                            viewbox-height: 50;
+                            // Công bút: khung son viền vàng; thủy mặc: mép ấn đẽo tay.
+                            commands: Theme.art.header-bar
+                                ? "M3 1H27Q29 1 29 3V47Q29 49 27 49H3Q1 49 1 47V3Q1 1 3 1Z"
+                                : "M1.6 2.6C9 1 19 1.9 28.8 1.2L29 47.4C20 49 10 47.7 1 48.8C1.9 33 .8 19 1.6 2.6Z";
+                            fill: Theme.art.today-fill;
+                            stroke: Theme.art.today-line;
+                            stroke-width: 1.5px * Theme.zoom;
+                        }
+                        Text {
+                            width: parent.width;
+                            height: parent.height;
+                            text: root.sheet.seal;
+                            font-family: "TW-Kai";
+                            font-size: 18px * Theme.zoom;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            color: Theme.art.header-bar ? #fdf6e3 : Theme.colors.paper;
+                        }
+                    }
+                    VerticalLayout {
+                    padding-left: root.framed ? 8px * Theme.zoom : 0px;
+                    padding-right: root.framed ? 8px * Theme.zoom : 0px;
+                    padding-top: root.framed ? 8px * Theme.zoom : 0px;
+                    padding-bottom: root.framed ? 4px * Theme.zoom : 0px;
                     Serif {
+                        opacity: root.turn;
                         text: root.sheet.weekday;
+                        font-family: Theme.display-font;
                         height: 28px * Theme.scale * Theme.zoom;
                         horizontal-alignment: center;
                         color: root.sheet.red ? Theme.colors.red : Theme.colors.accent;
                     }
-                    HorizontalLayout {
+                    Rectangle {
                         height: 100px * Theme.scale * Theme.zoom;
+                        if Theme.art.halo: Rectangle {
+                            width: 128px * Theme.zoom;
+                            height: 128px * Theme.zoom;
+                            background: @radial-gradient(circle, Theme.colors.gold.with-alpha(0.08) 0%, Theme.colors.gold.with-alpha(0) 70%);
+                        }
+                        if Theme.ornaments: Watermark {
+                            width: Theme.art.watermark-w * 1px * Theme.zoom;
+                            height: Theme.art.watermark-h * 1px * Theme.zoom;
+                            opacity: Theme.art.watermark-opacity;
+                        }
+                        HorizontalLayout {
+                        // Đổi ngày: số trượt vào từ phía mũi tên đã bấm.
+                        padding-left: root.turn-dir > 0 ? (1 - root.turn) * 24px * Theme.zoom : 0px;
+                        padding-right: root.turn-dir < 0 ? (1 - root.turn) * 24px * Theme.zoom : 0px;
                         VerticalLayout {
                             alignment: center;
                             IconButton {
                                 width: 32px * Theme.zoom;
                                 height: 32px * Theme.zoom;
-                                icon-size: 20px * Theme.zoom;
-                                commands: Lucide.left;
+                                commands: Theme.art.drawn ? Lucide.nav-left : Theme.art.nav-left != "" ? Theme.art.nav-left : Lucide.left;
+                                medallion: Theme.art.header-bar;
+                                gilded: Theme.art.nav-left != "";
+                                icon-size: (Theme.art.nav-left != "" || Theme.art.drawn ? 24px : 20px) * Theme.zoom;
                                 label: "Ngày trước";
                                 enabled: root.sheet.can-back;
-                                clicked => { root.step-day(-1); }
+                                clicked => { root.turn-dir = -1; root.step-day(-1); }
                             }
                         }
                         Text {
                             horizontal-stretch: 1;
+                            opacity: root.turn;
                             text: root.sheet.day;
-                            font-family: Theme.serif;
+                            font-family: Theme.display-font;
+                            // Số ngày đè lên tranh cần viền giấy mới đọc được.
+                            stroke: Theme.scene.width > 0 ? Theme.colors.paper : transparent;
+                            stroke-width: 6px * Theme.zoom;
+                            stroke-style: outside;
                             font-size: Theme.display;
                             font-weight: 700;
                             horizontal-alignment: center;
@@ -129,12 +223,15 @@ export component TearoffWindow inherits Window {
                             IconButton {
                                 width: 32px * Theme.zoom;
                                 height: 32px * Theme.zoom;
-                                icon-size: 20px * Theme.zoom;
-                                commands: Lucide.right;
+                                commands: Theme.art.drawn ? Lucide.nav-right : Theme.art.nav-right != "" ? Theme.art.nav-right : Lucide.right;
+                                medallion: Theme.art.header-bar;
+                                gilded: Theme.art.nav-right != "";
+                                icon-size: (Theme.art.nav-right != "" || Theme.art.drawn ? 24px : 20px) * Theme.zoom;
                                 label: "Ngày sau";
                                 enabled: root.sheet.can-forward;
-                                clicked => { root.step-day(1); }
+                                clicked => { root.turn-dir = 1; root.step-day(1); }
                             }
+                        }
                         }
                     }
                     for item[index] in root.observances: VerticalLayout {
@@ -191,20 +288,21 @@ export component TearoffWindow inherits Window {
                             font-size: Theme.meta;
                         }
                     }
-                    Rule {}
+                    Divider {}
                     VerticalLayout {
                         padding-top: 8px * Theme.zoom;
                         padding-bottom: 8px * Theme.zoom;
-                        Serif { text: root.sheet.lunar; horizontal-alignment: center; }
+                        Serif { text: root.sheet.lunar; horizontal-alignment: center; opacity: root.turn; }
                         Label {
                             text: root.sheet.can-chi;
+                            opacity: root.turn;
                             horizontal-alignment: center;
                             color: Theme.colors.muted;
                             font-size: Theme.meta;
                             height: Theme.meta-line;
                         }
                     }
-                    Rule {}
+                    Divider { cloud: true; }
                     VerticalLayout {
                         padding: 8px * Theme.zoom;
                         Text {
@@ -216,7 +314,10 @@ export component TearoffWindow inherits Window {
                             color: Theme.colors.muted;
                         }
                     }
-                    VerticalLayout {
+                    }
+                    if root.framed: Frame { width: parent.width; height: parent.height; }
+                    }
+                    folds := VerticalLayout {
                         padding-top: 4px * Theme.zoom;
                         DetailSection {
                             data: root.extras;
@@ -251,4 +352,5 @@ export component TearoffWindow inherits Window {
             MenuItem { title: "Ẩn widget"; activated => { root.chosen("ctx:tearoff:hide"); } }
         }
     }
+    ResizeHandles { locked: root.locked; resize(edge) => { root.resize(edge); } }
 }

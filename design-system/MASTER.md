@@ -40,21 +40,24 @@ Widget nhỏ đặt trên desktop, người dùng liếc nhanh: súc tích, yên
 
 - Tờ lịch: tối đa hai dòng tên ngắn dưới số ngày; ngày nghỉ đỏ đậm kèm chữ "Nghỉ lễ" (không chỉ dựa vào màu); bấm để mở tên đầy đủ.
 - Nhắc nhở: thanh tab Cá nhân / Truyền thống / Kỷ niệm dính đầu vùng cuộn; danh sách chỉ đọc, hiện sẵn 6 ngày; dòng đầu là tên, dòng phụ là thứ, ngày âm và số ngày còn lại.
+- Chuông ngày lễ (Cài đặt > Chung > Chuông ngày lễ): mặc định tắt. Bật từng nhóm; mốc "Nhắc trước" mặc định là đúng ngày, hoặc 1 hay 2 ngày trước. Chuông đi qua đúng hàng đợi và cửa sổ báo của nhắc nhở cá nhân, lúc 7 giờ sáng ngày lễ, dùng tên ngắn và "Còn … ngày" như mọi lịch khác.
 
 ## Bộ ký hiệu theo theme
 
-Bản native hiện chỉ có theme **Đơn giản**; các theme khác nằm trong bảng dưới để thêm sau. Hình ký hiệu là đường SVG khai trong `Theme.marks` (`theme.slint`), thành phần không rẽ nhánh theo tên theme. Các theme khác nhau bằng hình, không chỉ bằng màu (test `mark_tests`).
+Bản native có theme **Đơn giản**, **Thiền · Liên Hoa** (cột Thiền) và **Đình Làng · Sen Gốm** (cột Đình Làng, id `bloc`); các theme khác nằm trong bảng dưới để thêm sau. Hình ký hiệu là đường SVG khai trong `Theme.marks` (`theme.slint`), thành phần không rẽ nhánh theo tên theme. Các theme khác nhau bằng hình, không chỉ bằng màu (test `mark_tests`).
 
-| Ký hiệu | Đơn giản | Lịch Bloc | Thủy Mặc | Đạo Giáo | Mật Tông | Âm Dương | Thiền |
+| Ký hiệu | Đơn giản | Đình Làng | Thủy Mặc | Đạo Giáo | Mật Tông | Âm Dương | Thiền |
 |---|---|---|---|---|---|---|---|
-| Đang chọn | vòng tròn `accent` | bút chì đỏ lệch tay | vòng mực hở | bát giác `gold` | vòng sen | vòng nửa đậm nửa mảnh | vòng ensō |
-| Hôm nay | vòng đứt | gạch chân đỏ đôi | chấm son | bát giác đứt | chuỗi hạt | bốn góc vuông | nụ sen |
-| Ngày tốt | sao | hoa 4 cánh | hoa mai 5 cánh | hình thoi | bảo châu | hào dương | hoa sen |
-| Ngày xấu | ✕ | gạch chéo bút | nét mực | hào âm | chùy phurba | hai tam giác đối đỉnh | hai gợn sóng |
-| Nhắc nhở | chấm | cờ | giọt mực | hạt vàng | Tam Bảo (ba chấm) | Thái Cực nhỏ | chuông chùa |
-| Ô tích | vuông bo | ô in, tích bút đỏ | khoanh mực hở | hình thoi vàng | vòng kép vàng | tròn nửa đen nửa trắng | vòng ensō |
-| Nút thêm | viền `accent` | con dấu đỏ đặc | ấn son viền trong | viền đôi vàng | tròn boóc đô viền vàng | tròn viền trong | tròn viền mảnh |
-| Dấu mục / thu gọn | mũi tên | thẻ đánh dấu đỏ | ấn son nhỏ | quẻ ba hào | chày kim cương | Thái Cực nhỏ | pháp luân |
+| Đang chọn | vòng tròn `accent` | chữ nghiêng đậm `accent` | vòng mực hở | bát giác `gold` | vòng sen | vòng nửa đậm nửa mảnh | chữ nghiêng đậm `accent` |
+| Hôm nay | vòng đứt | vòng gốm hai nét | chấm son | bát giác đứt | chuỗi hạt | bốn góc vuông | vòng 12 chấm |
+| Ngày tốt | sao | hoa sen | hoa mai 5 cánh | hình thoi | bảo châu | hào dương | hoa sen |
+| Ngày xấu | ✕ | mây giông | nét mực | hào âm | chùy phurba | hai tam giác đối đỉnh | hai gợn sóng |
+| Nhắc nhở | chấm | chuông đình | giọt mực | hạt vàng | Tam Bảo (ba chấm) | Thái Cực nhỏ | chuông chùa |
+| Ô tích | vuông bo | vòng ensō | khoanh mực hở | hình thoi vàng | vòng kép vàng | tròn nửa đen nửa trắng | vòng ensō |
+| Nút thêm | viền `accent` | dấu cộng phẳng | ấn son viền trong | viền đôi vàng | tròn boóc đô viền vàng | tròn viền trong | dấu cộng phẳng |
+| Dấu mục / thu gọn | mũi tên | mái đình, hoa sen, hoa chanh | ấn son nhỏ | quẻ ba hào | chày kim cương | Thái Cực nhỏ | pháp luân |
+
+Hoa văn của theme (dải gáy, hình chìm, đường chia, góc khung, mũi tên, dấu mục) là dữ liệu `Theme.art`, khai trong `skin_art` (`theme.rs`). Riêng Đình Làng: dải ngói có cả ở Lịch tổng quan và Nhắc nhở, khung góc mây quanh tờ lịch, lưới tháng và bảng thông tin đồng hồ, số ngày trượt 240ms một lần khi đổi ngày (tắt theo cài đặt hiệu ứng của Windows). Màu gốc ở `.scratch/specs/themes/dinh.theme.json`.
 
 Ngoại lệ: chế độ Năm dùng chung một kiểu (vòng tròn hôm nay, gạch chân ngày có nhắc nhở) cho mọi theme, vì ô ngày rộng khoảng 14px không đủ chỗ cho nét riêng.
 
@@ -71,12 +74,35 @@ Ngoại lệ: chế độ Năm dùng chung một kiểu (vòng tròn hôm nay, g
 
 - Không tô nền cho ngày hay dòng đang chọn; dùng viền. Ngoại lệ: tab và nút chọn một trong nhóm (`TextButton` `active`) tô nền `accent` với chữ `on-accent`, vì chúng là điều khiển chính của hàng.
 - Ô ngày: vòng và dấu hôm nay theo bộ ký hiệu của theme. Dòng danh sách và tuần: viền `accent`.
+- Theme phẳng (`Theme.flat`, Thiền · Liên Hoa và Đình Làng · Sen Gốm): không tô nền, không vẽ viền cho điều khiển, tab, chip, dòng và ô ngày; đang chọn là chữ nghiêng đậm màu `accent`, không gạch chân. Ô nhập dùng nền `surface`, chỉ có viền khi focus.
 - Mọi điều khiển báo trạng thái chọn cho trình đọc màn hình (`accessible-checked`).
+
+## Theme vẽ từ file (Thủy Mặc, Công Bút)
+
+Bảng màu, ký hiệu, icon và tranh nằm trong `crates/app/assets/themes/` (JSON và SVG mẫu có chỗ `{{tên-màu}}`), đọc bởi `skins.rs`. Bản vẽ đã duyệt: `.scratch/specs/themes/{inkwash,qinglu}*.html`.
+
+| | Thủy Mặc · Thư Họa (`inkwash`) | Công Bút · Thanh Lục (`qinglu`) |
+|---|---|---|
+| Phông | Splash (số ngày, thứ), Playball (còn lại) | Charmonman (đề mục, số), Cormorant Upright (chữ nhỏ) |
+| Thanh tiêu đề | cùng màu giấy | dải lam, tab đang chọn là viên lá vàng |
+| Tờ lịch | núi mực, ấn can chi đỏ mép đẽo | sơn thủy, ấn can chi viền vàng, mũi tên trong đĩa viền kép |
+| Đồng hồ | vòng ensō | tranh thanh lục, số 12 · 3 · 6 · 9 trong huy hiệu |
+| Cửa sổ báo | không lớp mờ, không khung; giờ trong vòng ensō | không lớp mờ, không khung; dải mây trên đầu |
+
+Cửa sổ báo của hai theme này chỉ rộng bằng nội dung, đặt giữa màn hình chính; chữ có viền màu giấy 5px để đọc được trên mọi hình nền. Cỡ chữ cả thang nhân thêm 1,15 (Thủy Mặc) hoặc 1,18 (Công Bút).
+
+## Đồng hồ, hộp thoại và thẻ theme (bản 2)
+
+Bản vẽ đã duyệt: `.scratch/specs/themes/zen-dinh.v2.preview.html`.
+
+- Mặt "Theo theme": Thiền là "Ensō Trăng Sen", Đình Làng là cảnh mái đình; cả hai vẽ sẵn ô cho giờ số ở phía dưới (thay mặt Pháp luân lấy màu theme của Thiền).
+- Hộp thoại nhắc nhở: Thiền đặt giờ giữa bánh xe pháp có sen đỡ; Đình Làng có dải mái đình, tiêu đề trên biển son, giờ trên đĩa gốm. Cách dựng từng theme khai ở `skins::dialog`.
+- Thẻ theme trong Cài đặt: ảnh đại diện 140×96 (`assets/themes/card-*.svg`, tô sẵn màu sáng), ba thẻ một hàng.
 
 ## Cửa sổ Cài đặt
 
 - Cửa sổ có thanh tiêu đề hệ thống, tối thiểu 640×440; không đặt nút cài đặt trên mặt widget.
-- Cột điều hướng trái 176px: Chung, Giao diện, Từng widget, Giới thiệu; nội dung cuộn dọc. "Từng widget" có thêm hàng nút chọn widget.
+- Cột điều hướng trái 176px: Chung, Giao diện, Từng widget, Giới thiệu; nội dung cuộn dọc. "Từng widget" có thêm hàng nút chọn widget. Mặt đồng hồ nằm ở Từng widget > Đồng hồ, không còn ở Giao diện.
 - Mỗi nhóm mở bằng một dòng tiêu đề (chữ serif), các dòng cách nhau bằng khoảng trắng, không bọc khung hay lồng thẻ. Nhãn và chú thích ở trên, điều khiển ở dưới hoặc bên phải.
 - Công tắc cao 24px, kèm chữ "Bật"/"Tắt" bên trái; slider luôn kèm giá trị và đơn vị, kéo chỉ ghi khi nhả chuột và dùng được bằng phím mũi tên; chọn 1 trong vài mục dùng nhóm nút; màu có ô gợi ý, nút "Theo theme", "Chọn…" và ô mã `#rrggbb`.
 - Thay đổi áp ngay, không có nút Lưu. Lỗi hiện thành một dòng đỏ báo lên trình đọc màn hình.
@@ -84,7 +110,7 @@ Ngoại lệ: chế độ Năm dùng chung một kiểu (vòng tròn hôm nay, g
 
 ## Chữ
 
-- Heading, số ngày: `Cambria, "Times New Roman", serif`.
+- Heading, số ngày: phông serif của theme (`Theme.serif`): Đơn giản dùng Cambria, Thiền · Liên Hoa dùng Palatino Linotype, Đình Làng · Sen Gốm dùng Times New Roman.
 - Body: `"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif`.
 - Thang: `meta` 11, `body` 13, `title` 15, `day` 17, `display` 96 (`Theme.meta`, `Theme.body`…). Không dùng chữ dưới 11px ở 100%. Cỡ chữ riêng của widget nhân cả thang qua `Theme.scale`, kích thước widget qua `Theme.zoom`.
 - Slint không có line-height: mỗi dòng nhận chiều cao cố định (`Theme.meta-line`, `Theme.body-line`).
@@ -93,8 +119,11 @@ Ngoại lệ: chế độ Năm dùng chung một kiểu (vòng tròn hôm nay, g
 
 - Chiều cao theo nội dung (cài đặt "Chiều cao theo nội dung"): thân widget giữ cỡ tự nhiên, chạm đáy màn hình thì cuộn.
 - Spacing bội số 4px.
-- Bo góc: widget `lg` 12px, nút và ô `md` 8px, dấu nhỏ `sm` 4px.
+- Bo góc `lg` / `md` / `sm` (widget / nút và ô / dấu nhỏ): Đơn giản 12 / 8 / 4px, Thiền · Liên Hoa 16 / 12 / 8px, Đình Làng · Sen Gốm 8 / 4 / 4px.
 - Cửa sổ chừa lề trong suốt 8px; thẻ widget (`WidgetFrame`) có viền `ring` 1px và bóng `Fixed.shadow` để tách khỏi hình nền.
+- Cùng Kích thước thì ba widget lịch rộng bằng nhau: 356px ở 100% kể cả lề. Kích thước 75–150%, riêng Đồng hồ 50–150%.
+- Kéo cạnh hoặc góc để đổi cỡ (dải 12px): bề ngang 356–712px; kéo chiều cao thì tắt Chiều cao theo nội dung; Đồng hồ chỉ đổi Kích thước. Khóa vị trí thì không kéo được.
+- Tờ lịch cao tối đa gấp đôi cỡ thu gọn (ba mục đều gập), nội dung dài hơn thì cuộn.
 - Thanh tiêu đề 40px, là vùng kéo, mang nội dung thật (tab, tháng, ngày) thay vì tên widget.
 - Chia nhóm bằng đường kẻ `line` và khoảng cách; không lồng thẻ trong thẻ.
 
@@ -108,9 +137,9 @@ Ngoại lệ: chế độ Năm dùng chung một kiểu (vòng tròn hôm nay, g
 
 ## Theme
 
-- Bản native hiện chỉ có **Đơn giản**. Theme đã chọn mà chưa có thì hiện tạm bằng Đơn giản (dùng lựa chọn đã nhớ của Đơn giản), `appearance.skin` giữ nguyên trong file và không tự tắt Đồng hồ hay Nhắc nhở; Cài đặt không liệt kê theme chưa có. Mặt đồng hồ chưa có hiện Tối giản, `clock.face` giữ nguyên.
-- Thêm theme: khai bảng màu và bộ ký hiệu dạng dữ liệu, đăng ký trong `SKINS` (`config.rs`); không viết màu riêng theo theme trong `.slint`.
+- Bản native có **Đơn giản**, **Thiền · Liên Hoa**, **Đình Làng · Sen Gốm**, **Thủy Mặc · Thư Họa** và **Công Bút · Thanh Lục** (`BUILT_SKINS` trong `config.rs`), chọn ở Cài đặt (thẻ xem trước) hoặc menu khay. Cài đặt luôn theo Đình Làng, sáng hay tối theo theme đang chọn; Cửa sổ báo của Đơn giản là hộp thoại thường (ADR 0006); bốn theme còn lại có hộp thoại riêng, không lớp mờ, không khung. Màu nhấn gợi ý: Đơn giản 6, Thiền 4 (`#9c3d63 #4a5d4e #7a5205 #2c5a78`), Đình Làng 4 (`#1f4e79 #6b3e1f #2d6355 #45382c`). Theme đã chọn mà chưa có thì hiện tạm bằng Đơn giản (dùng lựa chọn đã nhớ của Đơn giản), `appearance.skin` giữ nguyên trong file và không tự tắt Đồng hồ hay Nhắc nhở; Cài đặt không liệt kê theme chưa có. Mặt đồng hồ chưa có hiện Tối giản, `clock.face` giữ nguyên.
+- Thêm theme: khai bảng màu và bộ ký hiệu dạng dữ liệu, đăng ký trong `SKINS` và `BUILT_SKINS` (`config.rs`); không viết màu riêng theo theme trong `.slint`.
 - Mọi cặp chữ/nền đạt 4.5:1, kể cả màu nền và màu chữ người dùng chọn (tự kéo về cực cho đạt). Hình chìm tối đa 8%.
 - Mỗi theme có ít nhất hai chế độ và bốn màu nhấn trở lên và nhớ lựa chọn riêng.
-- Mô tả bảy theme dự kiến (Lịch Bloc, Thủy Mặc, Đạo Giáo, Mật Tông, Âm Dương, Thiền) vẫn theo bảng ký hiệu ở trên; họa tiết và khung riêng sẽ khai khi theme được làm lại cho bản native.
+- Mô tả các theme dự kiến (Lịch Bloc, Đạo Giáo, Mật Tông, Âm Dương) vẫn theo bảng ký hiệu ở trên; họa tiết và khung riêng sẽ khai khi theme được làm lại cho bản native.
 - Vùng bấm tối thiểu 24px.

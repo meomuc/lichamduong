@@ -2689,6 +2689,7 @@ dependencies = [
  "chrono",
  "lunar-core",
  "resvg 0.51.0",
+ "serde_json",
  "slint",
  "slint-build",
  "tauri-winrt-notification",

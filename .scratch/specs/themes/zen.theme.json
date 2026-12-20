@@ -1,0 +1,40 @@
+{
+  "id": "zen",
+  "name": "Thiền · Liên Hoa",
+  "feel": "Đầm sen lúc bình minh: giấy ngà, mực rêu, sóng nước và pháp luân chìm; tĩnh và sáng.",
+  "fonts": { "serif": "Palatino Linotype", "sans": "Segoe UI Variable Text" },
+  "shape": { "radius-sm": 8, "radius-md": 12, "radius-lg": 16, "border-width": 1,
+             "shadow": { "x": 0, "y": 2, "blur": 8, "color": "#14201C52" },
+             "texture-opacity": 0.07, "header-style": "surface" },
+  "modes": {
+    "light": { "paper": "#FBF7EC", "surface": "#F2ECDB", "line": "#DDD4BA", "edge": "#7E775B",
+               "ink": "#23291F", "muted": "#525D4C", "on-accent": "#FFFFFF",
+               "gold": "#7A5205", "red": "#A4262C", "green": "#2C6640",
+               "band": "#7E3552", "ring": "#23291F52" },
+    "dark":  { "paper": "#141B1C", "surface": "#1C2527", "line": "#324245", "edge": "#7F9396",
+               "ink": "#ECEBE0", "muted": "#ABBBB6", "on-accent": "#141B1C",
+               "gold": "#E3B45C", "red": "#FF968C", "green": "#7CCB97",
+               "band": "#5E2A43", "ring": "#FFFFFF47" }
+  },
+  "accents": ["#9C3D63", "#4A5D4E", "#7A5205", "#2C5A78"],
+  "marks": {
+    "selected": "M20 1C23 5 27 6 31 5C31 9 34 12 39 13C37 17 37 23 39 27C34 28 31 31 31 35C27 34 23 35 20 39C17 35 13 34 9 35C9 31 6 28 1 27C3 23 3 17 1 13C6 12 9 9 9 5C13 6 17 5 20 1Z",
+    "today": "M20.00 1.50h.01M29.25 3.98h.01M36.02 10.75h.01M38.50 20.00h.01M36.02 29.25h.01M29.25 36.02h.01M20.00 38.50h.01M10.75 36.02h.01M3.98 29.25h.01M1.50 20.00h.01M3.98 10.75h.01M10.75 3.98h.01",
+    "good": "M12 4C15 7 15 12 12 16C9 12 9 7 12 4Z M12 16C13 11 17 9 21 9C21 14 17 17 12 16Z M12 16C11 11 7 9 3 9C3 14 7 17 12 16Z M4 20H20",
+    "bad": "M3 9C6 6 9 6 12 9C15 12 18 12 21 9 M3 16C6 13 9 13 12 16C15 19 18 19 21 16",
+    "reminder": "M6 17V11C6 7 9 5 12 5C15 5 18 7 18 11V17Z M4 17H20 M12 5V3 M10 20C11 21.5 13 21.5 14 20"
+  },
+  "proposed": {
+    "_note": "Ngoài hợp đồng §3 của brief, đã được duyệt ngày 12/12/2026, engine cần mở rộng để nạp. Toàn bộ là đường một màu, không animation.",
+    "today-stroke-width": 3,
+    "done-mark": { "viewbox": [24, 24], "tint": "edge", "checked-tint": "accent", "d": "M17 4.6A9 9 0 1 0 20.3 8.5", "check": "M8 12l3 3 6-7" },
+    "flat-style": { "control-border-width": 0, "field-fill": "surface", "field-border-width": 0, "row-divider": false, "card-ring": true, "clock-rim": "line" },
+    "selected-style": { "background": "none", "color": "accent", "font-style": "italic", "weight": 700, "underline": 2, "day-size-delta": 2, "draw-selected-mark": false },
+    "band-pattern": { "viewbox": [40, 12], "repeat-x": true, "stroke": "paper", "d": "M0 6C5 2 15 2 20 6C25 10 35 10 40 6 M0 10C5 6 15 6 20 10C25 14 35 14 40 10" },
+    "watermark": { "name": "pháp luân", "viewbox": [96, 96], "tint": "gold", "opacity": 0.07, "d": "M48 4A44 44 0 1 1 47.9 4Z M48 14A34 34 0 1 1 47.9 14Z M48 40A8 8 0 1 1 47.9 40Z M48 4V40 M48 56V92 M4 48H40 M56 48H92 M16.9 16.9L42.3 42.3 M53.7 53.7L79.1 79.1 M79.1 16.9L53.7 42.3 M42.3 53.7L16.9 79.1" },
+    "halo": { "type": "radial-gradient", "tint": "gold", "center-opacity": 0.08, "edge-opacity": 0 },
+    "divider-lotus": { "viewbox": [48, 16], "tint": "accent", "d": "M24 2C28 5 28 10 24 14C20 10 20 5 24 2Z M24 14C25 9 30 6 35 6C35 11 30 15 24 14Z M24 14C23 9 18 6 13 6C13 11 18 15 24 14Z M2 14H10 M38 14H46" },
+    "divider-cloud": { "viewbox": [48, 16], "tint": "muted", "d": "M6 12H16C10 12 10 4 17 6C18 1 27 1 28 6C34 3 37 12 30 12H42" },
+    "section-mark": { "viewbox": [24, 24], "tint": "gold", "d": "M12 3A9 9 0 1 1 11.9 3Z M12 9.5A2.5 2.5 0 1 1 11.9 9.5Z M12 3V9.5 M12 14.5V21 M3 12H9.5 M14.5 12H21 M5.6 5.6L10.2 10.2 M13.8 13.8L18.4 18.4 M18.4 5.6L13.8 10.2 M10.2 13.8L5.6 18.4" }
+  }
+}

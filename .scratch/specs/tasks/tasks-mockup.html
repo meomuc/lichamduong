@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Mẫu: widget Công việc và cửa sổ quản lý (Đơn giản, sáng)</title>
+<style>
+:root{
+  --paper:#FFFDF8; --surface:#F5F1E8; --line:#E5DFD2; --edge:#857D6D; --field:#FFFFFF;
+  --ink:#0F172A; --muted:#475569; --accent:#1E3A8A; --on-accent:#FFFFFF;
+  --red:#B91C1C; --green:#166534; --gold:#8A5406;
+  --r-lg:12px; --r-md:8px; --r-sm:4px;
+  font-family:"Segoe UI", "Segoe UI Variable", system-ui, sans-serif; color:var(--ink);
+}
+*{box-sizing:border-box}
+body{margin:0;padding:32px;background:#E9E4D8;display:flex;flex-direction:column;gap:32px;align-items:flex-start}
+h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:600}
+.note{font-size:12px;color:var(--muted);max-width:720px;line-height:1.5;margin:0}
+
+/* ---- Widget Công việc: 356px như các widget lịch ---- */
+.widget{width:356px;background:var(--paper);border-radius:var(--r-lg);border:1px solid var(--edge);box-shadow:0 2px 10px rgba(15,23,42,.12);overflow:hidden}
+.w-head{height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.w-title{font-size:15px;font-weight:700}
+.w-count{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.w-section{padding:10px 16px 4px;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.03em;text-transform:uppercase}
+.row{display:grid;grid-template-columns:20px 1fr auto;gap:10px;align-items:start;padding:8px 16px;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.box{width:18px;height:18px;margin-top:2px;border:1.5px solid var(--edge);border-radius:50%;background:var(--field)}
+.box.done{background:var(--green);border-color:var(--green)}
+.t{font-size:14px;font-weight:500;line-height:1.35}
+.t.done{color:var(--muted);text-decoration:line-through}
+.meta{font-size:12px;color:var(--muted);margin-top:2px}
+.meta .late{color:var(--red);font-weight:600}
+.time{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:2px}
+.w-foot{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--line);background:var(--surface);font-size:13px;color:var(--accent);font-weight:600}
+.plus{width:20px;height:20px;border-radius:var(--r-sm);border:1.5px solid var(--accent);display:grid;place-items:center;font-size:15px;line-height:1}
+
+/* ---- Cửa sổ quản lý: tối thiểu 640×440 ---- */
+.manager{width:720px;height:460px;background:var(--paper);border-radius:var(--r-lg);border:1px solid var(--edge);box-shadow:0 8px 28px rgba(15,23,42,.18);display:grid;grid-template-rows:40px 1fr;overflow:hidden}
+.m-bar{display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:var(--surface);border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.m-bar b{color:var(--ink);font-size:14px}
+.m-body{display:grid;grid-template-columns:176px 1fr 248px;min-height:0}
+.side{background:var(--surface);border-right:1px solid var(--line);padding:14px 10px;overflow:hidden}
+.side h3{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:14px 8px 6px;font-weight:600}
+.side h3:first-child{margin-top:0}
+.nav{display:flex;justify-content:space-between;padding:6px 8px;border-radius:var(--r-sm);font-size:13px}
+.nav.on{background:var(--accent);color:var(--on-accent);font-weight:600}
+.nav .n{font-variant-numeric:tabular-nums;opacity:.85}
+.nav .n.late{color:var(--red)}
+.nav.on .n.late{color:#FFD7D7}
+.list-main{display:flex;flex-direction:column;min-width:0}
+.lm-head{display:flex;align-items:baseline;justify-content:space-between;padding:14px 18px 10px;border-bottom:1px solid var(--line)}
+.lm-head h1{font-size:20px;margin:0;font-weight:700}
+.lm-head .sub{font-size:12px;color:var(--muted)}
+.add{display:flex;align-items:center;gap:10px;margin:12px 18px;padding:8px 12px;border:1px solid var(--edge);border-radius:var(--r-md);background:var(--field);font-size:14px;color:var(--muted)}
+.add kbd{margin-left:auto;font:600 11px "Segoe UI",sans-serif;color:var(--muted);border:1px solid var(--line);border-radius:var(--r-sm);padding:1px 6px}
+.tasks{padding:0 18px;overflow:hidden}
+.task{display:grid;grid-template-columns:20px 1fr auto;gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:start}
+.task.sel{background:transparent;}
+.task.sel .t{color:var(--accent)}
+.sub-count{font-size:12px;color:var(--muted);white-space:nowrap}
+.sub-count.full{color:var(--green)}
+.detail{background:var(--surface);border-left:1px solid var(--line);padding:16px 16px;overflow:hidden}
+.detail h2{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 6px;font-weight:600}
+.field{background:var(--field);border:1px solid var(--edge);border-radius:var(--r-md);padding:8px 10px;font-size:14px;margin-bottom:14px}
+.field.note{min-height:64px;color:var(--ink);line-height:1.45}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chip{display:inline-block;padding:4px 10px;border-radius:999px;border:1px solid var(--edge);font-size:12px;background:var(--field);margin:0 6px 6px 0}
+.chip.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.subs{margin:0;padding:0;list-style:none}
+.subs li{display:grid;grid-template-columns:18px 1fr;gap:8px;padding:6px 0;font-size:13px;border-top:1px solid var(--line)}
+.subs li:first-child{border-top:0}
+.s-box{width:16px;height:16px;margin-top:1px;border:1.5px solid var(--edge);border-radius:var(--r-sm);background:var(--field)}
+.s-box.on{background:var(--green);border-color:var(--green)}
+.progress{height:4px;background:var(--line);border-radius:2px;margin:6px 0 12px;overflow:hidden}
+.progress i{display:block;height:100%;width:66%;background:var(--green)}
+.empty{font-size:13px;color:var(--muted);padding:24px 0;text-align:center}
+
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);margin-right:8px}
+.badge.alarm{color:var(--gold);font-weight:600}
+.tag{display:inline-block;font-size:12px;color:var(--accent);background:var(--field);border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-right:4px}
+.sel-field{display:flex;justify-content:space-between;align-items:center}
+.sel-field::after{content:"▾";color:var(--muted)}
+.alert{width:300px;background:var(--paper);border:1px solid var(--edge);border-radius:var(--r-lg);box-shadow:0 6px 20px rgba(15,23,42,.18);padding:14px 16px}
+.alert .a-h{font-size:12px;color:var(--gold);font-weight:600;margin-bottom:4px}
+.alert .a-t{font-size:15px;font-weight:700;margin-bottom:2px}
+.alert .a-m{font-size:12px;color:var(--muted);margin-bottom:12px}
+.alert .a-b{display:flex;gap:8px;justify-content:flex-end}
+.btn{font-size:13px;border-radius:var(--r-md);padding:6px 12px;border:1px solid var(--edge);background:var(--field);color:var(--ink)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+</style>
+</head>
+<body>
+
+<section>
+  <h2>1. Widget Công việc (trên màn hình)</h2>
+  <div class="widget" aria-label="Widget Công việc, hôm nay">
+    <div class="w-head"><span class="w-title">Công việc</span><span class="w-count">3 / 5 còn lại</span></div>
+    <div class="w-section">Quá hạn</div>
+    <div class="row"><span class="box" aria-label="Đánh dấu xong: Gửi báo giá"></span><div><div class="t">Gửi báo giá cho khách</div><div class="meta"><span class="late">Quá hạn 1 ngày</span> · <span class="badge alarm">Nhắc 16:30</span><span class="tag">#gấp</span></div></div><span class="time">17:00</span></div>
+    <div class="w-section">Hôm nay</div>
+    <div class="row"><span class="box" aria-label="Đánh dấu xong: Đi chợ"></span><div><div class="t">Đi chợ mua rau</div><div class="meta">Việc nhà · 1/3 việc con</div></div><span class="time">18:30</span></div>
+    <div class="row"><span class="box done" aria-label="Đã xong: Họp nhóm"></span><div><div class="t done">Họp nhóm tuần</div><div class="meta"><span class="badge">↻ Hằng tuần</span>Công việc</div></div><span class="time">09:00</span></div>
+    <div class="row"><span class="box" aria-label="Đánh dấu xong: Gọi điện cho mẹ"></span><div><div class="t">Gọi điện cho mẹ</div><div class="meta">Cá nhân</div></div><span class="time">20:00</span></div>
+    <div class="w-foot"><span class="plus">+</span>Thêm việc</div>
+  </div>
+  <p class="note" style="margin-top:12px">Cùng chiều rộng 356px và khung ring như các widget lịch. Việc quá hạn đứng đầu, chữ đỏ kèm chữ “Quá hạn”, không chỉ dựa vào màu. Bấm vào tên việc mở cửa sổ quản lý ở đúng việc đó.</p>
+</section>
+
+<section>
+  <h2>2. Cửa sổ quản lý công việc (mở từ widget hoặc khay)</h2>
+  <div class="manager" aria-label="Cửa sổ quản lý công việc">
+    <div class="m-bar"><b>Công việc</b><span>Cài đặt · Đóng</span></div>
+    <div class="m-body">
+      <nav class="side" aria-label="Danh sách">
+        <h3>Lọc nhanh</h3>
+        <div class="nav on"><span>Hôm nay</span><span class="n">4</span></div>
+        <div class="nav"><span>Sắp tới</span><span class="n">7</span></div>
+        <div class="nav"><span>Quá hạn</span><span class="n late">1</span></div>
+        <div class="nav"><span>Tất cả</span><span class="n">12</span></div>
+        <div class="nav"><span>Có nhắc nhở</span><span class="n">5</span></div>
+        <div class="nav"><span>Lặp lại</span><span class="n">2</span></div>
+        <h3>Danh sách</h3>
+        <div class="nav"><span>Công việc</span><span class="n">5</span></div>
+        <div class="nav"><span>Việc nhà</span><span class="n">3</span></div>
+        <div class="nav"><span>Cá nhân</span><span class="n">4</span></div>
+        <h3>Thẻ</h3>
+        <div class="nav"><span>#gấp</span><span class="n">2</span></div>
+        <div class="nav"><span>#mua-sắm</span><span class="n">3</span></div>
+        <div class="nav"><span>#gọi</span><span class="n">1</span></div>
+        <h3>Widget hiển thị</h3>
+        <div class="nav"><span>Hôm nay</span><span class="n">✓</span></div>
+      </nav>
+
+      <main class="list-main" aria-label="Việc trong Hôm nay">
+        <div class="lm-head"><h1>Hôm nay</h1><span class="sub">Thứ Năm, 18/12 · 4 việc</span></div>
+        <div class="add"><span>+</span>Thêm việc mới…<kbd>Enter</kbd></div>
+        <div class="tasks">
+          <div class="task"><span class="box"></span><div><div class="t">Gửi báo giá cho khách</div><div class="meta"><span class="late" style="color:var(--red);font-weight:600">Quá hạn 1 ngày</span> · 17:00 <span class="tag">#gấp</span></div></div><span class="sub-count">0/2</span></div>
+          <div class="task sel"><span class="box"></span><div><div class="t">Đi chợ mua rau</div><div class="meta"><span class="badge alarm">Nhắc 18:00</span>18:30 · Việc nhà <span class="tag">#mua-sắm</span></div></div><span class="sub-count">1/3</span></div>
+          <div class="task"><span class="box done"></span><div><div class="t done">Họp nhóm tuần</div><div class="meta"><span class="badge">↻ Hằng tuần</span>09:00 · Công việc</div></div><span class="sub-count full">✓</span></div>
+          <div class="task"><span class="box"></span><div><div class="t">Gọi điện cho mẹ</div><div class="meta">20:00 · Cá nhân</div></div><span class="sub-count"></span></div>
+        </div>
+      </main>
+
+      <aside class="detail" aria-label="Chi tiết việc đang chọn">
+        <h2>Tên việc</h2>
+        <div class="field">Đi chợ mua rau</div>
+        <div class="pair">
+          <div><h2>Ngày</h2><div class="field">18/12/2026</div></div>
+          <div><h2>Giờ</h2><div class="field">18:30</div></div>
+        </div>
+        <h2>Danh sách</h2>
+        <div style="margin-bottom:14px"><span class="chip on">Việc nhà</span><span class="chip">Cá nhân</span><span class="chip">Công việc</span></div>
+        <div class="pair" style="margin-bottom:14px">
+          <div><h2>Lặp lại</h2><div class="field sel-field">Không lặp</div></div>
+          <div><h2>Nhắc</h2><div class="field sel-field">18:00 · 30 phút trước</div></div>
+        </div>
+        <h2>Thẻ</h2>
+        <div style="margin-bottom:14px"><span class="tag">#mua-sắm</span><span class="tag">+ thêm thẻ</span></div>
+        <h2>Ghi chú</h2>
+        <div class="field note">Rau muống, cải thảo; nhớ mang túi vải.</div>
+        <h2>Việc con · 1/3</h2>
+        <div class="progress"><i></i></div>
+        <ul class="subs">
+          <li><span class="s-box on"></span><span>Mua trứng</span></li>
+          <li><span class="s-box"></span><span>Mua thịt gà</span></li>
+          <li><span class="s-box"></span><span>Mua gạo</span></li>
+        </ul>
+      </aside>
+    </div>
+  </div>
+  <p class="note" style="margin-top:12px">Cột trái cố định 176px (lọc nhanh và danh sách), giữa là việc, phải là chi tiết (248px). Thu nhỏ dưới 640px thì ẩn cột chi tiết, bấm việc để mở. Chữ tối thiểu 11px, tương phản đạt AA.</p>
+</section>
+
+<section>
+  <h2>3. Trạng thái trống (cửa sổ quản lý, chưa có việc hôm nay)</h2>
+  <div class="manager" style="height:260px;width:720px">
+    <div class="m-bar"><b>Công việc</b><span>Cài đặt · Đóng</span></div>
+    <div class="m-body" style="grid-template-columns:176px 1fr">
+      <nav class="side"><h3>Lọc nhanh</h3><div class="nav on"><span>Hôm nay</span><span class="n">0</span></div><div class="nav"><span>Sắp tới</span><span class="n">7</span></div></nav>
+      <main class="list-main"><div class="lm-head"><h1>Hôm nay</h1><span class="sub">Thứ Năm, 18/12</span></div><div class="empty">Chưa có việc nào hôm nay.<br>Gõ vào ô trên để thêm, hoặc xem các việc sắp tới.</div></main>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <h2>4. Nhắc nhở đến giờ (hiện trên màn hình)</h2>
+  <div class="alert" aria-label="Nhắc việc đến giờ">
+    <div class="a-h">Đến giờ · 18:00</div>
+    <div class="a-t">Đi chợ mua rau</div>
+    <div class="a-m">Việc nhà · #mua-sắm · Chưa xong 1/3 việc con</div>
+    <div class="a-b"><button class="btn">Hoãn 10 phút</button><button class="btn primary">Đã xong</button></div>
+  </div>
+  <p class="note" style="margin-top:12px">Dùng lại cách hiện của Cửa sổ báo nhắc nhở (không lớp mờ, không khung) để đồng bộ với phần còn lại của app. “Đã xong” đánh dấu việc; “Hoãn 10 phút” đặt nhắc lại sau đó. Nhiều việc cùng đến giờ thì gộp thành một cửa sổ.</p>
+</section>
+
+<section>
+  <h2>5. Lặp lại và nhắc: các lựa chọn</h2>
+  <div style="display:grid;grid-template-columns:260px 260px;gap:16px">
+    <div class="field sel-field" style="margin:0">Lặp lại: Không lặp</div>
+    <div class="field sel-field" style="margin:0">Nhắc: Đúng giờ</div>
+    <div class="field sel-field" style="margin:0">Lặp lại: Hằng ngày</div>
+    <div class="field sel-field" style="margin:0">Nhắc: 10 phút trước</div>
+    <div class="field sel-field" style="margin:0">Lặp lại: Hằng tuần (T2, T4)</div>
+    <div class="field sel-field" style="margin:0">Nhắc: 1 giờ trước</div>
+    <div class="field sel-field" style="margin:0">Lặp lại: Hằng tháng (ngày 1)</div>
+    <div class="field sel-field" style="margin:0">Nhắc: 1 ngày trước, 09:00</div>
+  </div>
+  <p class="note" style="margin-top:12px">Lặp lại: không, hằng ngày, hằng tuần (chọn các thứ), hằng tháng. Hoàn thành một lần thì việc tự tạo lần kế tiếp. Nhắc: đúng giờ, 10 hoặc 30 phút trước, 1 giờ trước, hoặc 1 ngày trước lúc 09:00. Việc chỉ có ngày, không có giờ, nhắc lúc 09:00 của ngày đó.</p>
+</section>
+
+</body>
+</html>

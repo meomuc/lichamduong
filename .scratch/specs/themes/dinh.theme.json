@@ -1,0 +1,156 @@
+{
+  "id": "dinh",
+  "name": "Đình Làng · Sen Gốm",
+  "feel": "Tờ lịch treo trong nếp nhà xưa: giấy dó, sơn son, mái ngói cong và nét chạm mây; ấm, trang nghiêm mà thoáng.",
+  "fonts": {
+    "serif": "Times New Roman",
+    "sans": "Segoe UI Variable Text"
+  },
+  "shape": {
+    "radius-sm": 4,
+    "radius-md": 4,
+    "radius-lg": 8,
+    "border-width": 1,
+    "shadow": {
+      "x": 0,
+      "y": 2,
+      "blur": 8,
+      "color": "#2B1D1452"
+    },
+    "texture-opacity": 0.18,
+    "header-style": "surface"
+  },
+  "modes": {
+    "light": {
+      "paper": "#F9F1DE",
+      "surface": "#F0E3C6",
+      "line": "#D9C39A",
+      "edge": "#86704A",
+      "ink": "#2B1D14",
+      "muted": "#5E4B38",
+      "on-accent": "#FFFFFF",
+      "gold": "#795100",
+      "red": "#A3221B",
+      "green": "#2F6434",
+      "band": "#7A2618",
+      "ring": "#2B1D1452"
+    },
+    "dark": {
+      "paper": "#1A1210",
+      "surface": "#271B17",
+      "line": "#48332A",
+      "edge": "#9C806A",
+      "ink": "#F3E7D0",
+      "muted": "#C4AE92",
+      "on-accent": "#1A1210",
+      "gold": "#E2B04E",
+      "red": "#FF9384",
+      "green": "#8CC98A",
+      "band": "#521A13",
+      "ring": "#FFFFFF47"
+    }
+  },
+  "accents": [
+    "#1F4E79",
+    "#6B3E1F",
+    "#2D6355",
+    "#45382C"
+  ],
+  "accent-names": [
+    "Men lam",
+    "Gỗ lim",
+    "Men ngọc",
+    "Mực nho"
+  ],
+  "marks": {
+    "selected": "",
+    "today": "M20 2A18 18 0 1 1 19.9 2Z M20 5.5A14.5 14.5 0 1 1 19.9 5.5Z",
+    "good": "M12 3C16 7 16 12 12 16C8 12 8 7 12 3Z M12 16C13 12 16 10 21 10C21 14 17 17 12 16Z M12 16C11 12 8 10 3 10C3 14 7 17 12 16Z M5 20H19",
+    "bad": "M5 11C2 11 2 6 7 7C7 2 15 2 16 6C20 4 23 11 18 11Z M12 13L9 17H14L11 22",
+    "reminder": "M7 17C8 14 7 8 12 6C17 8 16 14 17 17Z M12 6V3 M5 17H19 M10 20.5H14"
+  },
+  "proposed": {
+    "_note": "Ngoài hợp đồng §3 của brief, chỉ nạp khi được duyệt. Toàn bộ là đường một màu vẽ bằng Path.",
+    "band-pattern": {
+      "name": "ngói mũi hài",
+      "viewbox": [
+        16,
+        12
+      ],
+      "repeat-x": true,
+      "stroke": {
+        "light": "paper",
+        "dark": "gold"
+      },
+      "d": "M0 1C0 5 3 6 8 6C13 6 16 5 16 1 M0 6C0 10 3 11 8 11C13 11 16 10 16 6 M8 6V11"
+    },
+    "watermark": {
+      "name": "mái đình",
+      "viewbox": [
+        240,
+        96
+      ],
+      "tint": "gold",
+      "opacity": 0.18,
+      "d": "M58 22C90 28 150 28 182 22 M58 22C51 21 48 14 53 11C58 9 62 15 57 17 M182 22C189 21 192 14 187 11C182 9 178 15 183 17 M120 11A7 7 0 1 1 119.9 11Z M106 25C107 19 113 18 113 24 M134 25C133 19 127 18 127 24 M58 22C50 40 36 52 14 53C9 53 5 50 4 44C9 57 22 64 40 62C90 57 150 57 200 62C218 64 231 57 236 44C235 50 231 53 226 53C204 52 190 40 182 22 M52 63V88 M80 60V88 M160 60V88 M188 63V88 M52 70H188 M34 88H206 M24 94H216"
+    },
+    "frame-corner": {
+      "name": "góc mây cổ",
+      "viewbox": [
+        24,
+        24
+      ],
+      "tint": "gold",
+      "d": "M.5 24V13C.5 9 3 6.5 6.5 6.5C6.5 3 9 .5 13 .5H24 M6.5 6.5C10 6 12.5 9 11 11.5C9.5 14 5.5 13 6 10.5C6.3 9 8.5 9 8.5 10.5"
+    },
+    "divider-lotus": {
+      "viewbox": [
+        48,
+        16
+      ],
+      "tint": "accent",
+      "d": "M24 2C28 6 28 10 24 13C20 10 20 6 24 2Z M24 13C24 9 28 6 33 6C33 10 29 13 24 13Z M24 13C24 9 20 6 15 6C15 10 19 13 24 13Z M24 13C28 10 33 10 38 11C34 15 28 15 24 13Z M24 13C20 10 15 10 10 11C14 15 20 15 24 13Z"
+    },
+    "divider-cloud": {
+      "viewbox": [
+        64,
+        16
+      ],
+      "tint": "gold",
+      "d": "M2 13H18C13 13 13 6 19 7C19 2 28 1 30 6C32 2 41 2 41 8C47 6 50 13 44 13H62 M24 10C23 7 28 6 28 9C28 11 25 11 25.5 9.5 M35 10C34 7.5 39 7 38.5 10C38 11.5 35.5 11 36 9.8"
+    },
+    "nav-left": {
+      "viewbox": [
+        24,
+        24
+      ],
+      "tint": "gold",
+      "d": "M13 5L6 12L13 19 M12 12C13.5 8.5 19 9 19 12.2C19 15.3 15 15.3 15 13"
+    },
+    "nav-right": {
+      "viewbox": [
+        24,
+        24
+      ],
+      "tint": "gold",
+      "d": "M11 5L18 12L11 19 M12 12C10.5 8.5 5 9 5 12.2C5 15.3 9 15.3 9 13"
+    },
+    "section-marks": {
+      "viewbox": [
+        24,
+        24
+      ],
+      "tint": "gold",
+      "phong-thuy": "M3 11C7 11 9 8 10 5H14C15 8 17 11 21 11 M3 11C3 13 5 13 6 13H18C19 13 21 13 21 11 M7 13V20 M17 13V20 M4 20H20 M12 5V3",
+      "ngay-tot": "M12 3C16 7 16 12 12 15C8 12 8 7 12 3Z M12 15C13 11 16 9 20 9C20 13 17 16 12 15Z M12 15C11 11 8 9 4 9C4 13 7 16 12 15Z M12 15V21",
+      "theo-tuoi": "M12 3A9 9 0 1 1 11.9 3Z M12 3C9 7 9 9 12 12C15 9 15 7 12 3Z M12 21C9 17 9 15 12 12C15 15 15 17 12 21Z M3 12C7 9 9 9 12 12C9 15 7 15 3 12Z M21 12C17 9 15 9 12 12C15 15 17 15 21 12Z"
+    },
+    "day-transition": {
+      "duration-ms": 240,
+      "easing": "ease-out",
+      "offset-px": 12,
+      "fade": true,
+      "repeat": false
+    }
+  }
+}

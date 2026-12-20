@@ -1,4 +1,10 @@
 // Theme là DỮ LIỆU: màu, phông, hình ký hiệu do Rust đẩy vào. Thành phần chỉ đọc `Theme`.
+// Phông đóng kèm của Thủy Mặc và Công Bút (OFL, giấy phép cạnh từng file).
+import "../assets/splash.ttf";
+import "../assets/playball.ttf";
+import "../assets/charmonman-bold.ttf";
+import "../assets/cormorant-upright-semibold.ttf";
+import "../assets/kai.ttf";
 export struct Palette {
     paper: color,
     surface: color,
@@ -24,6 +30,81 @@ export struct Marks {
     reminder: string, // khung 24×24
 }
 
+// Một icon của theme: phần nét, phần tô đặc và điểm vàng, khung 24×24.
+export struct IconShape { line: string, solid: string, gold: string }
+// Hộp thoại nhắc nhở không nền, không khung của theme; `frameless` sai thì giữ hộp thoại thường.
+export struct AlarmLook {
+    frameless: bool,
+    plaque: bool,
+    banner: image,
+    banner-height: float,
+    dial: image,
+    dial-width: float,
+    dial-height: float,
+    time-at: float,
+    time-size: float,
+    primary: color,
+    on-primary: color,
+    frame: color,
+}
+
+export struct IconSet {
+    pin: IconShape, minus: IconShape, plus: IconShape, x: IconShape, down: IconShape, right: IconShape,
+    refresh: IconShape, bell: IconShape, bell-off: IconShape, clock: IconShape,
+    nav-left: IconShape, nav-right: IconShape,
+}
+
+// Hoa văn của theme; chuỗi rỗng nghĩa là không dùng họa tiết đó.
+export struct Art {
+    band: string,           // khung 340×12
+    band-ink: color,
+    header-band: bool,      // dải gáy cả ở Lịch tổng quan và Nhắc nhở
+    watermark: string,
+    watermark-box-w: float,
+    watermark-box-h: float,
+    watermark-w: float,     // cỡ trên Tờ lịch ở 100%
+    watermark-h: float,
+    watermark-opacity: float,
+    grid-opacity: float,
+    halo: bool,
+    divider: string,        // khung 48×16
+    cloud: string,          // khung cloud-width×16
+    cloud-width: float,
+    cloud-gold: bool,
+    nav-left: string,       // rỗng thì dùng mũi tên Lucide
+    nav-right: string,
+    mark-detail: string,    // khung section-box
+    mark-best: string,
+    mark-age: string,
+    section-box: float,
+    corner-tl: string,      // khung 24×24
+    corner-tr: string,
+    corner-bl: string,
+    corner-br: string,
+    today-width: float,
+    turn: bool,             // trượt nhẹ khi đổi ngày
+    // Từ đây là phần của theme vẽ từ file (Thủy Mặc, Công Bút); theme khác để mặc định.
+    drawn: bool,
+    band-filled: bool,      // dải gáy là một nét mực tô đặc, co theo bề ngang
+    frame: bool,            // khung hai đường vàng
+    header-bar: bool,       // thanh tiêu đề màu, chữ sáng
+    header-top: color,
+    header-bottom: color,
+    header-ink: color,
+    icon-gold: color,
+    today-fill: color,      // trong suốt: dấu hôm nay chỉ là nét
+    today-line: color,
+    today-text: color,      // trong suốt: chữ ô hôm nay giữ màu thường
+    ring-selected: bool,    // ngày đang chọn vẫn có vòng dù theme phẳng
+    selected-tint: color,
+    disc: bool,             // dấu mục nằm trên đĩa màu
+    disc-detail: color,
+    disc-best: color,
+    disc-age: color,
+    disc-ink: color,
+    disc-round: bool,
+}
+
 // Màu cố định không đổi theo theme: lớp phủ của Cửa sổ báo và bóng của khung widget.
 export global Fixed {
     out property <color> scrim: #080c18b8;
@@ -36,20 +117,40 @@ export global Theme {
     in property <Marks> marks;
     in property <string> sans: "Segoe UI Variable Text";
     in property <string> serif: "Cambria";
+    // Phông số ngày và thứ; phông thư pháp nhỏ hơn nên chữ được phóng theo `boost`.
+    in property <string> display-font: "Cambria";
+    in property <float> boost: 1;
+    // Tranh dựng sẵn: sau số ngày, dưới lưới tháng. Rỗng thì không vẽ.
+    in property <image> scene;
+    in property <AlarmLook> alarm;
+    in property <image> hills;
+    // Bộ icon riêng; rỗng thì dùng Lucide.
+    in property <IconSet> icons;
     // Cỡ chữ (85–130%) và Kích thước cả widget (75–150%) là hai mức độc lập.
     in property <float> scale: 1;
     in property <float> zoom: 1;
+    // Cỡ kéo tay của widget, pixel logic ở scale 100%; 0 là cỡ chuẩn.
+    in property <float> user-width;
+    in property <float> user-height;
 
-    out property <length> meta: 11px * scale * zoom;
-    out property <length> body: 13px * scale * zoom;
-    out property <length> title: 15px * scale * zoom;
-    out property <length> day: 17px * scale * zoom;
+    out property <length> meta: 11px * scale * zoom * boost;
+    out property <length> body: 13px * scale * zoom * boost;
+    out property <length> title: 15px * scale * zoom * boost;
+    out property <length> day: 17px * scale * zoom * boost;
     out property <length> display: 96px * scale * zoom;
     // Slint không có line-height: mỗi dòng chữ nhận chiều cao cố định theo thang.
     out property <length> meta-line: 16px * scale * zoom;
     out property <length> body-line: 20px * scale * zoom;
 
-    out property <length> radius-sm: 4px * zoom;
-    out property <length> radius-md: 8px * zoom;
-    out property <length> radius-lg: 12px * zoom;
+    // Theme phẳng: không viền khối, ô nhập chỉ có nền, đang chọn hiện bằng kiểu chữ.
+    in property <bool> flat;
+    // Theme có hoa văn riêng (`art`): Thiền, Đình Làng.
+    in property <bool> ornaments;
+    in property <Art> art;
+    in property <length> radius-base-sm: 4px;
+    in property <length> radius-base-md: 8px;
+    in property <length> radius-base-lg: 12px;
+    out property <length> radius-sm: self.radius-base-sm * zoom;
+    out property <length> radius-md: self.radius-base-md * zoom;
+    out property <length> radius-lg: self.radius-base-lg * zoom;
 }

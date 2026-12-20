@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { Lucide, Icon, IconButton, TextButton, Label, Serif, Rule } from "parts.slint";
+import { Lucide, Icon, IconButton, TextButton, Label, Serif, Rule, Frame, ResizeHandles } from "parts.slint";
 
 export struct Choice { id: string, label: string, tint: color }
 
@@ -81,11 +81,12 @@ component InfoPlate inherits Rectangle {
     in property <InfoData> data;
     height: 136px * Theme.zoom;
     border-radius: Theme.radius-lg;
-    border-width: 1px * Theme.zoom;
+    border-width: Theme.flat ? 0px : 1px * Theme.zoom;
     border-color: Theme.colors.edge;
     background: Theme.colors.paper;
     accessible-role: groupbox;
     accessible-label: "Thông tin phong thủy";
+    if Theme.art.corner-tl != "": Frame { width: parent.width; height: parent.height; }
     VerticalLayout {
         padding-left: 12px * Theme.zoom;
         padding-right: 12px * Theme.zoom;
@@ -156,7 +157,7 @@ component QuickDrawer inherits Rectangle {
     property <[Choice]> on-off: [{ id: "on", label: "Bật" }, { id: "off", label: "Tắt" }];
     height: body.preferred-height + 12px * Theme.zoom;
     border-radius: Theme.radius-lg;
-    border-width: 1px * Theme.zoom;
+    border-width: Theme.flat ? 0px : 1px * Theme.zoom;
     border-color: Theme.colors.edge;
     background: Theme.colors.paper;
     accessible-role: groupbox;
@@ -222,6 +223,7 @@ export component ClockWindow inherits Window {
     in property <color> hand-ink: Theme.colors.ink;
     in property <color> hand-second: Theme.colors.accent;
     in property <color> dial-color: Theme.colors.paper;
+    in property <bool> time-on-tag;
     in property <bool> show-info;
     in property <InfoData> info;
     in property <[Choice]> faces;
@@ -233,6 +235,7 @@ export component ClockWindow inherits Window {
     callback drag;
     callback pin;
     callback hide-widget;
+    callback resize(int);
     callback set-second-hand(bool);
     callback set-info(bool);
     callback set-face(string);
@@ -263,12 +266,13 @@ export component ClockWindow inherits Window {
                 source: root.wheel;
             }
             Text {
-                y: parent.height * 0.63;
+                // Mặt có ô giờ vẽ sẵn (Thiền, Đình Làng) thì chữ giờ xuống đúng ô.
+                y: parent.height * (root.time-on-tag ? 0.778 : 0.63);
                 width: parent.width;
                 text: root.time;
                 color: root.hand-ink;
                 font-family: Theme.sans;
-                font-size: 26px * Theme.zoom;
+                font-size: (root.time-on-tag ? 18px : 26px) * Theme.zoom;
                 horizontal-alignment: center;
             }
             Hand { turn: root.hour; tip: 70; tail: 12; half: 3.5; unit: root.unit; fill: root.hand-ink; }
@@ -299,7 +303,14 @@ export component ClockWindow inherits Window {
                     }
                 }
             }
-            // Góc ngoài mặt tròn.
+            // Hai góc ngoài mặt tròn: ẩn ở góc trái, cài đặt nhanh ở góc phải.
+            IconButton {
+                x: 0px;
+                y: 0px;
+                commands: Lucide.minus;
+                label: "Ẩn widget";
+                clicked => { root.hide-widget(); }
+            }
             gear := IconButton {
                 x: parent.width - self.width;
                 y: 0px;
@@ -334,4 +345,5 @@ export component ClockWindow inherits Window {
             MenuItem { title: "Ẩn widget"; activated => { root.hide-widget(); } }
         }
     }
+    ResizeHandles { locked: root.locked; resize(edge) => { root.resize(edge); } }
 }

@@ -1,14 +1,7 @@
 // Tờ lịch native: mở ra đúng ngày hôm nay, lùi rồi tiến từng ngày. Tính theo ngày hiện tại.
-import { check } from "./common.mjs";
+import { addDays, check, dayLabel } from "./common.mjs";
 
-const WEEKDAYS = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
-const two = (n) => String(n).padStart(2, "0");
-
-function stamp(offset) {
-  const day = new Date();
-  day.setDate(day.getDate() + offset);
-  return `${WEEKDAYS[day.getDay()]}, ${two(day.getDate())}/${two(day.getMonth() + 1)}/${day.getFullYear()}`;
-}
+const stamp = (offset) => dayLabel(addDays(new Date(), offset));
 
 export default function sheet(ui) {
   const shows = (offset) => ui.label(stamp(offset))?.includes("âm lịch") === true;

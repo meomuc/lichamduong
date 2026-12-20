@@ -2,7 +2,7 @@ import { Theme } from "theme.slint";
 import { Lucide, Label, Serif, IconButton, TextButton, Rule, Icon, Focusable, GoodMark, BadMark } from "parts.slint";
 
 export struct Line { label: string, value: string }
-export struct Score { name: string, score: string, good: bool }
+export struct Score { name: string, stars: float, good: bool }
 export struct GoodItem { iso: string, day: string, rating: string, sub: string, tier: int, selected: bool, stars: string, label: string }
 export struct Chip { iso: string, text: string, selected: bool }
 
@@ -41,9 +41,58 @@ export struct Extras {
 }
 
 // Dòng tiêu đề của mục gập được. Dấu mũi tên là ký hiệu "Dấu mục" của theme Đơn giản.
+// Một ngôi sao trong ô `size`×`size`, tô từ trái sang theo `part` (0–1).
+component Star inherits Rectangle {
+    in property <float> part;
+    in property <color> tint;
+    property <length> size: 11px * Theme.scale * Theme.zoom;
+    property <string> shape: "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z";
+    width: root.size;
+    height: root.size;
+    Path {
+        width: root.size;
+        height: root.size;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: root.shape;
+        stroke: root.tint;
+        stroke-width: 1px * Theme.zoom;
+        fill: transparent;
+    }
+    Rectangle {
+        x: 0px;
+        width: root.size * root.part;
+        clip: true;
+        Path {
+            x: 0px;
+            width: root.size;
+            height: root.size;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            commands: root.shape;
+            stroke: root.tint;
+            stroke-width: 1px * Theme.zoom;
+            fill: root.tint;
+        }
+    }
+}
+
+// Năm ngôi sao theo số sao (có nửa sao).
+component Stars inherits HorizontalLayout {
+    in property <float> value;
+    in property <color> tint;
+    spacing: 2px * Theme.zoom;
+    for i in 5: VerticalLayout {
+        alignment: center;
+        Star { part: clamp(root.value - i, 0, 1); tint: root.tint; }
+    }
+}
+
 component FoldHeader inherits Rectangle {
     in property <string> title;
     in property <bool> open;
+    // Dấu đầu mục của theme có hoa văn, khung Theme.art.section-box.
+    in property <string> mark;
     callback toggled;
     height: 28px * Theme.scale * Theme.zoom;
     border-radius: Theme.radius-sm;
@@ -64,6 +113,29 @@ component FoldHeader inherits Rectangle {
     touch := TouchArea { clicked => { root.toggled(); } }
     HorizontalLayout {
         spacing: 6px * Theme.zoom;
+        if Theme.ornaments: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: (Theme.art.disc ? 18px : 14px) * Theme.zoom;
+                height: self.width;
+                background: !Theme.art.disc ? transparent : root.mark == Theme.art.mark-detail ? Theme.art.disc-detail : root.mark == Theme.art.mark-best ? Theme.art.disc-best : Theme.art.disc-age;
+                border-radius: !Theme.art.disc ? 0px : Theme.art.disc-round ? self.width / 2 : 1px * Theme.zoom;
+                border-width: Theme.art.disc && Theme.art.disc-round ? 1px * Theme.zoom : 0px;
+                border-color: Theme.art.icon-gold;
+                Path {
+                    width: parent.width - (Theme.art.disc ? 2px * Theme.zoom : 0px);
+                    height: self.width;
+                    viewbox-width: Theme.art.section-box;
+                    viewbox-height: Theme.art.section-box;
+                    commands: root.mark;
+                    stroke: Theme.art.disc ? Theme.art.disc-ink : Theme.colors.gold;
+                    stroke-width: 1.2px * Theme.zoom;
+                    stroke-line-cap: round;
+                    stroke-line-join: round;
+                    fill: transparent;
+                }
+            }
+        }
         VerticalLayout {
             alignment: center;
             Icon { commands: root.open ? Lucide.down : Lucide.right; size: 14px * Theme.zoom; tint: Theme.colors.ink; }
@@ -125,7 +197,8 @@ component GoodList inherits VerticalLayout {
         activated => { root.picked(item.iso); }
         Rectangle {
             border-radius: Theme.radius-md;
-            border-width: 1px * Theme.zoom;
+            property <bool> picked: Theme.flat && item.selected;
+            border-width: Theme.flat ? 0px : 1px * Theme.zoom;
             border-color: item.selected ? Theme.colors.accent : transparent;
             background: item.selected ? transparent : parent.has-hover ? Theme.colors.surface : transparent;
             HorizontalLayout {
@@ -138,7 +211,8 @@ component GoodList inherits VerticalLayout {
                     font-family: Theme.serif;
                     font-size: Theme.day;
                     font-weight: 700;
-                    color: Theme.colors.ink;
+                    font-italic: Theme.flat && item.selected;
+                    color: Theme.flat && item.selected ? Theme.colors.accent : Theme.colors.ink;
                     vertical-alignment: center;
                     horizontal-alignment: right;
                     accessible-role: none;
@@ -150,14 +224,16 @@ component GoodList inherits VerticalLayout {
                         text: item.rating;
                         font-size: Theme.body;
                         font-weight: 600;
-                        color: item.tier == 1 ? Theme.colors.gold : Theme.colors.ink;
+                        font-italic: Theme.flat && item.selected;
+                        color: Theme.flat && item.selected ? Theme.colors.accent : item.tier == 1 ? Theme.colors.gold : Theme.colors.ink;
                         overflow: elide;
                         accessible-role: none;
                     }
                     Text {
                         text: item.sub;
                         font-size: Theme.meta;
-                        color: Theme.colors.muted;
+                        font-italic: Theme.flat && item.selected;
+                        color: Theme.flat && item.selected ? Theme.colors.accent : Theme.colors.muted;
                         overflow: elide;
                         accessible-role: none;
                     }
@@ -206,7 +282,7 @@ export component DetailSection inherits VerticalLayout {
     property <bool> scores-open;
     property <bool> stars-open;
     HorizontalLayout {
-        FoldHeader { title: "Phong thủy"; open: root.data.fengshui-open; toggled => { root.toggled(); } }
+        FoldHeader { mark: Theme.art.mark-detail; title: "Phong thủy"; open: root.data.fengshui-open; toggled => { root.toggled(); } }
         VerticalLayout {
             alignment: center;
             IconButton {
@@ -260,19 +336,27 @@ export component DetailSection inherits VerticalLayout {
         }
         Facts { items: root.data.rows; }
         VerticalLayout {
-            FoldHeader { title: "Điểm từng việc (thang 5)"; open: root.scores-open; toggled => { root.scores-open = !root.scores-open; } }
+            FoldHeader { mark: Theme.art.mark-detail; title: "Đánh giá"; open: root.scores-open; toggled => { root.scores-open = !root.scores-open; } }
             if root.scores-open: VerticalLayout {
                 for s in root.data.scores: VerticalLayout {
                     Rule {}
                     HorizontalLayout {
                         Text { horizontal-stretch: 1; text: s.name; font-size: Theme.meta; color: Theme.colors.ink; }
-                        Text { text: s.score; font-size: Theme.meta; font-weight: 700; color: s.good ? Theme.colors.green : Theme.colors.red; }
+                        Stars {
+                            value: s.stars;
+                            tint: s.good ? Theme.colors.green : Theme.colors.red;
+                        }
+                        Rectangle {
+                            width: 0px;
+                            accessible-role: text;
+                            accessible-label: s.name + ": " + s.stars + " trên 5 sao";
+                        }
                     }
                 }
             }
         }
         VerticalLayout {
-            FoldHeader { title: "Sao tốt / sao xấu"; open: root.stars-open; toggled => { root.stars-open = !root.stars-open; } }
+            FoldHeader { mark: Theme.art.mark-detail; title: "Sao tốt / sao xấu"; open: root.stars-open; toggled => { root.stars-open = !root.stars-open; } }
             if root.stars-open: VerticalLayout {
                 Text { text: "Sao tốt"; font-size: Theme.meta; font-weight: 700; color: Theme.colors.green; }
                 Facts { items: root.data.good-stars; }
@@ -291,7 +375,7 @@ export component BestSection inherits VerticalLayout {
     callback picked(string);
     if root.data.has-best: VerticalLayout {
         Rule {}
-        FoldHeader { title: root.data.best-title; open: root.data.best-open; toggled => { root.toggled(); } }
+        FoldHeader { mark: Theme.art.mark-best; title: root.data.best-title; open: root.data.best-open; toggled => { root.toggled(); } }
         if root.data.best-open && root.data.best-state == 2: ErrorNote { message: root.data.best-error; retry => { root.retry(); } }
         if root.data.best-open && root.data.best-state == 1 && root.data.best-rows.length == 0: Skeleton { label: "Đang tải ngày tốt"; }
         if root.data.best-open: GoodList { items: root.data.best-rows; picked(iso) => { root.picked(iso); } }
@@ -305,7 +389,7 @@ export component AgeSection inherits VerticalLayout {
     callback picked(string);
     callback open-settings;
     Rule {}
-    FoldHeader { title: "Xem ngày theo tuổi"; open: root.data.age-open; toggled => { root.toggled(); } }
+    FoldHeader { mark: Theme.art.mark-age; title: "Xem ngày theo tuổi"; open: root.data.age-open; toggled => { root.toggled(); } }
     if root.data.age-open && root.data.age-state == 0: VerticalLayout {
         spacing: 8px * Theme.zoom;
         Note { text: "Nhập ngày sinh để xem ngày tốt, xấu hợp với tuổi bạn."; }
@@ -333,14 +417,14 @@ export component AgeSection inherits VerticalLayout {
                 activated => { root.picked(chip.iso); }
                 Rectangle {
                     border-radius: Theme.radius-md;
-                    border-width: chip.selected ? 2px * Theme.zoom : 1px * Theme.zoom;
+                    border-width: Theme.flat ? 0px : chip.selected ? 2px * Theme.zoom : 1px * Theme.zoom;
                     border-color: chip.selected ? Theme.colors.accent : Theme.colors.red;
                     background: parent.has-hover ? Theme.colors.surface : transparent;
                     HorizontalLayout {
                         padding-left: 8px * Theme.zoom;
                         spacing: 6px * Theme.zoom;
                         VerticalLayout { alignment: center; BadMark { size: 10px * Theme.zoom; } }
-                        Text { text: chip.text; font-size: Theme.meta; font-weight: 600; color: Theme.colors.red; vertical-alignment: center; accessible-role: none; }
+                        Text { text: chip.text; font-size: Theme.meta; font-weight: Theme.flat && chip.selected ? 700 : 600; font-italic: Theme.flat && chip.selected; color: Theme.flat && chip.selected ? Theme.colors.accent : Theme.colors.red; vertical-alignment: center; accessible-role: none; }
                     }
                 }
             }

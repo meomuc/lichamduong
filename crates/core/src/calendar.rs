@@ -3,7 +3,7 @@
 use crate::good_days::{tier_of, GoodDays, MonthKey, Tier};
 use crate::loader::Status;
 use crate::lunar::day_info;
-use crate::reminders::Reminder;
+use crate::reminders::{LunarMemo, Reminder};
 use crate::sheet::{is_sunday, weekday_name};
 use crate::state::{MAX_YEAR, MIN_YEAR};
 use chrono::{Datelike, Duration, Months, NaiveDate};
@@ -227,7 +227,8 @@ fn supported(date: NaiveDate) -> bool {
 }
 
 fn has_reminder(reminders: &[Reminder], date: NaiveDate) -> bool {
-    reminders.iter().any(|r| r.marks(date))
+    let mut memo = LunarMemo::default();
+    reminders.iter().any(|r| r.marks(date, &mut memo))
 }
 
 fn cell(date: NaiveDate, in_month: Option<u32>, ctx: &Context) -> DayCell {

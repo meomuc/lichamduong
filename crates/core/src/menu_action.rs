@@ -13,8 +13,10 @@ pub enum Action<'a> {
     HideAll,
     OpenAgenda,
     NewAppointment,
+    OpenTasks,
     ToggleAutostart,
     Skin(&'a str),
+    ToggleDark,
     Quit,
 }
 
@@ -24,6 +26,7 @@ pub fn parse_action(id: &str) -> Option<Action<'_>> {
     let parts = [parts.next(), parts.next(), parts.next()];
     match parts {
         [Some("skin"), Some(id), None] if SKINS.contains(&id) => Some(Action::Skin(id)),
+        [Some("tray"), Some("dark"), None] => Some(Action::ToggleDark),
         [Some("tray"), Some("quit"), None] => Some(Action::Quit),
         [Some("tray"), Some("show-all"), None] => Some(Action::ShowAll),
         [Some("tray"), Some("hide-all"), None] => Some(Action::HideAll),
@@ -31,6 +34,7 @@ pub fn parse_action(id: &str) -> Option<Action<'_>> {
             Some(Action::OpenAgenda)
         }
         [Some("tray"), Some("new"), None] => Some(Action::NewAppointment),
+        [Some("tray"), Some("tasks"), None] => Some(Action::OpenTasks),
         [Some("tray"), Some("autostart"), None] => Some(Action::ToggleAutostart),
         [Some("tray"), Some("settings"), None] => Some(Action::Settings(None)),
         [Some("tray"), Some("about"), None] => Some(Action::Settings(Some("about"))),
@@ -43,6 +47,7 @@ pub fn parse_action(id: &str) -> Option<Action<'_>> {
             "settings" => Some(Action::Settings(Some(key))),
             "lock" => Some(Action::ToggleLock(key)),
             "hide" => Some(Action::Hide(key)),
+            "manage" => Some(Action::OpenTasks),
             _ => None,
         },
         _ => None,
@@ -56,6 +61,7 @@ mod tests {
     #[test]
     fn menu_ids_map_to_actions() {
         assert_eq!(parse_action("tray:quit"), Some(Action::Quit));
+        assert_eq!(parse_action("tray:dark"), Some(Action::ToggleDark));
         assert_eq!(parse_action("tray:show-all"), Some(Action::ShowAll));
         assert_eq!(parse_action("tray:hide-all"), Some(Action::HideAll));
         assert_eq!(parse_action("tray:settings"), Some(Action::Settings(None)));

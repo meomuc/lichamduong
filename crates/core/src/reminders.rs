@@ -1,10 +1,11 @@
 //! Nhắc nhở: kiểm tra đầu vào, quy tắc lặp và lưu `reminders.json`.
 
-use crate::lunar::solar_to_lunar;
+use crate::lunar::{solar_to_lunar, LunarDate};
 use crate::state::parse_date;
 use crate::storage::write_atomic;
 use chrono::{Datelike, NaiveDate, NaiveDateTime, NaiveTime};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -104,18 +105,36 @@ pub fn parse_time(text: &str) -> Result<NaiveTime, String> {
         .ok_or_else(|| "Giờ nhắc phải có dạng HH:MM".to_string())
 }
 
+/// Nhớ ngày âm đã đổi: một lượt tính chung cho mọi nhắc nhở thì mỗi ngày chỉ đổi một lần.
+#[derive(Default)]
+pub struct LunarMemo(HashMap<NaiveDate, LunarDate>);
+
+impl LunarMemo {
+    fn of(&mut self, date: NaiveDate) -> LunarDate {
+        *self.0.entry(date).or_insert_with(|| solar_to_lunar(date))
+    }
+}
+
 impl Reminder {
     /// Lần đầu tiên sau ngày `day`.
     pub fn next_occurrence(&self, day: NaiveDate) -> Option<NaiveDate> {
+        self.next_with(day, &mut LunarMemo::default())
+    }
+
+    fn next_with(&self, day: NaiveDate, memo: &mut LunarMemo) -> Option<NaiveDate> {
         let start = day.succ_opt()?.max(self.date);
         // Kiểu thưa nhất (hằng năm âm lịch) cách nhau tối đa 13 tháng âm.
         start
             .iter_days()
             .take(400)
-            .find(|date| self.occurs_on(*date))
+            .find(|date| self.occurs_with(*date, memo))
     }
 
     pub fn occurs_on(&self, date: NaiveDate) -> bool {
+        self.occurs_with(date, &mut LunarMemo::default())
+    }
+
+    fn occurs_with(&self, date: NaiveDate, memo: &mut LunarMemo) -> bool {
         if date == self.date {
             return true;
         }
@@ -133,7 +152,7 @@ impl Reminder {
                     || (anchor > date.day() && date.succ_opt().is_some_and(|n| n.day() == 1))
             }
             // Mùng 1, ngày rằm… có cả ở tháng nhuận.
-            Repeat::LunarMonthly => same_lunar_day(solar_to_lunar(self.date).day, date),
+            Repeat::LunarMonthly => same_lunar_day(memo.of(self.date).day, date, memo),
             Repeat::SolarYearly => {
                 let anchor = (self.date.month(), self.date.day());
                 let current = (date.month(), date.day());
@@ -141,28 +160,26 @@ impl Reminder {
                 current == anchor || (anchor == (2, 29) && current == (2, 28) && !date.leap_year())
             }
             Repeat::LunarYearly => {
-                let anchor = solar_to_lunar(self.date);
-                let current = solar_to_lunar(date);
-                !current.leap && current.month == anchor.month && same_lunar_day(anchor.day, date)
+                let anchor = memo.of(self.date);
+                let current = memo.of(date);
+                !current.leap
+                    && current.month == anchor.month
+                    && same_lunar_day(anchor.day, date, memo)
             }
         }
     }
 
     /// Có đánh dấu lên ô ngày không: việc hằng ngày thì ngày nào cũng có, nên bỏ.
-    pub fn marks(&self, date: NaiveDate) -> bool {
-        self.repeat != Repeat::Daily && self.occurs_on(date)
+    pub fn marks(&self, date: NaiveDate, memo: &mut LunarMemo) -> bool {
+        self.repeat != Repeat::Daily && self.occurs_with(date, memo)
     }
 }
 
 /// Ngày âm của `date` có ứng với ngày `anchor` không; ngày 30 rơi vào 29 ở tháng thiếu.
-fn same_lunar_day(anchor: u32, date: NaiveDate) -> bool {
-    let day = solar_to_lunar(date).day;
+fn same_lunar_day(anchor: u32, date: NaiveDate, memo: &mut LunarMemo) -> bool {
+    let day = memo.of(date).day;
     day == anchor
-        || (anchor == 30
-            && day == 29
-            && date
-                .succ_opt()
-                .is_some_and(|next| solar_to_lunar(next).day == 1))
+        || (anchor == 30 && day == 29 && date.succ_opt().is_some_and(|next| memo.of(next).day == 1))
 }
 
 /// Một lần xảy ra cụ thể của nhắc nhở.
@@ -188,14 +205,15 @@ pub fn agenda(items: &[Reminder], today: NaiveDate) -> Agenda {
         done: reminder.done_dates.contains(&occurs),
     };
     let order = |o: &Occurrence| (o.occurs, o.reminder.time.clone());
+    let mut memo = LunarMemo::default();
     let mut now: Vec<Occurrence> = items
         .iter()
-        .filter(|r| r.occurs_on(today))
+        .filter(|r| r.occurs_with(today, &mut memo))
         .map(|r| occurrence(r, today))
         .collect();
     let mut upcoming: Vec<Occurrence> = items
         .iter()
-        .filter_map(|r| r.next_occurrence(today).map(|day| occurrence(r, day)))
+        .filter_map(|r| r.next_with(today, &mut memo).map(|day| occurrence(r, day)))
         .collect();
     now.sort_by_key(order);
     upcoming.sort_by_key(order);
@@ -269,16 +287,31 @@ pub struct ReminderStore {
     items: Vec<Reminder>,
     /// Có lỗi đọc file: không được ghi đè dữ liệu cũ.
     blocked: Option<String>,
+    /// File cũ hỏng đã được cất đi: phải báo, vì danh sách đang trống.
+    notice: Option<String>,
 }
 
 impl ReminderStore {
     pub fn load(path: PathBuf) -> Self {
         // Đọc dạng byte: file sai mã hóa cũng là file hỏng, không phải lỗi đọc.
+        let mut notice = None;
         let (items, blocked) = match std::fs::read(&path) {
-            Ok(bytes) => match serde_json::from_slice::<Vec<Stored>>(&bytes) {
-                Ok(items) => (items.into_iter().map(Reminder::from).collect(), None),
-                Err(_) => (Vec::new(), set_aside(&path).err()),
-            },
+            Ok(bytes) => {
+                // Notepad thêm BOM khi người dùng sửa tay: không phải file hỏng.
+                let text = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
+                match serde_json::from_slice::<Vec<Stored>>(text) {
+                    Ok(items) => (items.into_iter().map(Reminder::from).collect(), None),
+                    Err(_) => match set_aside(&path) {
+                        Ok(backup) => {
+                            notice = Some(format!(
+                                "reminders.json bị hỏng nên đã được cất thành {backup}. Danh sách đang trống."
+                            ));
+                            (Vec::new(), None)
+                        }
+                        Err(reason) => (Vec::new(), Some(reason)),
+                    },
+                }
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Vec::new(), None),
             Err(e) => (
                 Vec::new(),
@@ -289,6 +322,7 @@ impl ReminderStore {
             path,
             items,
             blocked,
+            notice,
         }
     }
 
@@ -323,6 +357,11 @@ impl ReminderStore {
     /// Lỗi khi không đọc được file: giao diện phải báo thay vì hiện danh sách rỗng.
     pub fn health(&self) -> Result<(), String> {
         self.blocked.clone().map_or(Ok(()), Err)
+    }
+
+    /// Lời báo khi mở app đã phải cất file hỏng đi.
+    pub fn notice(&self) -> Option<&str> {
+        self.notice.as_deref()
     }
 
     pub fn items(&self) -> &[Reminder] {
@@ -446,10 +485,13 @@ fn delivered(notices: &[Notice], date: NaiveDate, offset: u32) -> Vec<Notice> {
 }
 
 /// Giữ lại file hỏng với tên khác trước khi cho phép ghi file mới.
-fn set_aside(path: &Path) -> Result<(), String> {
+/// Trả tên file đã cất.
+fn set_aside(path: &Path) -> Result<String, String> {
     let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S");
-    let backup = path.with_file_name(format!("reminders.corrupt-{stamp}.json"));
-    std::fs::rename(path, backup).map_err(|e| format!("reminders.json bị hỏng: {e}"))
+    let name = format!("reminders.corrupt-{stamp}.json");
+    std::fs::rename(path, path.with_file_name(&name))
+        .map_err(|e| format!("reminders.json bị hỏng: {e}"))?;
+    Ok(name)
 }
 
 #[cfg(test)]
@@ -622,6 +664,27 @@ mod tests {
     }
 
     #[test]
+    fn an_agenda_full_of_lunar_reminders_converts_each_day_once() {
+        let items: Vec<Reminder> = (0..200u32)
+            .map(|i| {
+                let mut r: Reminder = serde_json::from_value(serde_json::json!({
+                    "id": i.to_string(), "title": "Giỗ", "date": "2026-01-01", "time": "08:00",
+                    "repeat": "lunarYearly", "updatedAt": "2026-01-01T08:00:00"
+                }))
+                .unwrap();
+                r.date += chrono::TimeDelta::days(i64::from(i));
+                r
+            })
+            .collect();
+        crate::lunar::CONVERSIONS.with(|n| n.set(0));
+        let list = agenda(&items, date(2026, 12, 13));
+        assert!(!list.upcoming.is_empty());
+        let conversions = crate::lunar::CONVERSIONS.with(std::cell::Cell::get);
+        // 200 ngày gốc cộng tối đa 400 ngày quét, không nhân với số nhắc nhở.
+        assert!(conversions <= 700, "{conversions} lần đổi lịch");
+    }
+
+    #[test]
     fn one_off_occurs_only_on_its_date() {
         let r = reminder(date(2026, 12, 10), Repeat::None);
         assert!(r.occurs_on(date(2026, 12, 10)));
@@ -729,9 +792,11 @@ mod tests {
     #[test]
     fn a_daily_reminder_leaves_the_calendar_unmarked() {
         let start = date(2026, 12, 11);
-        assert!(!reminder(start, Repeat::Daily).marks(start));
-        assert!(reminder(start, Repeat::Weekly).marks(start));
-        assert!(!reminder(start, Repeat::Weekly).marks(date(2026, 12, 12)));
+        assert!(!reminder(start, Repeat::Daily).marks(start, &mut LunarMemo::default()));
+        assert!(reminder(start, Repeat::Weekly).marks(start, &mut LunarMemo::default()));
+        assert!(
+            !reminder(start, Repeat::Weekly).marks(date(2026, 12, 12), &mut LunarMemo::default())
+        );
     }
 
     #[test]
@@ -823,6 +888,27 @@ mod tests {
         assert!(s
             .add(input("Mới", "2026-12-10", Repeat::None), now())
             .is_ok());
+    }
+
+    #[test]
+    fn a_damaged_file_is_set_aside_and_the_user_is_told_where_it_went() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("reminders.json");
+        std::fs::write(&path, "[{ hỏng").unwrap();
+        let s = ReminderStore::load(path);
+        assert!(s.health().is_ok());
+        let notice = s.notice().expect("phải báo cho người dùng");
+        assert!(notice.contains("reminders.corrupt-"), "{notice}");
+    }
+
+    #[test]
+    fn a_byte_order_mark_from_notepad_does_not_count_as_damage() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("reminders.json");
+        std::fs::write(&path, "\u{feff}[]").unwrap();
+        let s = ReminderStore::load(path.clone());
+        assert!(s.notice().is_none());
+        assert!(path.exists());
     }
 
     #[test]

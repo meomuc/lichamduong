@@ -24,6 +24,7 @@ pub mod snap;
 pub mod state;
 pub mod storage;
 pub mod summary;
+pub mod tasks;
 pub mod tray_menu;
 pub mod ui_state;
 pub mod xemngay;

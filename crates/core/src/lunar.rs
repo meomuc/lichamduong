@@ -44,6 +44,24 @@ const CAN: [&str; 10] = [
 const CHI: [&str; 12] = [
     "Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi",
 ];
+const CAN_HAN: [char; 10] = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+const CHI_HAN: [char; 12] = [
+    '子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥',
+];
+
+/// "Tân Dậu" → "辛酉". Tên không nhận ra cho chuỗi rỗng.
+pub fn han_can_chi(name: &str) -> String {
+    let Some((can, chi)) = name.split_once(' ') else {
+        return String::new();
+    };
+    let can = CAN.iter().position(|c| *c == can);
+    let chi = CHI.iter().position(|c| *c == chi);
+    match (can, chi) {
+        (Some(can), Some(chi)) => [CAN_HAN[can], CHI_HAN[chi]].iter().collect(),
+        _ => String::new(),
+    }
+}
+
 /// Bắt đầu từ kinh độ mặt trời 0° (Xuân Phân), mỗi tiết 15°.
 const SOLAR_TERMS: [&str; 24] = [
     "Xuân Phân",
@@ -170,7 +188,15 @@ fn leap_month_offset(a11: i64) -> i64 {
     }
 }
 
+#[cfg(test)]
+thread_local! {
+    /// Đếm số lần đổi dương sang âm, để test bắt việc đổi lặp lại.
+    pub(crate) static CONVERSIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 pub fn solar_to_lunar(date: NaiveDate) -> LunarDate {
+    #[cfg(test)]
+    CONVERSIONS.with(|n| n.set(n.get() + 1));
     let day_number = julian_day(date);
     let k = ((day_number as f64 - EPOCH_NEW_MOON) / SYNODIC_MONTH).floor() as i64;
     let mut month_start = new_moon_day(k + 1);
